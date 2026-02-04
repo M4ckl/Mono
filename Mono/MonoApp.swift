@@ -1,17 +1,12 @@
-//
-//  MonoApp.swift
-//  Mono
-//
-//  Created by Misha on 28/01/2026.
-//
-
 import SwiftUI
+import SwiftData
 
 @main
 struct MonoApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            MonoMainView()
         }
+        .modelContainer(for: SpendingBlock.self)
     }
 }
