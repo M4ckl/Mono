@@ -9,9 +9,10 @@ struct MonoMainView: View {
     @State private var showCreateBlock = false
     
     @State private var showAddExpense = false
-        @State private var showNoBlocksAlert = false
-    
+    @State private var showNoBlocksAlert = false
+    @State private var showTrends = false
     @State private var showDeleteToast = false
+    @State private var showDebugger = false
 
     var body: some View {
         NavigationStack {
@@ -44,13 +45,18 @@ struct MonoMainView: View {
                 // 3. Кастомная нижняя панель (вместо системного .bottomBar)
                 HStack {
                     // Кнопка графика
-                    Button(action: {}) {
+                    Button(action: {
+                        showTrends = true // Open Trends
+                    }) {
                         Image(systemName: "chart.line.uptrend.xyaxis")
                             .font(.system(size: 20))
                             .frame(width: 56, height: 56)
                             .foregroundStyle(.white)
                     }
                     .glassEffect(.clear.interactive())
+                    .fullScreenCover(isPresented: $showTrends) {
+                        TrendsView()
+                    }
                     
                     Spacer()
                     
@@ -99,14 +105,22 @@ struct MonoMainView: View {
                 }
             }
             .toolbar {
-                // Оставляем только верхние элементы в системном Toolbar
+                ToolbarItem(placement: .topBarLeading) {
+                    // КНОПКА ДЕБАГГЕРА
+                    Button(action: { showDebugger = true }) {
+                        Image(systemName: "ladybug.fill") // Иконка жука
+                            .font(.system(size: 20))
+                            .foregroundColor(.white.opacity(0.3)) // Полупрозрачная, чтобы не отвлекала
+                    }
+                }
+
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 2) {
                         Text("TODAY")
                             .font(.system(size: 16, weight: .bold))
                             .tracking(2)
                             .foregroundColor(.white)
-                        Text("21/10/2025")
+                        Text("21/10/2025") // Тут можно потом сделать реальную дату
                             .font(.system(size: 12))
                             .foregroundColor(.gray)
                     }
@@ -116,6 +130,11 @@ struct MonoMainView: View {
                         .font(.system(size: 20, weight: .light))
                         .foregroundColor(.white)
                 }
+            }
+            // Добавляем вызов Sheet
+            .sheet(isPresented: $showDebugger) {
+                DebugView()
+                    .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $showCreateBlock) {
                 CreateBlockView { newBlock in

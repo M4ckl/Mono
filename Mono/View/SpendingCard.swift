@@ -37,7 +37,7 @@ struct SpendingCard: View {
                     // 2. Контент (Сумма, Текст) - исчезает при удалении
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("\(block.amount)")
+                            Text("\(block.todayAmount)")
                                 .font(.system(size: 60, weight: .semibold))
                             Text(block.currency)
                                 .font(.system(size: 20, weight: .medium))

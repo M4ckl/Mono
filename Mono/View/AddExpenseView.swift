@@ -74,9 +74,15 @@ struct AddExpenseView: View {
                     // 3. Кнопка "Add Expense"
                     Button {
                         if let block = selectedBlock, let amount = Int(amountString), amount > 0 {
-                            // Логика добавления: обновляем SwiftData объект
-                            block.amount += amount
-                            // Вибрация успеха
+                            // OLD WAY: block.amount += amount
+                            
+                            // NEW WAY: Create a transaction
+                            let transaction = ExpenseTransaction(amount: amount, date: Date())
+                            transaction.block = block // Link to block
+                            
+                            // SwiftData automatically handles the relationship save
+                            // context.insert is implied via the relationship
+                            
                             let generator = UINotificationFeedbackGenerator()
                             generator.notificationOccurred(.success)
                             dismiss()
