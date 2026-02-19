@@ -65,7 +65,7 @@ struct TrendBlockCard: View {
                 .background(Color(white: 0.1))
             }
         }
-        .cornerRadius(20)
+        .cornerRadius(30)
         .clipped()
     }
 }

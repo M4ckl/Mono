@@ -33,56 +33,57 @@ struct TrendsView: View {
                     // MARK: - Month Selector (Твой стильный скролл)
                     ZStack {
                         RoundedRectangle(cornerRadius: 30)
-                            .fill(Color(white: 0.1)) // Эффект стекла
-                            .shadow(color: Color.black.opacity(0.05), radius: 10, y: 5)
+                            .foregroundStyle(.black.opacity(0.1))
+                            .glassEffect(.clear)
                         
-                        ScrollViewReader { proxy in
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                LazyHStack(spacing: 0) {
-                                    ForEach(monthsList, id: \.self) { monthDate in
-                                        let isSelected = calendar.isDate(monthDate, equalTo: currentMonth, toGranularity: .month)
-                                        
-                                        ZStack {
-                                            if isSelected {
-                                                Capsule()
-                                                    .fill(Color.white) // Активная плашка
-                                                    .frame(height: 40)
-                                                    .matchedGeometryEffect(id: "activeTab", in: animation)
+                        GeometryReader { geo in
+                            let availableWidth = geo.size.width
+                            ScrollViewReader { proxy in
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    LazyHStack(spacing: 0) {
+                                        ForEach(monthsList, id: \.self) { monthDate in
+                                            let isSelected = calendar.isDate(monthDate, equalTo: currentMonth, toGranularity: .month)
+                                            ZStack {
+                                                if isSelected {
+                                                    Capsule()
+                                                        .frame(height: 40)
+                                                        .foregroundStyle(.black.opacity(0.1))
+                                                        .glassEffect(.clear.interactive())
+                                                        .matchedGeometryEffect(id: "activeTab", in: animation)
+                                                }
+                                                Text(monthDate.monthYearString().capitalized)
+                                                    .font(.system(size: 16, weight: isSelected ? .bold : .medium, design: .rounded))
+                                                    .foregroundColor(isSelected ? .white : .white.opacity(0.5))
+                                                    .padding(.vertical, 12)
+                                                    .padding(.horizontal, 20)
+                                                    .fixedSize()
                                             }
-                                            
-                                            Text(monthDate.monthYearString().capitalized)
-                                                .font(.system(size: 16, weight: isSelected ? .bold : .medium, design: .rounded))
-                                                .foregroundColor(isSelected ? .black : .white.opacity(0.5))
-                                                .padding(.vertical, 12)
-                                                .padding(.horizontal, 20)
-                                                .fixedSize()
-                                        }
-                                        .id(monthDate)
-                                        .onTapGesture {
-                                            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                                                currentMonth = monthDate
+                                            .id(monthDate)
+                                            .onTapGesture {
+                                                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                                    currentMonth = monthDate
+                                                }
                                             }
                                         }
                                     }
+                                    .padding(.horizontal, availableWidth / 2 - 60)
                                 }
-                                .padding(.horizontal, UIScreen.main.bounds.width / 2 - 60) // Центровка первого элемента
-                            }
-                            // Авто-скролл при изменении месяца
-                            .onChange(of: currentMonth) { _, newValue in
-                                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                                    proxy.scrollTo(newValue, anchor: .center)
+                                .onChange(of: currentMonth) { _, newValue in
+                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                        proxy.scrollTo(newValue, anchor: .center)
+                                    }
                                 }
-                            }
-                            // Начальная позиция
-                            .onAppear {
-                                if monthsList.isEmpty { generateMonths() }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                    proxy.scrollTo(currentMonth, anchor: .center)
+                                .onAppear {
+                                    if monthsList.isEmpty { generateMonths() }
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                        proxy.scrollTo(currentMonth, anchor: .center)
+                                    }
                                 }
                             }
                         }
                     }
                     .frame(height: 55)
+                    .clipShape(RoundedRectangle(cornerRadius: 30))
                     .padding(.horizontal, 20)
                     .padding(.bottom, 30)
                     
@@ -125,8 +126,6 @@ struct TrendsView: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 16, weight: .medium))
                             .foregroundColor(.white)
-                            .frame(width: 32, height: 32)
-                            .background(Circle().fill(Color(white: 0.15)))
                     }
                 }
             }

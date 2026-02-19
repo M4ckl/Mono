@@ -18,8 +18,6 @@ struct WeeklyChart: View {
         var data: [WeekData] = []
         let range = calendar.range(of: .weekOfMonth, in: .month, for: selectedDate)!
         
-        let currentWeekOfYear = calendar.component(.weekOfYear, from: Date())
-        
         for week in 1...range.count {
             // Ищем транзакции для этой недели месяца
             let weekTx = transactions.filter { calendar.component(.weekOfMonth, from: $0.date) == week }
@@ -95,3 +93,4 @@ struct AnalysisBlock: View {
         )
     }
 }
+
