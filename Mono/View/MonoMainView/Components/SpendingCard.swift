@@ -3,137 +3,106 @@ import SwiftData
 
 struct SpendingCard: View {
     let block: SpendingBlock
+    @Binding var isEditMode: Bool
     var onRemoveCompleted: () -> Void
+    var onTapToEdit: () -> Void
     
-    @State private var dragOffset: CGFloat = 0
-    @State private var lastOffset: CGFloat = 0
+    @State private var showDeleteAlert = false
+    @State private var jiggleRotation: Double = 0
+    @State private var isPressing = false // Отслеживает, держит ли пользователь палец
     
-    // Состояния анимации
-    @State private var isReturning = false // Блокировка жестов
-    @State private var isRed = false       // Стадия "Красный блок"
-    @State private var isFading = false    // Стадия "Полное исчезновение"
-    
-    private let maxThreshold: CGFloat = -155
-
     var body: some View {
-        if !isFading {
-            ZStack(alignment: .trailing) {
-                // MARK: - Кнопки действий (под карточкой)
-                HStack(spacing: 12) {
-                    actionButton(icon: "ellipsis.circle.fill", color: .gray, offset: dragOffset, trigger: -80) { }
-                    actionButton(icon: "trash.fill", color: .red, offset: dragOffset, trigger: -30) {
-                        startDeleteSequence()
+        ZStack(alignment: .topTrailing) {
+            
+            // ОСНОВНАЯ КАРТОЧКА
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(block.todayAmount)")
+                        .font(.system(size: 60, weight: .semibold))
+                    Text(block.currency)
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundColor(.gray)
+                    Spacer()
+                }
+                .foregroundColor(.white)
+                .padding(.top, 16)
+                .padding(.horizontal, 30)
+                
+                Divider()
+                    .background(Color.white.opacity(0.2))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 16)
+                
+                Text(block.name.uppercased())
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(.white.opacity(0.7))
+                    .tracking(2)
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
+                    .padding(.bottom, 16)
+            }
+            .background(Color(white: 0.1))
+            .cornerRadius(30)
+            
+            // КРЕСТИК УДАЛЕНИЯ
+            if isEditMode {
+                Button(action: { showDeleteAlert = true }) {
+                    Image(systemName: "minus")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(.black)
+                        .frame(width: 32, height: 32)
+                        .background(Color.white)
+                        .clipShape(Circle())
+                        .shadow(color: .black.opacity(0.5), radius: 5, x: 0, y: 3)
+                }
+                .offset(x: 10, y: -10)
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        // Эффект увеличения при зажатии
+        .scaleEffect(isPressing ? 1.04 : 1.0)
+        // Эффект тряски
+        .rotationEffect(.degrees(jiggleRotation))
+        // Обычный клик
+        .onTapGesture {
+            if !isEditMode { onTapToEdit() }
+        }
+        // Жест долгого нажатия с отслеживанием фазы
+        .onLongPressGesture(minimumDuration: 0.5, perform: {
+            if !isEditMode {
+                let generator = UIImpactFeedbackGenerator(style: .medium)
+                generator.impactOccurred()
+                // Плавный переход в режим редактирования
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) {
+                    isEditMode = true
+                }
+            }
+        }) { pressing in
+            // Эта часть вызывается, как только палец коснулся экрана
+            if !isEditMode {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isPressing = pressing
+                }
+            }
+        }
+        .alert("Delete Block?", isPresented: $showDeleteAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Delete", role: .destructive) { onRemoveCompleted() }
+        } message: { Text("Are you sure you want to delete '\(block.name)' and all its history?") }
+        .onChange(of: isEditMode) { _, isEditing in
+            if isEditing {
+                isPressing = false // Сбрасываем увеличение, когда включился режим
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double.random(in: 0...0.05)) {
+                    withAnimation(Animation.linear(duration: 0.13).repeatForever(autoreverses: true)) {
+                        jiggleRotation = 1.5
                     }
                 }
-                .padding(.trailing, 25)
-                .opacity(isRed ? 0 : 1) // Скрываем кнопки, когда блок краснеет
-
-                // MARK: - Основная карточка
-                ZStack {
-                    // 1. Фон (меняет цвет)
-                    RoundedRectangle(cornerRadius: 30)
-                        .fill(isRed ? Color.red : Color(white: 0.1))
-                    
-                    // 2. Контент (Сумма, Текст) - исчезает при удалении
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("\(block.todayAmount)")
-                                .font(.system(size: 60, weight: .semibold))
-                            Text(block.currency)
-                                .font(.system(size: 20, weight: .medium))
-                                .foregroundColor(.gray)
-                            Spacer()
-                        }
-                        .foregroundColor(.white)
-                        .padding(.top, 16)
-                        .padding(.horizontal, 30)
-                        
-                        Divider()
-                            .background(Color.white.opacity(0.2))
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 16)
-                        
-                        Text(block.name.uppercased())
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(.white.opacity(0.7))
-                            .tracking(2)
-                            .frame(maxWidth: .infinity)
-                            .multilineTextAlignment(.center)
-                            .padding(.bottom, 16)
-                    }
-                    .opacity(isRed ? 0 : 1) // <--- ВОТ ТУТ ГЛАВНОЕ ИЗМЕНЕНИЕ
-                    
-                    // 3. Иконка корзины (Появляется только на красном фоне)
-                    if isRed {
-                        Image(systemName: "trash.fill")
-                            .font(.system(size: 40))
-                            .foregroundColor(.white)
-                            .transition(.scale.combined(with: .opacity))
-                    }
+            } else {
+                withAnimation(.spring()) {
+                    jiggleRotation = 0
                 }
-                .offset(x: dragOffset)
-                .gesture(isReturning ? nil : // Блокируем свайп во время анимации
-                    DragGesture()
-                        .onChanged { value in
-                            let newTranslation = lastOffset + value.translation.width
-                            dragOffset = newTranslation < 0 ? newTranslation : newTranslation * 0.2
-                        }
-                        .onEnded { value in
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                                if dragOffset < -70 {
-                                    dragOffset = maxThreshold
-                                } else {
-                                    dragOffset = 0
-                                }
-                                lastOffset = dragOffset
-                            }
-                        }
-                )
-            }
-            .transition(.opacity)
-        }
-    }
-    
-    // MARK: - Логика анимации
-    private func startDeleteSequence() {
-        // 1. Возвращаем свайп на место
-        isReturning = true
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-            dragOffset = 0
-        }
-        
-        // 2. Превращаем в красный блок (контент исчезает, корзина появляется)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            withAnimation(.easeInOut(duration: 0.3)) {
-                isRed = true
             }
         }
-        
-        // 3. Растворяем весь блок
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            withAnimation(.easeOut(duration: 0.4)) {
-                isFading = true
-            }
-        }
-        
-        // 4. Удаляем данные и показываем Toast
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
-            onRemoveCompleted()
-        }
-    }
-    
-    private func actionButton(icon: String, color: Color, offset: CGFloat, trigger: CGFloat, action: @escaping () -> Void) -> some View {
-        let growthDuration: CGFloat = 40
-        let progress = min(max((offset - trigger) / -growthDuration, 0), 1)
-        
-        return Button(action: action) {
-            Circle()
-                .fill(color)
-                .frame(width: 50, height: 50)
-                .overlay(Image(systemName: icon).font(.system(size: 18)).foregroundColor(.white))
-        }
-        .scaleEffect(progress)
-        .opacity(progress)
     }
 }
 

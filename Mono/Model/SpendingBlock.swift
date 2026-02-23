@@ -6,19 +6,18 @@ final class SpendingBlock {
     @Attribute(.unique) var id: UUID
     var name: String
     var currency: String
+    var order: Int = 0 // <--- ЭТО СВОЙСТВО КРИТИЧЕСКИ ВАЖНО ДЛЯ СОРТИРОВКИ
     
-    // Relationship: One block has many transactions
-    // .cascade means if we delete the block, all its history is deleted too
     @Relationship(deleteRule: .cascade, inverse: \ExpenseTransaction.block)
     var transactions: [ExpenseTransaction] = []
     
-    init(name: String, currency: String) {
+    init(name: String, currency: String, order: Int = 0) {
         self.id = UUID()
         self.name = name
         self.currency = currency
+        self.order = order
     }
     
-    // Helper to get total for TODAY only
     var todayAmount: Int {
         let calendar = Calendar.current
         let todayStart = calendar.startOfDay(for: Date())
