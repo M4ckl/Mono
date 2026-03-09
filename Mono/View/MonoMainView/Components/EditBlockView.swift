@@ -5,21 +5,19 @@ struct EditBlockView: View {
     @Environment(\.dismiss) var dismiss
     let block: SpendingBlock
     
-    // Состояния для редактирования
     @State private var newName: String = ""
     @State private var newCurrency: String = ""
     @State private var exchangeRateString: String = "1.0"
-    
+    @AppStorage("appTheme") private var currentTheme: AppTheme = .mono
+    @Environment(\.colorScheme) private var colorScheme
     let currencies = ["USD", "EUR", "PLN"]
     
-    // Инициализация начальными значениями
     init(block: SpendingBlock) {
         self.block = block
         _newName = State(initialValue: block.name)
         _newCurrency = State(initialValue: block.currency)
     }
     
-    // Проверка, меняется ли валюта
     var isCurrencyChanged: Bool {
         newCurrency != block.currency
     }
@@ -27,11 +25,10 @@ struct EditBlockView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(white: 0.05).ignoresSafeArea()
+                Color(UIColor.systemBackground).ignoresSafeArea()
                 
                 VStack(spacing: 25) {
                     
-                    // MARK: - Имя блока
                     VStack(alignment: .leading, spacing: 10) {
                         Text("BLOCK NAME")
                             .font(.system(size: 12, weight: .bold))
@@ -42,12 +39,11 @@ struct EditBlockView: View {
                         TextField("Name", text: $newName)
                             .font(.system(size: 18, weight: .regular))
                             .padding()
-                            .background(Color.white.opacity(0.05))
+                            .background(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.05))
                             .cornerRadius(20)
-                            .foregroundColor(.white)
+                            .foregroundColor(.primary)
                     }
                     
-                    // MARK: - Валюта
                     VStack(alignment: .leading, spacing: 10) {
                         Text("CURRENCY")
                             .font(.system(size: 12, weight: .bold))
@@ -62,21 +58,19 @@ struct EditBlockView: View {
                         }
                         .pickerStyle(.segmented)
                         .onChange(of: newCurrency) { _, newValue in
-                            // Подставляем примерный курс при смене валюты
                             if newValue != block.currency {
                                 exchangeRateString = String(format: "%.2f", defaultExchangeRate(from: block.currency, to: newValue))
                             }
                         }
                     }
                     
-                    // MARK: - Конвертация (Появляется только если валюта изменена)
                     if isCurrencyChanged {
                         VStack(alignment: .leading, spacing: 15) {
-                            Divider().background(Color.white.opacity(0.1)).padding(.vertical, 10)
+                            Divider().background(Color.secondary.opacity(0.2)).padding(.vertical, 10)
                             
                             Text("EXCHANGE RATE")
                                 .font(.system(size: 12, weight: .bold))
-                                .foregroundColor(.orange)
+                                .foregroundColor(currentTheme.accentColor)
                                 .tracking(2)
                                 .padding(.horizontal, 5)
                             
@@ -89,17 +83,16 @@ struct EditBlockView: View {
                                     .keyboardType(.decimalPad)
                                     .padding(.vertical, 12)
                                     .padding(.horizontal, 15)
-                                    .background(Color.white.opacity(0.05))
+                                    .background(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.05))
                                     .cornerRadius(12)
-                                    .foregroundColor(.orange)
+                                    .foregroundColor(currentTheme.accentColor)
                                     .multilineTextAlignment(.center)
                                 
                                 Text(newCurrency)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(.primary)
                                     .font(.system(size: 16, weight: .bold))
                             }
                             
-                            // Предупреждение
                             HStack(alignment: .top, spacing: 10) {
                                 Image(systemName: "info.circle.fill")
                                     .foregroundColor(.gray)
@@ -115,14 +108,13 @@ struct EditBlockView: View {
                     
                     Spacer()
                     
-                    // MARK: - Кнопка сохранения
                     Button(action: saveChanges) {
                         Text("Save Changes")
                             .font(.headline)
-                            .foregroundColor(newName.isEmpty ? Color.white.opacity(0.3) : .black)
+                            .foregroundColor(newName.isEmpty ? .gray : (colorScheme == .dark ? .black : .white))
                             .frame(maxWidth: .infinity)
                             .frame(height: 55)
-                            .background(newName.isEmpty ? Color(white: 0.15) : Color.white)
+                            .background(newName.isEmpty ? Color.secondary.opacity(0.2) : currentTheme.accentColor)
                             .cornerRadius(30)
                     }
                     .disabled(newName.isEmpty)
@@ -135,43 +127,32 @@ struct EditBlockView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { dismiss() }
-                        .foregroundColor(.gray)
+                    Button("Cancel") { dismiss() }.foregroundColor(.gray)
                 }
             }
         }
     }
     
-    // MARK: - Логика
-    
     private func saveChanges() {
-        // 1. Обновляем имя
         block.name = newName
         
-        // 2. Если валюта поменялась, конвертируем историю
         if isCurrencyChanged {
-            // Меняем запятую на точку для правильного парсинга Double
             let safeRateString = exchangeRateString.replacingOccurrences(of: ",", with: ".")
             
             if let rate = Double(safeRateString), rate > 0 {
-                // Пересчитываем каждую транзакцию
                 for transaction in block.transactions {
                     let newAmount = Double(transaction.amount) * rate
-                    // Поскольку у тебя amount это Int, округляем до целого
                     transaction.amount = Int(round(newAmount))
                 }
-                // Меняем валюту блока
                 block.currency = newCurrency
             }
         }
         
-        // Вибрация и закрытие
         let generator = UINotificationFeedbackGenerator()
         generator.notificationOccurred(.success)
         dismiss()
     }
     
-    // Примерные базовые курсы для удобства пользователя
     private func defaultExchangeRate(from oldCurr: String, to newCurr: String) -> Double {
         let pair = "\(oldCurr)-\(newCurr)"
         switch pair {
@@ -184,4 +165,5 @@ struct EditBlockView: View {
         default: return 1.0
         }
     }
+    
 }

@@ -4,15 +4,12 @@ import Charts
 
 struct TrendsView: View {
     @Environment(\.dismiss) var dismiss
+    @Environment(\.colorScheme) var colorScheme
     @Query(sort: \SpendingBlock.name) var blocks: [SpendingBlock]
+    @AppStorage("appTheme") private var currentTheme: AppTheme = .mono
     
-    // MARK: - Date Logic
-    // Текущий выбранный месяц
     @State private var currentMonth: Date = Date().startOfMonth
-    // Список месяцев для скролла
     @State private var monthsList: [Date] = []
-    
-    // Animation & UI
     @Namespace private var animation
     @State private var expandedBlockId: UUID? = nil
     
@@ -21,19 +18,15 @@ struct TrendsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // Фон
-                Color.black.ignoresSafeArea()
+                BackgroundView()
+                    .ignoresSafeArea(.all)
                 
                 VStack(spacing: 0) {
-                    
-                    // MARK: - Header (Toolbar replacement)
-                    // Поскольку мы используем системный toolbar, тут отступ для контента
                     Spacer().frame(height: 20)
                     
-                    // MARK: - Month Selector (Твой стильный скролл)
                     ZStack {
                         RoundedRectangle(cornerRadius: 30)
-                            .foregroundStyle(.black.opacity(0.1))
+                            .foregroundStyle(colorScheme == .dark ? .black.opacity(0.1) : .gray.opacity(0.1))
                             .glassEffect(.clear)
                         
                         GeometryReader { geo in
@@ -47,13 +40,14 @@ struct TrendsView: View {
                                                 if isSelected {
                                                     Capsule()
                                                         .frame(height: 40)
-                                                        .foregroundStyle(.black.opacity(0.1))
+                                                        .foregroundStyle(colorScheme == .dark ? .black.opacity(0.1) : .white)
                                                         .glassEffect(.clear.interactive())
                                                         .matchedGeometryEffect(id: "activeTab", in: animation)
+                                                        .shadow(color: colorScheme == .light ? .black.opacity(0.05) : .clear, radius: 5)
                                                 }
                                                 Text(monthDate.monthYearString().capitalized)
                                                     .font(.system(size: 16, weight: isSelected ? .bold : .medium, design: .rounded))
-                                                    .foregroundColor(isSelected ? .white : .white.opacity(0.5))
+                                                    .foregroundColor(isSelected ? .primary : .secondary.opacity(0.5))
                                                     .padding(.vertical, 12)
                                                     .padding(.horizontal, 20)
                                                     .fixedSize()
@@ -87,13 +81,12 @@ struct TrendsView: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 30)
                     
-                    // MARK: - Blocks List
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 16) {
                             ForEach(blocks) { block in
                                 TrendBlockCard(
                                     block: block,
-                                    selectedDate: currentMonth, // Передаем выбранный месяц в карточки
+                                    selectedDate: currentMonth,
                                     isExpanded: expandedBlockId == block.id,
                                     onTap: {
                                         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
@@ -112,20 +105,19 @@ struct TrendsView: View {
                     }
                 }
             }
-            // MARK: - System Toolbar
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text("TRENDS")
                         .font(.system(size: 16, weight: .bold))
                         .tracking(2)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primary)
                 }
                 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: { dismiss() }) {
                         Image(systemName: "xmark")
                             .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(.white)
+                            .foregroundColor(currentTheme.accentColor)
                     }
                 }
             }
@@ -133,26 +125,19 @@ struct TrendsView: View {
         }
     }
     
-    // Генерация списка месяцев (-2 года ... +6 месяцев)
     func generateMonths() {
         let now = Date()
         guard let start = calendar.date(byAdding: .year, value: -2, to: now),
               let end = calendar.date(byAdding: .month, value: 6, to: now) else { return }
-        
         var date = start
         var res: [Date] = []
-        
-        // Нормализуем дату до 1-го числа
         let components = calendar.dateComponents([.year, .month], from: date)
         date = calendar.date(from: components)!
-        
         while date <= end {
             res.append(date)
             date = calendar.date(byAdding: .month, value: 1, to: date)!
         }
         monthsList = res
-        
-        // Устанавливаем текущий месяц
         let currentComponents = calendar.dateComponents([.year, .month], from: now)
         if let current = calendar.date(from: currentComponents) {
             currentMonth = current

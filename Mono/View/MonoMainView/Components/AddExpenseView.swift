@@ -3,7 +3,9 @@ import SwiftUI
 
 struct AddExpenseView: View {
     @Environment(\.dismiss) var dismiss
-    @Query(sort: \SpendingBlock.name) var blocks: [SpendingBlock] // Получаем блоки из базы
+    @Query(sort: \SpendingBlock.name) var blocks: [SpendingBlock]
+    @AppStorage("appTheme") private var currentTheme: AppTheme = .mono
+    @Environment(\.colorScheme) private var colorScheme
     
     @State private var amountString = ""
     @State private var selectedBlock: SpendingBlock?
@@ -11,10 +13,9 @@ struct AddExpenseView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(white: 0.05).ignoresSafeArea()
+                Color(UIColor.systemBackground).ignoresSafeArea()
                 
                 VStack(spacing: 30) {
-                    // 1. Ввод суммы (Огромные цифры)
                     VStack(spacing: 10) {
                         Text("AMOUNT")
                             .font(.system(size: 12, weight: .bold))
@@ -23,17 +24,15 @@ struct AddExpenseView: View {
                         
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
                             TextField("0", text: $amountString)
-                                .keyboardType(.numberPad) // Только цифры
+                                .keyboardType(.numberPad)
                                 .font(.system(size: 70, weight: .bold, design: .rounded))
-                                .foregroundColor(.white)
+                                .foregroundColor(.primary) // Адаптивный текст
                                 .multilineTextAlignment(.center)
-                                .frame(width: 200) // Ограничиваем ширину
+                                .frame(width: 200)
                                 .onChange(of: amountString) { _, newValue in
-                                    // Фильтр: оставляем только цифры
                                     amountString = newValue.filter { "0123456789".contains($0) }
                                 }
                             
-                            // Валюта выбранного блока
                             Text(selectedBlock?.currency ?? "$")
                                 .font(.system(size: 30, weight: .medium))
                                 .foregroundColor(.gray)
@@ -41,9 +40,8 @@ struct AddExpenseView: View {
                     }
                     .padding(.top, 40)
                     
-                    Divider().background(Color.white.opacity(0.1))
+                    Divider().background(Color.secondary.opacity(0.2))
                     
-                    // 2. Выбор блока (Горизонтальный список)
                     VStack(alignment: .leading, spacing: 15) {
                         Text("SELECT BLOCK")
                             .font(.system(size: 12, weight: .bold))
@@ -71,18 +69,10 @@ struct AddExpenseView: View {
                     
                     Spacer()
                     
-                    // 3. Кнопка "Add Expense"
                     Button {
                         if let block = selectedBlock, let amount = Int(amountString), amount > 0 {
-                            // OLD WAY: block.amount += amount
-                            
-                            // NEW WAY: Create a transaction
                             let transaction = ExpenseTransaction(amount: amount, date: Date())
-                            transaction.block = block // Link to block
-                            
-                            // SwiftData automatically handles the relationship save
-                            // context.insert is implied via the relationship
-                            
+                            transaction.block = block
                             let generator = UINotificationFeedbackGenerator()
                             generator.notificationOccurred(.success)
                             dismiss()
@@ -90,10 +80,10 @@ struct AddExpenseView: View {
                     } label: {
                         Text("Add Expense")
                             .font(.headline)
-                            .foregroundColor(canSave ? .black : .white.opacity(0.3))
+                            .foregroundColor(canSave ? (colorScheme == .dark ? .black : .white) : .gray)
                             .frame(maxWidth: .infinity)
                             .frame(height: 55)
-                            .background(canSave ? Color.white : Color(white: 0.15))
+                            .background(canSave ? currentTheme.accentColor : Color.secondary.opacity(0.2))
                             .cornerRadius(30)
                     }
                     .disabled(!canSave)
@@ -108,7 +98,6 @@ struct AddExpenseView: View {
                     Button("Cancel") { dismiss() }.foregroundColor(.gray)
                 }
             }
-            // Автоматически выбираем первый блок при открытии
             .onAppear {
                 if selectedBlock == nil {
                     selectedBlock = blocks.first
@@ -117,22 +106,21 @@ struct AddExpenseView: View {
         }
     }
     
-    // Проверка, можно ли сохранить
     var canSave: Bool {
         return !amountString.isEmpty && selectedBlock != nil && (Int(amountString) ?? 0) > 0
     }
 }
 
-// Маленький компонент для выбора блока (Чипс)
 struct BlockSelectionChip: View {
+    @AppStorage("appTheme") private var currentTheme: AppTheme = .mono
+    @Environment(\.colorScheme) private var colorScheme
     let block: SpendingBlock
     let isSelected: Bool
     
     var body: some View {
         HStack {
-            // Кружочек статуса
             Circle()
-                .fill(isSelected ? .black : .gray)
+                .fill(isSelected ? (colorScheme == .dark ? .black : .white) : .gray)
                 .frame(width: 8, height: 8)
             
             Text(block.name)
@@ -140,12 +128,12 @@ struct BlockSelectionChip: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(isSelected ? Color.white : Color(white: 0.12))
-        .foregroundColor(isSelected ? .black : .white)
+        .background(isSelected ? currentTheme.accentColor : (colorScheme == .dark ? Color(white: 0.15) : Color.black.opacity(0.05)))
+        .foregroundColor(isSelected ? (colorScheme == .dark ? .black : .white) : .primary)
         .cornerRadius(20)
         .overlay(
             RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                .stroke(colorScheme == .dark ? Color.white.opacity(0.1) : Color.clear, lineWidth: 1)
         )
     }
 }

@@ -6,7 +6,7 @@ final class SpendingBlock {
     @Attribute(.unique) var id: UUID
     var name: String
     var currency: String
-    var order: Int = 0 // <--- ЭТО СВОЙСТВО КРИТИЧЕСКИ ВАЖНО ДЛЯ СОРТИРОВКИ
+    var order: Int = 0
     
     @Relationship(deleteRule: .cascade, inverse: \ExpenseTransaction.block)
     var transactions: [ExpenseTransaction] = []
