@@ -4,7 +4,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.colorScheme) var colorScheme
     @AppStorage("appTheme") private var currentTheme: AppTheme = .mono
-    
+    @State private var showPaywall = false
     @State private var isThemeExpanded = false
     
     var body: some View {
@@ -73,7 +73,7 @@ struct SettingsView: View {
                                     .background(colorScheme == .dark ? Color(white: 0.1) : Color.white)
                                 }
                             }
-                            .cornerRadius(20)
+                            .cornerRadius(30)
                             .clipped()
                         }
                         .padding(.horizontal, 20)
@@ -82,22 +82,34 @@ struct SettingsView: View {
                     
                     VStack(spacing: 8) {
                         Button(action: {
+                            showPaywall = true
                         }) {
-                            HStack {
-                                Image(systemName: "star.fill")
-                                Text("Upgrade to Mono+")
-                                    .font(.system(size: 16, weight: .bold))
+                            NavigationLink(destination: PaywallView().navigationBarBackButtonHidden(true)) {
+                                HStack(spacing: 12) {
+                                    
+                                    Text("Upgrade to Mono Plus")
+                                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                                    
+                                    Spacer()
+                                    
+                                    Text("$0.99")
+                                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .background(
+                                            Capsule()
+                                                .fill(colorScheme == .dark ? Color.black.opacity(0.2) : Color.white.opacity(0.2))
+                                        )
+                                }
+                                .foregroundColor(currentTheme == .mono ? (colorScheme == .dark ? .black : .white) : .white)
+                                .padding(.horizontal, 20)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 62)
+                                .background(currentTheme.accentColor)
+                                .cornerRadius(30)
+                                .shadow(color: currentTheme.accentColor.opacity(colorScheme == .light ? 0.3 : 0), radius: 15, x: 0, y: 8)
                             }
-                            .foregroundColor(currentTheme == .mono && colorScheme == .light ? .white : (currentTheme == .mono ? .black : .white))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 60)
-                            .background(currentTheme.accentColor)
-                            .cornerRadius(30)
                         }
-                        
-                        Text("$0.99 / month. Cancel anytime.")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(.secondary)
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 30)
