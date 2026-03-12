@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct MonoMainView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(StoreManager.self) private var storeManager
     @Query(sort: \SpendingBlock.order) private var blocks: [SpendingBlock]
     @AppStorage("appTheme") private var currentTheme: AppTheme = .mono
     @Environment(\.colorScheme) private var colorScheme
@@ -124,7 +125,7 @@ struct MonoMainView: View {
                         PlusMenuFAB(
                             isExpanded: $isExpanded,
                             hasBlocks: !localBlocks.isEmpty,
-                            canCreateMore: localBlocks.count < 3,
+                            canCreateMore: storeManager.isPremium ? localBlocks.count < 3 : localBlocks.count < 1,
                             onCreateBlock: {
                                 isExpanded = false; showCreateBlock = true
                             },
@@ -243,7 +244,7 @@ struct MonoMainView: View {
         if draggingID == block.id {
             return dragOffset
         }
-        guard let dragID = draggingID,
+        guard let _ = draggingID,
               let orig = draggedOriginalIndex,
               let curr = draggedCurrentIndex,
               let myIdx = localBlocks.firstIndex(of: block) else { return 0 }

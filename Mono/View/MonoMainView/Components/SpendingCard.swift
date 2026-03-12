@@ -35,7 +35,7 @@ struct SpendingCard: View {
                 
                 Text(block.name.uppercased())
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(colorScheme == .dark ? .white.opacity(0.7) : .black.opacity(0.6)) // Адаптивно
+                    .foregroundColor(colorScheme == .dark ? .white.opacity(0.7) : .black.opacity(0.6))
                     .tracking(2)
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)

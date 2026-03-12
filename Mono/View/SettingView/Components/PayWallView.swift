@@ -15,8 +15,6 @@ struct FeatureRow: View {
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundColor(theme.accentColor)
                 .frame(width: 30, height: 30)
-                .background(theme.accentColor.opacity(0.1))
-                .clipShape(Circle())
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
@@ -37,43 +35,44 @@ struct PaywallView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.colorScheme) var colorScheme
     @AppStorage("appTheme") private var currentTheme: AppTheme = .mono
-    
-    // Анимации появления контента
     @State private var appearanceOpacity: Double = 0
     @State private var appearanceOffset: CGFloat = 30
     
     var body: some View {
         ZStack {
-            // Твой кастомный фон
             BackgroundView()
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 30) {
+                    VStack(spacing: 20) {
                         
-                        // Визуальный элемент (3D модель или иконка)
                         VStack(spacing: 15) {
-                            // Если у тебя есть SpinningModelView, раскомментируй:
-                            // SpinningModelView(modelName: "lotus.usdz", accentColor: currentTheme.accentColor)
-                            //    .frame(width: 150, height: 150)
+                            ZStack {
+                                HyperspaceBackground()
+                                    .frame(height: 250)
+                                    .rotationEffect(.degrees(appearanceOpacity * 45))
+                                    .animation(.linear(duration: 20).repeatForever(autoreverses: false), value: appearanceOpacity)
+                                
+                                SpinningModelView(modelName: colorScheme == .dark ? "monodark.usdz" : "mono.usdz")
+                                    .frame(width: 160, height: 160)
+                                    .background(
+                                        Circle()
+                                            .fill(currentTheme == .mono ? (colorScheme == .dark ? Color.white : Color.black) : currentTheme.accentColor)
+                                            .opacity(colorScheme == .dark ? 0.25 : 0.1)
+                                            .blur(radius: 30)
+                                            .frame(width: 120, height: 120)
+                                    )
+                            }
                             
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 60))
-                                .foregroundColor(currentTheme.accentColor)
-                                .shadow(color: currentTheme.accentColor.opacity(0.5), radius: 20)
-                                .padding(.bottom, 10)
-                            
-                            Text("Upgrade your focus.")
-                                .font(.system(size: 28, weight: .black, design: .rounded))
+                            Text("Finance without complexity")
+                                .font(.system(size: 24, weight: .bold))
                                 .multilineTextAlignment(.center)
                                 .foregroundColor(.primary)
                         }
-                        .padding(.top, 40)
                         
-                        // Список преимуществ
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("PREMIUM FEATURES")
+                            Text("FEATURES")
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(.secondary)
                                 .tracking(1)
@@ -88,7 +87,7 @@ struct PaywallView: View {
                                 
                                 Divider().padding(.leading, 45).opacity(0.5)
                                 
-                                FeatureRow(icon: "brain.head.profile",
+                                FeatureRow(icon: "sparkles",
                                            title: "Smart Analytics",
                                            description: "Deep insights into your spending habits.",
                                            theme: currentTheme)
@@ -126,22 +125,33 @@ struct PaywallView: View {
                 }
             }
             
-            // Нижняя фиксированная панель
             VStack {
                 Spacer()
                 VStack(spacing: 16) {
                     Button(action: {
-                        // Логика покупки
+                        Task {
+                            if let product = StoreManager.shared.products.first {
+                                await StoreManager.shared.purchase(product)
+                                if StoreManager.shared.isPremium {
+                                    dismiss()
+                                }
+                            }
+                        }
                     }) {
                         HStack {
-                            Text("Unlock Everything")
+                            Text("Purchase for ")
                                 .font(.system(size: 18, weight: .bold, design: .rounded))
                             Spacer()
-                            Text("$0.99/mo")
-                                .font(.system(size: 18, weight: .medium, design: .rounded))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 4)
-                                .background(Capsule().fill(.black.opacity(0.2)))
+                            
+                            if let product = StoreManager.shared.products.first {
+                                Text("\(product.displayPrice) / month")
+                                    .font(.system(size: 18, weight: .medium, design: .rounded))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 4)
+                                    .background(Capsule().fill(.black.opacity(0.2)))
+                            } else {
+                                ProgressView().tint(.white)
+                            }
                         }
                         .foregroundColor(currentTheme == .mono ? (colorScheme == .dark ? .black : .white) : .white)
                         .padding(.horizontal, 25)
@@ -151,8 +161,21 @@ struct PaywallView: View {
                         .cornerRadius(25)
                         .shadow(color: currentTheme.accentColor.opacity(0.3), radius: 15, y: 8)
                     }
+                    .onAppear {
+                        Task {
+                            await StoreManager.shared.loadProducts()
+                        }
+                    }
                     
-                    Button(action: { /* Restore logic */ }) {
+                    Button(action: {
+                        Task {
+                            await StoreManager.shared.restorePurchases()
+                            
+                            if StoreManager.shared.isPremium {
+                                dismiss()
+                            }
+                        }
+                    }) {
                         Text("Restore Purchases")
                             .font(.system(size: 13, weight: .medium))
                             .foregroundColor(.secondary)
@@ -174,23 +197,20 @@ struct PaywallView: View {
                 )
             }
         }
-        // Настройка Тулбара
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true) // Прячем системную кнопку, чтобы поставить свою стильную
+        .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button(action: { dismiss() }) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 17, weight: .bold))
-                        Text("Back")
                     }
-                    .foregroundColor(currentTheme.accentColor)
                 }
             }
             
             ToolbarItem(placement: .principal) {
-                Text("MONO PREMIUM")
+                Text("MONO PLUS")
                     .font(.system(size: 14, weight: .black))
                     .tracking(2)
                     .foregroundColor(.primary)
@@ -204,3 +224,4 @@ struct PaywallView: View {
         }
     }
 }
+

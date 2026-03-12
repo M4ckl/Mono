@@ -6,6 +6,7 @@ struct TrendBlockCard: View {
     let isExpanded: Bool
     let onTap: () -> Void
     @Environment(\.colorScheme) var colorScheme
+    @AppStorage("appTheme") private var currentTheme: AppTheme = .mono
     
     var monthlyTransactions: [ExpenseTransaction] {
         let start = selectedDate.startOfMonth
@@ -27,7 +28,6 @@ struct TrendBlockCard: View {
             Button(action: onTap) {
                 ZStack {
                     colorScheme == .dark ? Color(white: 0.1) : Color.white
-                    
                     Text(block.name.uppercased())
                         .font(.system(size: 14, weight: .bold)).tracking(2)
                         .foregroundColor(.primary)
@@ -38,13 +38,35 @@ struct TrendBlockCard: View {
             if isExpanded {
                 VStack(spacing: 25) {
                     Divider().background(Color.primary.opacity(0.1))
-                    
-                    HStack(spacing: 10) {
-                        AnalysisBlock(label: "NEEDS", amount: analysis.needs)
-                        AnalysisBlock(label: "WANTS", amount: analysis.wants)
-                        AnalysisBlock(label: "EXTRA", amount: analysis.extra)
+
+                    if StoreManager.shared.isPremium {
+                        HStack(spacing: 10) {
+                            AnalysisBlock(label: "NEEDS", amount: analysis.needs)
+                            AnalysisBlock(label: "WANTS", amount: analysis.wants)
+                            AnalysisBlock(label: "EXTRA", amount: analysis.extra)
+                        }
+                    } else {
+                        NavigationLink(destination: PaywallView().navigationBarBackButtonHidden(true)) {
+                            HStack {
+                                Spacer()
+                                Image(systemName: "lock.fill")
+                                    .font(.system(size: 14))
+                                Text("Analytics available with Mono Plus")
+                                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                                Spacer()
+                            }
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.05))
+                            .cornerRadius(12)
+                            .foregroundColor(currentTheme.accentColor)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(currentTheme.accentColor.opacity(0.2), lineWidth: 1)
+                            )
+                        }
                     }
-                    
+
                     HStack {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("TOTAL SPENT").font(.caption).bold().foregroundColor(.secondary)
@@ -54,7 +76,7 @@ struct TrendBlockCard: View {
                         }
                         Spacer()
                     }
-                    
+
                     WeeklyChart(transactions: monthlyTransactions, selectedDate: selectedDate)
                         .padding(.top, 10)
                 }

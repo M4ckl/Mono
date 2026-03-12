@@ -158,10 +158,13 @@ struct WeeklyChart: View {
                                     Color.black.opacity(0.001)
                                         .contentShape(Rectangle())
                                         .onTapGesture {
-                                            if !item.isFuture {
+                                            if !item.isFuture && StoreManager.shared.isPremium {
                                                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
                                                     selectedWeek = item.weekNumber
                                                 }
+                                            } else if !item.isFuture && !StoreManager.shared.isPremium {
+                                                let generator = UINotificationFeedbackGenerator()
+                                                generator.notificationOccurred(.warning)
                                             }
                                         }
                                 }
