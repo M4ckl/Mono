@@ -12,14 +12,18 @@ class StoreManager {
         }
     }
     
-    private var updates: Task<Void, Never>?
+    private var updateListenerTask: Task<Void, Never>? = nil
 
-    init() {
+    private init() {
         self.isPremium = UserDefaults.standard.bool(forKey: "isPremiumUser")
-        self.updates = observeTransactionUpdates()
+        self.updateListenerTask = observeTransactionUpdates()
         Task {
             await updateCustomerProductStatus()
         }
+    }
+    
+    deinit {
+        updateListenerTask?.cancel()
     }
 
     func loadProducts() async {
@@ -29,27 +33,26 @@ class StoreManager {
             print("Failed to load products: \(error)")
         }
     }
-
-    func purchase(_ product: Product) async {
-        do {
-            let result = try await product.purchase()
-            switch result {
-            case .success(let verification):
-                let transaction = try checkVerified(verification)
-                await updateCustomerProductStatus()
-                await transaction.finish()
-            default: break
-            }
-        } catch {
-            print("Purchase failed")
+    
+    func purchase(_ product: Product) async throws {
+        let result = try await product.purchase()
+        switch result {
+        case .success(let verification):
+            let transaction = try checkVerified(verification)
+            await updateCustomerProductStatus()
+            await transaction.finish()
+        case .userCancelled, .pending:
+            break
+        @unknown default:
+            break
         }
     }
     
-    func restorePurchases() async {
-        try? await AppStore.sync()
+    func restorePurchases() async throws {
+        try await AppStore.sync()
         await updateCustomerProductStatus()
     }
-
+    
     @MainActor
     func updateCustomerProductStatus() async {
         for await result in Transaction.currentEntitlements {

@@ -10,16 +10,13 @@ enum AppTheme: String, CaseIterable {
 
     var accentColor: Color {
         if self == .mono {
-            return Color(UIColor { traitCollection in
-                return traitCollection.userInterfaceStyle == .dark ? .white : .black
-            })
+            return Color.primary
         }
         return Color("\(self.rawValue)AccentColor")
     }
-    
-    // Название картинки в Assets
-    var bgImageName: String? {
-        if self == .mono { return nil }
+
+    var bgImageName: String {
+        if self == .mono { return "" }
         return "\(self.rawValue)Image"
     }
 }
