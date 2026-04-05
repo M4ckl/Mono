@@ -11,10 +11,6 @@ struct OnboardingView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             
-            centralIcon
-                .opacity(showContent ? 1 : 0)
-                .scaleEffect(showContent ? 1 : 0.8)
-            
             VStack {
                 GeometryReader { geometry in
                     VStack(alignment: .leading, spacing: 0) {
@@ -95,6 +91,6 @@ extension OnboardingView {
     }
 }
 
-#Preview {
+#Preview{
     OnboardingView(onComplete: {})
 }
