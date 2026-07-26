@@ -4,7 +4,6 @@ import UniformTypeIdentifiers
 
 struct MonoMainView: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(StoreManager.self) private var storeManager
     @Query(sort: \SpendingBlock.order) private var blocks: [SpendingBlock]
     
     @AppStorage("appTheme") private var currentTheme: AppTheme = .mono
@@ -19,7 +18,6 @@ struct MonoMainView: View {
     // State of Modals
     @State private var showCreateBlock = false
     @State private var showAddExpense = false
-    @State private var showNoBlocksAlert = false
     @State private var showTrends = false
     @State private var showDeleteToast = false
     @State private var showDeleteAllAlert = false
@@ -122,16 +120,12 @@ extension MonoMainView {
             PlusMenuFAB(
                 isExpanded: $isExpanded,
                 hasBlocks: !localBlocks.isEmpty,
-                canCreateMore: storeManager.isPremium ? localBlocks.count < 3 : localBlocks.count < 1,
+                canCreateMore: true,
                 onCreateBlock: {
                     isExpanded = false; showCreateBlock = true
                 },
                 onAddExpense: {
-                    if localBlocks.isEmpty {
-                        isExpanded = false; showNoBlocksAlert = true
-                    } else {
-                        isExpanded = false; showAddExpense = true
-                    }
+                    isExpanded = false; showAddExpense = true
                 }
             )
         }

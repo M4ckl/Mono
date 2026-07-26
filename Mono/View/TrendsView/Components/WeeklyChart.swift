@@ -143,12 +143,10 @@ extension WeeklyChart {
     }
     
     private func handleWeekTap(_ item: WeekData) {
-        if !item.isFuture && StoreManager.shared.isPremium {
+        if !item.isFuture {
             withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
                 selectedWeek = item.weekNumber
             }
-        } else if !item.isFuture && !StoreManager.shared.isPremium {
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
         }
     }
 

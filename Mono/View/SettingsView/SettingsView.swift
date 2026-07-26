@@ -1,32 +1,18 @@
 import SwiftUI
-import StoreKit
 
 struct SettingsView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.colorScheme) var colorScheme
     @AppStorage("appTheme") private var currentTheme: AppTheme = .mono
-    @Environment(StoreManager.self) var storeManager
-    
-    @State private var showPaywall = false
+
     @State private var isThemeExpanded = false
 
-    private var subscriptionPrice: String {
-        if let product = storeManager.products.first {
-            return product.displayPrice
-        }
-        return ""
-    }
-
-    private var premiumButtonTextColor: Color {
-        currentTheme == .mono ? (colorScheme == .dark ? .black : .white) : .white
-    }
-    
     var body: some View {
         NavigationStack {
             ZStack {
                 BackgroundView()
                     .ignoresSafeArea(.all)
-                
+
                 VStack(spacing: 0) {
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 16) {
@@ -34,18 +20,14 @@ struct SettingsView: View {
                         }
                         .padding(.horizontal, 20)
                         .padding(.top, 20)
-                        .padding(.bottom, 100)
+                        .padding(.bottom, 40)
                     }
-                    
+
                     Spacer()
                 }
-                bottomPremiumPanel
             }
             .toolbar { topToolbar }
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                Task { await storeManager.loadProducts() }
-            }
         }
     }
 }
@@ -62,33 +44,31 @@ extension SettingsView {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundColor(.primary)
                             .tracking(1)
-                        
-                        Text(storeManager.isPremium ? currentTheme.rawValue : "Mono")
+
+                        Text(currentTheme.rawValue)
                             .font(.system(size: 10, weight: .medium))
                             .foregroundColor(.secondary)
                     }
                     Spacer()
-                    
+
                     Circle()
                         .fill(currentTheme.accentColor)
                         .frame(width: 16, height: 16)
-                    
-                    if storeManager.isPremium {
-                        Image(systemName: "chevron.down")
-                            .foregroundColor(.secondary)
-                            .font(.system(size: 14, weight: .bold))
-                            .rotationEffect(.degrees(isThemeExpanded ? -180 : 0))
-                    }
+
+                    Image(systemName: "chevron.down")
+                        .foregroundColor(.secondary)
+                        .font(.system(size: 14, weight: .bold))
+                        .rotationEffect(.degrees(isThemeExpanded ? -180 : 0))
                 }
                 .padding(20)
                 .background(colorScheme == .dark ? Color(white: 0.1) : Color.white)
             }
 
-            if isThemeExpanded && storeManager.isPremium {
+            if isThemeExpanded {
                 VStack(spacing: 15) {
                     Divider()
                         .background(Color.primary.opacity(0.1))
-                    
+
                     HStack(spacing: 15) {
                         ForEach(AppTheme.allCases, id: \.self) { theme in
                             ThemeCircle(
@@ -112,73 +92,6 @@ extension SettingsView {
         .clipped()
     }
 
-    private var bottomPremiumPanel: some View {
-        VStack {
-            Spacer()
-            VStack(spacing: 8) {
-                if storeManager.isPremium {
-                    NavigationLink(destination: ManagePayView()) {
-                        HStack(spacing: 12) {
-                            Text("Mono Plus Member")
-                                .font(.system(size: 16, weight: .bold, design: .rounded))
-                            Spacer()
-                            Text("About")
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(Capsule().fill(Color.primary.opacity(0.2)))
-                        }
-                        .foregroundColor(premiumButtonTextColor)
-                        .padding(.horizontal, 20)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 62)
-                        .background(currentTheme.accentColor)
-                        .cornerRadius(30)
-                        .shadow(color: currentTheme.accentColor.opacity(colorScheme == .light ? 0.3 : 0), radius: 15, x: 0, y: 8)
-                    }
-                } else {
-                    NavigationLink(destination: PaywallView()) {
-                        HStack(spacing: 12) {
-                            Text("Upgrade to Mono Plus")
-                                .font(.system(size: 16, weight: .bold, design: .rounded))
-                            Spacer()
-
-                            if !subscriptionPrice.isEmpty {
-                                Text(subscriptionPrice)
-                                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .background(Capsule().fill(Color.primary.opacity(0.2)))
-                            } else {
-                                ProgressView().tint(.white)
-                            }
-                        }
-                        .foregroundColor(premiumButtonTextColor)
-                        .padding(.horizontal, 20)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 62)
-                        .background(currentTheme.accentColor)
-                        .cornerRadius(30)
-                        .shadow(color: currentTheme.accentColor.opacity(colorScheme == .light ? 0.3 : 0), radius: 15, x: 0, y: 8)
-                    }
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 30)
-            .background(
-                LinearGradient(
-                    colors: [
-                        (colorScheme == .dark ? Color.black : Color(hex: "F1F1F1")).opacity(0),
-                        (colorScheme == .dark ? Color.black : Color(hex: "F1F1F1"))
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
-            )
-        }
-    }
-    
     @ToolbarContentBuilder
     private var topToolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
@@ -187,7 +100,7 @@ extension SettingsView {
                 .tracking(2)
                 .foregroundColor(.primary)
         }
-        
+
         ToolbarItem(placement: .topBarTrailing) {
             Button(action: { dismiss() }) {
                 Image(systemName: "xmark")
@@ -201,10 +114,8 @@ extension SettingsView {
 // MARK: - Logic
 extension SettingsView {
     private func toggleThemeMenu() {
-        if storeManager.isPremium {
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                isThemeExpanded.toggle()
-            }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+            isThemeExpanded.toggle()
         }
     }
 }
