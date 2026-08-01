@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import Mono
+@testable import Mono_Beta
 
 @MainActor
 struct TrendAnalysisTests {

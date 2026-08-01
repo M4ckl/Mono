@@ -30,7 +30,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		C67927772F683BDE006154E2 /* Exceptions for "Mono Beta" folder in "Mono Beta" target */ = {
+		C67927772F683BDE006154E2 /* Exceptions for "MonoBeta" folder in "Mono Beta" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -40,22 +40,22 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		C692586B2F2A704C00DDA0C0 /* Mono Beta */ = {
+		C692586B2F2A704C00DDA0C0 /* MonoBeta */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				C67927772F683BDE006154E2 /* Exceptions for "Mono Beta" folder in "Mono Beta" target */,
+				C67927772F683BDE006154E2 /* Exceptions for "MonoBeta" folder in "Mono Beta" target */,
 			);
-			path = "Mono Beta";
+			path = MonoBeta;
 			sourceTree = "<group>";
 		};
-		C69258792F2A704E00DDA0C0 /* MonoTests */ = {
+		C69258792F2A704E00DDA0C0 /* MonoBetaTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MonoTests;
+			path = MonoBetaTests;
 			sourceTree = "<group>";
 		};
-		C69258832F2A704E00DDA0C0 /* MonoUITests */ = {
+		C69258832F2A704E00DDA0C0 /* MonoBetaUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MonoUITests;
+			path = MonoBetaUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -88,9 +88,9 @@
 		C69258602F2A704C00DDA0C0 = {
 			isa = PBXGroup;
 			children = (
-				C692586B2F2A704C00DDA0C0 /* Mono Beta */,
-				C69258792F2A704E00DDA0C0 /* MonoTests */,
-				C69258832F2A704E00DDA0C0 /* MonoUITests */,
+				C692586B2F2A704C00DDA0C0 /* MonoBeta */,
+				C69258792F2A704E00DDA0C0 /* MonoBetaTests */,
+				C69258832F2A704E00DDA0C0 /* MonoBetaUITests */,
 				C692586A2F2A704C00DDA0C0 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -121,7 +121,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				C692586B2F2A704C00DDA0C0 /* Mono Beta */,
+				C692586B2F2A704C00DDA0C0 /* MonoBeta */,
 			);
 			name = "Mono Beta";
 			packageProductDependencies = (
@@ -144,7 +144,7 @@
 				C69258782F2A704E00DDA0C0 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				C69258792F2A704E00DDA0C0 /* MonoTests */,
+				C69258792F2A704E00DDA0C0 /* MonoBetaTests */,
 			);
 			name = "Mono BetaTests";
 			packageProductDependencies = (
@@ -167,7 +167,7 @@
 				C69258822F2A704E00DDA0C0 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				C69258832F2A704E00DDA0C0 /* MonoUITests */,
+				C69258832F2A704E00DDA0C0 /* MonoBetaUITests */,
 			);
 			name = "Mono BetaUITests";
 			packageProductDependencies = (
@@ -417,7 +417,7 @@
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Mono Beta/Info.plist";
+				INFOPLIST_FILE = MonoBeta/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -455,7 +455,7 @@
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Mono Beta/Info.plist";
+				INFOPLIST_FILE = MonoBeta/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -491,7 +491,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.MonoTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -513,7 +513,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.MonoTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
