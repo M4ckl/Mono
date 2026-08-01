@@ -83,25 +83,28 @@ struct MonoMainView: View {
 extension MonoMainView {
     
     private var blocksList: some View {
-        VStack(spacing: 20) {
-            ForEach(localBlocks) { block in
-                SpendingCard(
-                    block: block,
-                    isEditMode: $isEditMode,
-                    onRemoveCompleted: { deleteBlockWithToast(block) },
-                    onTapToEdit: { blockToEdit = block }
-                )
-                .scaleEffect(draggingID == block.id ? 1.05 : 1.0)
-                .shadow(color: draggingID == block.id ? .black.opacity(0.4) : .clear, radius: 15, y: 10)
-                .zIndex(draggingID == block.id ? 100 : 0)
-                .offset(y: visualOffset(for: block))
-                .simultaneousGesture(isEditMode ? createDragGesture(for: block) : nil)
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 20) {
+                ForEach(localBlocks) { block in
+                    SpendingCard(
+                        block: block,
+                        isEditMode: $isEditMode,
+                        onRemoveCompleted: { deleteBlockWithToast(block) },
+                        onTapToEdit: { blockToEdit = block }
+                    )
+                    .scaleEffect(draggingID == block.id ? 1.05 : 1.0)
+                    .shadow(color: draggingID == block.id ? .black.opacity(0.4) : .clear, radius: 15, y: 10)
+                    .zIndex(draggingID == block.id ? 100 : 0)
+                    .offset(y: visualOffset(for: block))
+                    .simultaneousGesture(isEditMode ? createDragGesture(for: block) : nil)
+                }
             }
-            Spacer()
+            .padding(.top, !isEditMode ? 15 : 20)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 120)
+            .animation(.spring(response: 0.5, dampingFraction: 0.8), value: isEditMode)
         }
-        .padding(.top, !isEditMode ? 15 : 20)
-        .padding(.horizontal, 20)
-        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: isEditMode)
+        .scrollDisabled(isEditMode)
     }
     
     private var fabMenu: some View {

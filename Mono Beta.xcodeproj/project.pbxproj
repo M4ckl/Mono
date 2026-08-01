@@ -24,28 +24,28 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		C69258692F2A704C00DDA0C0 /* Mono.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mono.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		C69258762F2A704E00DDA0C0 /* MonoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MonoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		C69258802F2A704E00DDA0C0 /* MonoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MonoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C69258692F2A704C00DDA0C0 /* Mono Beta.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mono Beta.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		C69258762F2A704E00DDA0C0 /* Mono BetaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Mono BetaTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		C69258802F2A704E00DDA0C0 /* Mono BetaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Mono BetaUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		C67927772F683BDE006154E2 /* Exceptions for "Mono" folder in "Mono" target */ = {
+		C67927772F683BDE006154E2 /* Exceptions for "Mono Beta" folder in "Mono Beta" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = C69258682F2A704C00DDA0C0 /* Mono */;
+			target = C69258682F2A704C00DDA0C0 /* Mono Beta */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		C692586B2F2A704C00DDA0C0 /* Mono */ = {
+		C692586B2F2A704C00DDA0C0 /* Mono Beta */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				C67927772F683BDE006154E2 /* Exceptions for "Mono" folder in "Mono" target */,
+				C67927772F683BDE006154E2 /* Exceptions for "Mono Beta" folder in "Mono Beta" target */,
 			);
-			path = Mono;
+			path = "Mono Beta";
 			sourceTree = "<group>";
 		};
 		C69258792F2A704E00DDA0C0 /* MonoTests */ = {
@@ -88,7 +88,7 @@
 		C69258602F2A704C00DDA0C0 = {
 			isa = PBXGroup;
 			children = (
-				C692586B2F2A704C00DDA0C0 /* Mono */,
+				C692586B2F2A704C00DDA0C0 /* Mono Beta */,
 				C69258792F2A704E00DDA0C0 /* MonoTests */,
 				C69258832F2A704E00DDA0C0 /* MonoUITests */,
 				C692586A2F2A704C00DDA0C0 /* Products */,
@@ -98,9 +98,9 @@
 		C692586A2F2A704C00DDA0C0 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				C69258692F2A704C00DDA0C0 /* Mono.app */,
-				C69258762F2A704E00DDA0C0 /* MonoTests.xctest */,
-				C69258802F2A704E00DDA0C0 /* MonoUITests.xctest */,
+				C69258692F2A704C00DDA0C0 /* Mono Beta.app */,
+				C69258762F2A704E00DDA0C0 /* Mono BetaTests.xctest */,
+				C69258802F2A704E00DDA0C0 /* Mono BetaUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -108,9 +108,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		C69258682F2A704C00DDA0C0 /* Mono */ = {
+		C69258682F2A704C00DDA0C0 /* Mono Beta */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C692588A2F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "Mono" */;
+			buildConfigurationList = C692588A2F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "Mono Beta" */;
 			buildPhases = (
 				C69258652F2A704C00DDA0C0 /* Sources */,
 				C69258662F2A704C00DDA0C0 /* Frameworks */,
@@ -121,18 +121,18 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				C692586B2F2A704C00DDA0C0 /* Mono */,
+				C692586B2F2A704C00DDA0C0 /* Mono Beta */,
 			);
-			name = Mono;
+			name = "Mono Beta";
 			packageProductDependencies = (
 			);
 			productName = Mono;
-			productReference = C69258692F2A704C00DDA0C0 /* Mono.app */;
+			productReference = C69258692F2A704C00DDA0C0 /* Mono Beta.app */;
 			productType = "com.apple.product-type.application";
 		};
-		C69258752F2A704E00DDA0C0 /* MonoTests */ = {
+		C69258752F2A704E00DDA0C0 /* Mono BetaTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C692588D2F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "MonoTests" */;
+			buildConfigurationList = C692588D2F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "Mono BetaTests" */;
 			buildPhases = (
 				C69258722F2A704E00DDA0C0 /* Sources */,
 				C69258732F2A704E00DDA0C0 /* Frameworks */,
@@ -146,16 +146,16 @@
 			fileSystemSynchronizedGroups = (
 				C69258792F2A704E00DDA0C0 /* MonoTests */,
 			);
-			name = MonoTests;
+			name = "Mono BetaTests";
 			packageProductDependencies = (
 			);
 			productName = MonoTests;
-			productReference = C69258762F2A704E00DDA0C0 /* MonoTests.xctest */;
+			productReference = C69258762F2A704E00DDA0C0 /* Mono BetaTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		C692587F2F2A704E00DDA0C0 /* MonoUITests */ = {
+		C692587F2F2A704E00DDA0C0 /* Mono BetaUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C69258902F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "MonoUITests" */;
+			buildConfigurationList = C69258902F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "Mono BetaUITests" */;
 			buildPhases = (
 				C692587C2F2A704E00DDA0C0 /* Sources */,
 				C692587D2F2A704E00DDA0C0 /* Frameworks */,
@@ -169,11 +169,11 @@
 			fileSystemSynchronizedGroups = (
 				C69258832F2A704E00DDA0C0 /* MonoUITests */,
 			);
-			name = MonoUITests;
+			name = "Mono BetaUITests";
 			packageProductDependencies = (
 			);
 			productName = MonoUITests;
-			productReference = C69258802F2A704E00DDA0C0 /* MonoUITests.xctest */;
+			productReference = C69258802F2A704E00DDA0C0 /* Mono BetaUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -199,7 +199,7 @@
 					};
 				};
 			};
-			buildConfigurationList = C69258642F2A704C00DDA0C0 /* Build configuration list for PBXProject "Mono" */;
+			buildConfigurationList = C69258642F2A704C00DDA0C0 /* Build configuration list for PBXProject "Mono Beta" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -213,9 +213,9 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				C69258682F2A704C00DDA0C0 /* Mono */,
-				C69258752F2A704E00DDA0C0 /* MonoTests */,
-				C692587F2F2A704E00DDA0C0 /* MonoUITests */,
+				C69258682F2A704C00DDA0C0 /* Mono Beta */,
+				C69258752F2A704E00DDA0C0 /* Mono BetaTests */,
+				C692587F2F2A704E00DDA0C0 /* Mono BetaUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -271,12 +271,12 @@
 /* Begin PBXTargetDependency section */
 		C69258782F2A704E00DDA0C0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = C69258682F2A704C00DDA0C0 /* Mono */;
+			target = C69258682F2A704C00DDA0C0 /* Mono Beta */;
 			targetProxy = C69258772F2A704E00DDA0C0 /* PBXContainerItemProxy */;
 		};
 		C69258822F2A704E00DDA0C0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = C69258682F2A704C00DDA0C0 /* Mono */;
+			target = C69258682F2A704C00DDA0C0 /* Mono Beta */;
 			targetProxy = C69258812F2A704E00DDA0C0 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -335,6 +335,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				INFOPLIST_FILE = "Mono Beta/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -394,6 +395,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				INFOPLIST_FILE = "Mono Beta/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
@@ -415,13 +417,15 @@
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Mono/Info.plist;
+				INFOPLIST_FILE = "Mono Beta/Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = "Launch Screen.storyboard";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -451,19 +455,21 @@
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Mono/Info.plist;
+				INFOPLIST_FILE = "Mono Beta/Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = "Launch Screen.storyboard";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.Mono;
+				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.MonoBeta;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -495,7 +501,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mono.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mono";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mono Beta.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mono Beta";
 			};
 			name = Debug;
 		};
@@ -517,7 +523,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mono.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mono";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mono Beta.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mono Beta";
 			};
 			name = Release;
 		};
@@ -564,7 +570,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		C69258642F2A704C00DDA0C0 /* Build configuration list for PBXProject "Mono" */ = {
+		C69258642F2A704C00DDA0C0 /* Build configuration list for PBXProject "Mono Beta" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C69258882F2A704E00DDA0C0 /* Debug */,
@@ -573,7 +579,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C692588A2F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "Mono" */ = {
+		C692588A2F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "Mono Beta" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C692588B2F2A704E00DDA0C0 /* Debug */,
@@ -582,7 +588,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C692588D2F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "MonoTests" */ = {
+		C692588D2F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "Mono BetaTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C692588E2F2A704E00DDA0C0 /* Debug */,
@@ -591,7 +597,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C69258902F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "MonoUITests" */ = {
+		C69258902F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "Mono BetaUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C69258912F2A704E00DDA0C0 /* Debug */,
