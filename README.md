@@ -25,6 +25,4 @@ Track spending, organize accounts into custom blocks, and understand your financ
 
 ---
 
-### Links & Resources
-
-* 🌐 **Website:** [Invercaro Digital Studio](https://m4ckl.github.io/invercaro/space.html)
+> **Designed and developed by [Invercaro](https://m4ckl.github.io/invercaro/space.html) — creating intentional, minimalist tools for iOS.**
