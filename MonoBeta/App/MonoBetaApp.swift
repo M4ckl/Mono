@@ -4,7 +4,7 @@ import SwiftData
 @main
 struct MonoApp: App {
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding: Bool = false
-
+    
     var body: some Scene {
         WindowGroup {
             Group {
