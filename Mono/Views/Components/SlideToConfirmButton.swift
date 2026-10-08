@@ -1,0 +1,116 @@
+import SwiftUI
+
+/// Slide-to-commit control: drag the knob to the right end to call `onConfirm`, which returns success.
+/// Shows a checkmark and "ADDED" while `isCompleted`; VoiceOver gets a plain action gated on `isEnabled`.
+struct SlideToConfirmButton: View {
+    let title: String
+    var isEnabled: Bool
+    var isCompleted: Bool
+    let onConfirm: () -> Bool
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var dragX: CGFloat = 0
+
+    private let completedTitle = "ADDED"
+    private let height: CGFloat = 70
+    private let inset: CGFloat = 6
+    private var knobSize: CGFloat { height - inset * 2 }
+    private var isActive: Bool { isEnabled || isCompleted }
+
+    private var solid: Color { colorScheme == .dark ? .white : .black }
+    private var inverse: Color { colorScheme == .dark ? .black : .white }
+
+    var body: some View {
+        GeometryReader { geo in
+            let maxX = max(geo.size.width - knobSize - inset * 2, 1)
+            let knobX = isCompleted ? maxX : dragX
+
+            ZStack(alignment: .leading) {
+                track
+
+                Text(isCompleted ? completedTitle : title)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(isActive ? inverse : Color.primary.opacity(0.7))
+                    .frame(maxWidth: .infinity)
+                    .opacity(isCompleted ? 1 : 1 - Double(knobX / maxX))
+
+                knob
+                    .offset(x: knobX)
+                    .padding(.leading, inset)
+                    .gesture(dragGesture(maxX: maxX))
+            }
+        }
+        .frame(height: height)
+        .opacity(isActive ? 1 : 0.6)
+        .animation(.easeInOut(duration: 0.25), value: isActive)
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: isCompleted)
+        .onChange(of: isCompleted) { _, completed in
+            guard !completed else { return }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { dragX = 0 }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isCompleted ? completedTitle : title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(isActive ? "Adds the expense" : "Enter an amount first")
+        .disabled(!isActive)
+        .accessibilityAction {
+            guard isEnabled, !isCompleted else { return }
+            _ = onConfirm()
+        }
+    }
+}
+
+extension SlideToConfirmButton {
+
+    @ViewBuilder
+    private var track: some View {
+        if isActive {
+            Capsule().fill(solid)
+        } else {
+            Color.clear.glassCard(cornerRadius: height / 2)
+        }
+    }
+
+    private var knob: some View {
+        Circle()
+            .fill(isActive ? inverse : Color.primary.opacity(0.12))
+            .frame(width: knobSize, height: knobSize)
+            .overlay {
+                ZStack {
+                    knobIcon("arrow.right", visible: !isCompleted)
+                    knobIcon("checkmark", visible: isCompleted)
+                }
+            }
+    }
+
+    private func knobIcon(_ systemName: String, visible: Bool) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 20, weight: .bold))
+            .foregroundStyle(isActive ? solid : Color.primary.opacity(0.5))
+            .opacity(visible ? 1 : 0)
+            .scaleEffect(visible ? 1 : 0.5)
+    }
+    
+    private func dragGesture(maxX: CGFloat) -> some Gesture {
+        DragGesture()
+            .onChanged { value in
+                guard isEnabled, !isCompleted else { return }
+                dragX = min(max(value.translation.width, 0), maxX)
+            }
+            .onEnded { _ in
+                guard !isCompleted else { return }
+                guard isEnabled else {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { dragX = 0 }
+                    return
+                }
+                if dragX >= maxX * 0.85 {
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) { dragX = maxX }
+                    if !onConfirm() {
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { dragX = 0 }
+                    }
+                } else {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { dragX = 0 }
+                }
+            }
+    }
+}
