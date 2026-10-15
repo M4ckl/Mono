@@ -2,8 +2,10 @@ import SwiftUI
 
 struct SpendingCard: View {
     let block: SpendingBlock
-    @Binding var isEditMode: Bool
+    let today: Date
+    let isEditMode: Bool
 
+    var onEnterEditMode: () -> Void
     var onRemoveCompleted: () -> Void
     var onTapToEdit: () -> Void
 
@@ -27,19 +29,19 @@ struct SpendingCard: View {
             .animation(jiggleAnimation) { view in
                 view.rotationEffect(.degrees(jiggleAngle))
             }
-            .onTapGesture(perform: onTapToEdit)
+            .onTapGesture(perform: openEditor)
             .onLongPressGesture(
                 minimumDuration: 0.5,
                 perform: handleLongPress,
                 onPressingChanged: { pressing in
-                    withAnimation(.easeInOut(duration: 0.2)) { isPressing = pressing }
+                    withAnimation(.easeInOut(duration: 0.2)) { isPressing = pressing && !isEditMode }
                 }
             )
             .alert("Delete Block?", isPresented: $showDeleteAlert) {
                 Button("Cancel", role: .cancel) { }
                 Button("Delete", role: .destructive) { onRemoveCompleted() }
             } message: {
-                Text("Are you sure you want to delete '\(block.name)' and all its history?")
+                Text("Are you sure you want to delete '\(blockName)' and all its history?")
             }
             .sensoryFeedback(.impact(weight: .medium), trigger: longPressCount)
             .task(id: isEditMode) { await runJiggle() }
@@ -48,23 +50,23 @@ struct SpendingCard: View {
 
 extension SpendingCard {
 
-    /// The totals live in `SpendingCardContent`, so jiggle / press state flips don't re-filter transactions.
     private var cardContent: some View {
-        SpendingCardContent(block: block)
+        SpendingCardContent(block: block, today: today)
+            .equatable()
             .opacity(isPressing ? 0.6 : 1)
             .glassCard(isStatic: isEditMode)
             .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { onTapToEdit() }
+            .accessibilityAddTraits(isEditMode ? [] : .isButton)
+            .accessibilityAction { openEditor() }
             .accessibilityAction(named: "Edit mode") {
-                withAnimation { isEditMode = true }
+                withAnimation { onEnterEditMode() }
             }
     }
 
     private var deleteBadge: some View {
         Button(action: { showDeleteAlert = true }) {
             Image(systemName: "minus")
-                .font(.system(size: 16, weight: .bold))
+                .scaledFont(size: 16, weight: .bold)
                 .foregroundStyle(colorScheme == .dark ? .black : .white)
                 .frame(width: 32, height: 32)
                 .background(colorScheme == .dark ? Color.white : Color.red)
@@ -75,13 +77,23 @@ extension SpendingCard {
         }
         .offset(x: 16, y: -16)
         .transition(.scale(scale: 0.6).combined(with: .opacity))
-        .accessibilityLabel("Delete \(block.name)")
+        .accessibilityLabel("Delete \(blockName)")
+    }
+
+    /// Empty once the block is deleted, while the card animates out.
+    private var blockName: String {
+        block.isAlive ? block.name : ""
+    }
+
+    private func openEditor() {
+        guard !isEditMode else { return }
+        onTapToEdit()
     }
 
     private func handleLongPress() {
         guard !isEditMode else { return }
         longPressCount += 1
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { isEditMode = true }
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { onEnterEditMode() }
     }
 
     private var jiggleAngle: Double {

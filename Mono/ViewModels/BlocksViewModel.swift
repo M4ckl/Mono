@@ -6,22 +6,67 @@ import os
 final class BlocksViewModel {
     
     private(set) var localBlocks: [SpendingBlock] = []
-    var isEditMode = false
-    var blockToEdit: SpendingBlock? = nil
+    private(set) var isEditMode = false
+    /// Settable for the cover / sheet / alert bindings (system dismiss); open them with the intents below.
+    var editor: EditBlockViewModel?
     var showCreateBlock = false
+    var showDeleteAllAlert = false
     
     private(set) var showDeleteToast = false
-    var showDeleteAllAlert = false
+    /// Bumped after a block edit is saved, for the success haptic (the edit screen is gone by then).
+    private(set) var savedCount = 0
+    /// A failed save, shown in an alert; cleared when the alert closes.
+    var errorMessage: String?
     
     private(set) var draggingID: UUID? = nil
     private(set) var draggedOriginalIndex: Int? = nil
     private(set) var draggedCurrentIndex: Int? = nil
     
     private let repository: any BlockRepository
+    private let expenses: any ExpenseRepository
+    private let converter: any CurrencyConverter
+    private let defaultCurrency: () -> Currency
     private var toastTask: Task<Void, Never>?
     
-    init(repository: any BlockRepository) {
+    init(
+        repository: any BlockRepository,
+        expenses: any ExpenseRepository,
+        converter: any CurrencyConverter,
+        defaultCurrency: @escaping () -> Currency = { .pln }
+    ) {
         self.repository = repository
+        self.expenses = expenses
+        self.converter = converter
+        self.defaultCurrency = defaultCurrency
+    }
+    
+    isolated deinit {
+        toastTask?.cancel()
+    }
+    
+    func enterEditMode() {
+        isEditMode = true
+    }
+    
+    /// Built once per open: the cover's content closure re-runs on every `BlocksView` render.
+    func edit(_ block: SpendingBlock) {
+        editor = EditBlockViewModel(block: block, repository: repository, expenses: expenses, converter: converter)
+    }
+    
+    func startCreatingBlock() {
+        showCreateBlock = true
+    }
+    
+    func requestDeleteAll() {
+        showDeleteAllAlert = true
+    }
+    
+    func blockSaved() {
+        savedCount += 1
+    }
+    
+    func makeCreateBlockViewModel() -> CreateBlockViewModel {
+        CreateBlockViewModel(repository: repository, defaultCurrency: defaultCurrency)
     }
     
     func syncBlocks(_ newBlocks: [SpendingBlock]) {
@@ -31,26 +76,23 @@ final class BlocksViewModel {
     }
 
     func endEditMode(with blocks: [SpendingBlock]) {
+        cancelDrag()
         isEditMode = false
         syncBlocks(blocks)
     }
     
-    func createBlock(name: String, currency: Currency) {
-        do {
-            try repository.create(name: name, currency: currency)
-        } catch {
-            Logger.persistence.error("Create block failed: \(error)")
-        }
-    }
-    
     func deleteBlock(_ block: SpendingBlock) {
+        guard block.isAlive else { return }
         do {
             try repository.delete(block)
         } catch {
             Logger.persistence.error("Delete block failed: \(error)")
+            errorMessage = error.userMessage
             return
         }
-        localBlocks.removeAll { $0.id == block.id }
+        cancelDrag()
+        // By identity: a deleted model's properties (even `id`) must not be read.
+        localBlocks.removeAll { $0 === block }
 
         if localBlocks.isEmpty { isEditMode = false }
         
@@ -58,6 +100,7 @@ final class BlocksViewModel {
         toastTask?.cancel()
         toastTask = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            guard !Task.isCancelled else { return }
             self?.showDeleteToast = false
         }
     }
@@ -67,17 +110,26 @@ final class BlocksViewModel {
             try repository.deleteAll()
         } catch {
             Logger.persistence.error("Delete all blocks failed: \(error)")
+            errorMessage = error.userMessage
             return
         }
+        cancelDrag()
         localBlocks.removeAll()
         isEditMode = false
     }
     
     func beginDrag(_ block: SpendingBlock) {
-        guard draggingID == nil else { return }
+        guard draggingID == nil, block.isAlive, let index = localBlocks.firstIndex(of: block) else { return }
         draggingID = block.id
-        draggedOriginalIndex = localBlocks.firstIndex(of: block)
-        draggedCurrentIndex = draggedOriginalIndex
+        draggedOriginalIndex = index
+        draggedCurrentIndex = index
+    }
+    
+    /// Drops a drag without reordering: the gesture was cancelled (no `onEnded`) or the list changed under it.
+    func cancelDrag() {
+        draggingID = nil
+        draggedOriginalIndex = nil
+        draggedCurrentIndex = nil
     }
     
     func updateDrag(toIndex index: Int) {
@@ -89,37 +141,39 @@ final class BlocksViewModel {
     }
     
     func endDrag() {
-        defer {
-            draggingID = nil
-            draggedOriginalIndex = nil
-            draggedCurrentIndex = nil
-        }
-        guard let orig = draggedOriginalIndex, let newIndex = draggedCurrentIndex, orig != newIndex else { return }
+        defer { cancelDrag() }
+        guard let orig = draggedOriginalIndex, let newIndex = draggedCurrentIndex, orig != newIndex,
+              localBlocks.indices.contains(orig), localBlocks.indices.contains(newIndex) else { return }
         
+        let previous = localBlocks
         let moved = localBlocks.remove(at: orig)
         localBlocks.insert(moved, at: newIndex)
         do {
             try repository.reorder(localBlocks)
         } catch {
             Logger.persistence.error("Reorder failed: \(error)")
+            localBlocks = previous
+            errorMessage = error.userMessage
         }
     }
     
-    /// One-step reorder for accessibility actions, through the same path as a drag.
+    /// One-step reorder for accessibility actions, through the same path as a drag. Ignored mid-drag.
     func move(_ block: SpendingBlock, by offset: Int) {
+        guard draggingID == nil else { return }
         beginDrag(block)
         if let original = draggedOriginalIndex { updateDrag(toIndex: original + offset) }
         endDrag()
     }
     
-    func shift(for block: SpendingBlock) -> Int {
-        guard draggingID != nil, draggingID != block.id,
+    /// How many slots (−1/0/+1) the card at `index` in `localBlocks` moves aside for the dragged one.
+    func shift(at index: Int) -> Int {
+        guard draggingID != nil,
               let orig = draggedOriginalIndex,
               let curr = draggedCurrentIndex,
-              let myIdx = localBlocks.firstIndex(of: block) else { return 0 }
+              index != orig else { return 0 }
         
-        if orig < curr, myIdx > orig && myIdx <= curr { return -1 }
-        if orig > curr, myIdx < orig && myIdx >= curr { return 1 }
+        if orig < curr, index > orig && index <= curr { return -1 }
+        if orig > curr, index < orig && index >= curr { return 1 }
         return 0
     }
 }

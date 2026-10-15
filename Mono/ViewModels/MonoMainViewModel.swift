@@ -1,31 +1,53 @@
 import Foundation
 import Observation
-import SwiftData
 import os
 
 @Observable
 final class MonoMainViewModel {
-    var amountString: String = ""
-    var currency: Currency = .pln
+    /// Sanitised on every change (`AmountInput`): digits, one separator, max 2 decimals.
+    var amountString: String = "" {
+        didSet {
+            let cleaned = AmountInput.sanitized(amountString)
+            if cleaned != amountString { amountString = cleaned }
+        }
+    }
+    /// Optional, cut to `ExpenseName.maxLength` as it's typed; empty shows the "Expense" placeholder.
+    var expenseName: String = "" {
+        didSet {
+            let limited = ExpenseName.limited(expenseName)
+            if limited != expenseName { expenseName = limited }
+        }
+    }
+    var currency: Currency
     /// An ID, not the model: a block deleted elsewhere must not be read before `syncSelection` runs.
     private(set) var selectedBlockID: UUID? = nil
     
-    var showTrends = false
+    private(set) var showTrends = false
+    /// Settable for the navigation binding (system pop); open it with `openBlocks()`.
     var showBlocks = false
     private(set) var showAdded = false
     private(set) var savedCount = 0
+    /// A failed save, shown in an alert; cleared when the alert closes.
+    var errorMessage: String?
     
     private let blocks: any BlockRepository
     private let expenses: any ExpenseRepository
+    private let defaultCurrency: () -> Currency
     private var addedResetTask: Task<Void, Never>?
     
-    init(blocks: any BlockRepository, expenses: any ExpenseRepository) {
+    init(blocks: any BlockRepository, expenses: any ExpenseRepository, defaultCurrency: @escaping () -> Currency = { .pln }) {
         self.blocks = blocks
         self.expenses = expenses
+        self.defaultCurrency = defaultCurrency
+        self.currency = defaultCurrency()
     }
     
-    var parsedAmount: Double? {
-        Double(amountString.replacingOccurrences(of: ",", with: "."))
+    isolated deinit {
+        addedResetTask?.cancel()
+    }
+    
+    private var parsedAmount: Decimal? {
+        Decimal(string: amountString.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX"))
     }
     
     /// Resolves the selection against the live `@Query` result.
@@ -45,39 +67,52 @@ final class MonoMainViewModel {
     
     func selectBlock(_ block: SpendingBlock?) {
         selectedBlockID = block?.id
-        if let block {
-            currency = block.currencyCode
+        if let code = block?.currencyCode {
+            currency = code
         }
     }
     
-    func createBlock(name: String, currency: Currency) {
-        do {
-            try blocks.create(name: name, currency: currency)
-        } catch {
-            Logger.persistence.error("Create block failed: \(error)")
-        }
+    /// Trends and Blocks never open on top of each other.
+    func openTrends() {
+        guard !showBlocks else { return }
+        showTrends = true
     }
     
+    func closeTrends() {
+        showTrends = false
+    }
+    
+    func openBlocks() {
+        guard !showTrends else { return }
+        showBlocks = true
+    }
+    
+    /// One instance for the inline form, not rebuilt on every render.
+    @ObservationIgnored private(set) lazy var createBlockViewModel = CreateBlockViewModel(repository: blocks, defaultCurrency: defaultCurrency)
+    
+    /// Clears the amount and name but keeps the block and entry currency for the next expense.
     @discardableResult
     func addExpense(in blocks: [SpendingBlock]) -> Bool {
         guard canSave, let amount = parsedAmount, let block = selectedBlock(in: blocks),
-              block.modelContext != nil, !block.isDeleted else { return false }
+              block.isAlive else { return false }
         
         do {
-            try expenses.add(amount: amount, in: currency, to: block, at: .now)
+            try expenses.add(amount: amount, in: currency, name: expenseName, to: block, at: .now)
         } catch {
             Logger.persistence.error("Add expense failed: \(error)")
+            errorMessage = error.userMessage
             return false
         }
         
         amountString = ""
-        selectBlock(block)
+        expenseName = ""
         savedCount += 1
         
         showAdded = true
         addedResetTask?.cancel()
         addedResetTask = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
+            guard !Task.isCancelled else { return }
             self?.showAdded = false
         }
         return true

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Backs `secondaryBlock(cornerRadius:)`.
 private struct SecondaryBlockModifier: ViewModifier {
     let cornerRadius: CGFloat
     @Environment(\.colorScheme) private var colorScheme

@@ -4,7 +4,6 @@ enum GlassCardTiming {
     static let fade: Double = 0.25
 }
 
-/// Backs `glassCard(cornerRadius:isStatic:)`.
 private struct GlassCardModifier: ViewModifier {
     let cornerRadius: CGFloat
     let isStatic: Bool

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Backs `monoSheetBackground()`.
 private struct SheetBackgroundModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 

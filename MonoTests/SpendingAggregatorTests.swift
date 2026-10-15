@@ -37,4 +37,19 @@ struct SpendingAggregatorTests {
         #expect(days.first { $0.day == 15 }?.isFuture == false)
         #expect(days.first { $0.day == 16 }?.isFuture == true)
     }
+
+    @Test func entriesCountOnTheDayTheyWereEnteredInTheirTimeZone() throws {
+        let warsaw = try #require(TimeZone(identifier: "Europe/Warsaw"))
+        let travel = [
+            SpendingEntry(amount: 5, date: date(2026, 9, 14, hour: 23), timeZone: warsaw),
+            SpendingEntry(amount: 7, date: date(2026, 9, 30, hour: 23), timeZone: warsaw)
+        ]
+
+        let days = SpendingAggregator.daysOfMonth(entries: travel, month: month, now: date(2026, 9, 30), calendar: calendar)
+        let summary = SpendingAggregator.monthSummary(entries: travel, month: month, calendar: calendar)
+
+        #expect(days.first { $0.day == 14 }?.amount == 0)
+        #expect(days.first { $0.day == 15 }?.amount == 5)
+        #expect(summary.total == 5)
+    }
 }

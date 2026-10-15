@@ -1,16 +1,42 @@
 import Foundation
 import Observation
+import os
 
+/// The one place that creates blocks: used by the inline form (no blocks yet) and the Blocks sheet.
 @Observable
 final class CreateBlockViewModel {
     var name: String = ""
-    var selectedCurrency: Currency = .pln
-    
-    var trimmedName: String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    var selectedCurrency: Currency
+    /// A failed save, shown in an alert; cleared when the alert closes.
+    var errorMessage: String?
+
+    private let repository: any BlockRepository
+    /// The first main currency from Settings, read each time the form resets.
+    private let defaultCurrency: () -> Currency
+
+    init(repository: any BlockRepository, defaultCurrency: @escaping () -> Currency = { .pln }) {
+        self.repository = repository
+        self.defaultCurrency = defaultCurrency
+        self.selectedCurrency = defaultCurrency()
     }
-    
+
     var isValid: Bool {
-        !trimmedName.isEmpty
+        BlockName.normalized(name) != nil
+    }
+
+    /// Returns `false` on failure, so the form stays open. Resets the form on success: the inline form keeps its view model.
+    @discardableResult
+    func create() -> Bool {
+        guard isValid else { return false }
+        do {
+            try repository.create(name: name, currency: selectedCurrency)
+            name = ""
+            selectedCurrency = defaultCurrency()
+            return true
+        } catch {
+            Logger.persistence.error("Create block failed: \(error)")
+            errorMessage = error.userMessage
+            return false
+        }
     }
 }

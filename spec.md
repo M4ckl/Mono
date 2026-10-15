@@ -30,9 +30,9 @@ Core concepts:
 | F6 | Edit mode: long-press jiggle, delete one block, delete all, drag to reorder | ✅ |
 | F7 | Edit a block: rename, change currency and convert past transactions at a user-adjustable rate; latest 5 transactions with swipe-to-delete; full history (sort by date or amount, swipe-to-delete) | ✅ |
 | F8 | Trends: month + year picker sheet from a bottom button (2 years back up to December 2100), one collapsible glass card per block (collapsed: name + month total; expanded: total on the leading edge, needs/extra/wants, per-day line chart — tap a day to see its total) | ✅ |
-| F9 | View, edit and delete individual transactions | 🔲 |
+| F9 | View, edit and delete individual transactions | 🟡 History list, swipe-to-delete and an optional expense name (V3) are in place; editing a transaction is 🔲 |
 | F10 | Themes ("6 themes, one style" per README) | 🔲 |
-| F11 | Localization (String Catalog) | 🔲 |
+| F11 | Localization (String Catalog) | ✅ `Localizable.xcstrings`: English source + pl, de, hi, es, ru, uk, zh-Hans. Language is picked in Settings (`AppLanguage`, default System): the root sets `.environment(\.locale)` so `Text` switches at once, and `AppleLanguages` is written so `String(localized:)` follows from the next launch |
 | F12 | Data export / backup | 🔲 (nice-to-have) |
 
 ### 1.2 Non-goals
@@ -46,11 +46,12 @@ Core concepts:
 | Item | Value |
 |---|---|
 | Platform | iOS (iPhone; portrait). The app target has `TARGETED_DEVICE_FAMILY = 1` |
-| Deployment target | **iOS 27.0**, set once at the project level ✅ (Liquid Glass `.glassEffect` needs iOS 26 or later) |
+| Deployment target | **iOS 26.6**, set once at the project level ✅ (Liquid Glass `.glassEffect` needs iOS 26 or later) |
 | Xcode project | `Mono.xcodeproj` |
 | Targets | `Mono` (app), `MonoTests` (unit), `MonoUITests` (UI) |
-| Schemes | `Mono`, `Mono Beta` (leftover, builds the same app) |
-| Bundle IDs | App: Debug `mikhailromaniuk.Mono`, Release `mikhailromaniuk.MonoBeta` (**must be unified before release**, see the audit); `mikhailromaniuk.MonoTests`, `mikhailromaniuk.MonoUITests` |
+| Schemes | `Mono` |
+| Info.plist | Fully generated (`GENERATE_INFOPLIST_FILE`, `INFOPLIST_KEY_*` build settings); no plist file. Launch screen: `Launch Screen.storyboard` |
+| Bundle IDs | App: `mikhailromaniuk.Mono` (Debug and Release); `mikhailromaniuk.MonoTests`, `mikhailromaniuk.MonoUITests` |
 | App category | `public.app-category.finance` |
 | Source layout | `Mono/` is a **file-system-synchronized group**. New files on disk are picked up automatically, with no `project.pbxproj` edits |
 | Dependencies | None (Apple frameworks only). This is a hard rule |
@@ -80,7 +81,7 @@ xcodebuild -project Mono.xcodeproj -scheme Mono \
 xcodebuild ... test -only-testing:MonoTests/TrendAnalysisTests
 ```
 
-Use any installed **iOS 27** simulator (`xcrun simctl list devices`); 26.x simulators can't run the app.
+Use any installed **iOS 27** simulator (`xcrun simctl list devices`) (the app targets 26.6, so 26.6+ simulators also work).
 
 ---
 
@@ -101,7 +102,7 @@ Use any installed **iOS 27** simulator (`xcrun simctl list devices`); 26.x simul
 | Money | **`Decimal`** | `Double` for stored amounts |
 | Visual style | **Liquid Glass** (`.glassEffect`) via the shared `glassCard()` / `CapsuleButton` | ad-hoc card/button styles |
 | Small settings | `@AppStorage` | — |
-| Localization | **String Catalog** (`Localizable.xcstrings`) | hard-coded user-facing strings (target) |
+| Localization | **String Catalog** (`Localizable.xcstrings`) ✅ | hard-coded user-facing strings |
 | Testing | **Swift Testing** (`import Testing`, `@Test`, `#expect`) for unit tests; XCTest only for UI tests | XCTest for new unit tests |
 | Logging | `os.Logger` | `print` |
 
@@ -152,27 +153,28 @@ Dependencies point **downward only**. Views know ViewModels, ViewModels know Ser
 
 **Models**
 - SwiftData `@Model` classes hold persisted data and *cheap* derived values only.
-- Domain value types (`Currency`, `Money`, `DayPoint`) are `struct`/`enum`, `Sendable`, `Hashable`.
+- Domain value types (`Currency`, `SpendingEntry`, `DayPoint`) are `struct`/`enum`, `Sendable`, `Hashable`.
 
 ### 4.3 Dependency injection ✅
 
-`MonoApp` builds one `ModelContainer` and one `AppDependencies` container and injects both:
+`MonoApp` opens the store after the first frame and injects one `ModelContainer` and one `AppDependencies`:
 
 ```swift
 @main
 struct MonoApp: App {
-    let container: ModelContainer
-    let dependencies: AppDependencies
-
-    init() {
-        container = try ModelContainer(for: SpendingBlock.self)   // + VersionedSchema in phase 6
-        dependencies = AppDependencies(context: container.mainContext)
-    }
+    @State private var store: StoreState = .loading      // .loading → LaunchView, .failed → DatabaseErrorView
 
     var body: some Scene {
-        WindowGroup { RootView() }
-            .modelContainer(container)
-            .environment(dependencies)
+        WindowGroup {
+            switch store {
+            case .ready(let container, let dependencies, let mainViewModel):
+                MonoMainView(viewModel: mainViewModel)     // or OnboardingView first
+                    .modelContainer(container)
+                    .environment(dependencies)
+            /* … */
+            }
+        }
+        // .task { openStore() }: ModelContainer.mono() → AppDependencies(context:) → MonoMainViewModel
     }
 }
 
@@ -180,6 +182,7 @@ struct MonoApp: App {
     let blocks: any BlockRepository
     let expenses: any ExpenseRepository
     let converter: any CurrencyConverter
+    let settings: any SettingsStore
     // init(context:) builds the SwiftData-backed implementations
 }
 ```
@@ -187,10 +190,9 @@ struct MonoApp: App {
 Screens create their ViewModel from the environment once, in `init`. `State(initialValue:)` is evaluated only on first creation:
 
 ```swift
-struct BlocksScreen: View {               // thin wrapper: reads env
-    @Environment(AppDependencies.self) private var deps
-    var body: some View { BlocksView(viewModel: BlocksViewModel(repository: deps.blocks)) }
-}
+// MonoMainView, in the action that opens Blocks:
+blocksViewModel = BlocksViewModel(repository: deps.blocks, expenses: deps.expenses,
+                                  converter: deps.converter, defaultCurrency: defaultCurrency)
 
 struct BlocksView: View {
     @State private var viewModel: BlocksViewModel
@@ -200,7 +202,7 @@ struct BlocksView: View {
 
 Previews and tests inject in-memory or fake implementations the same way.
 
-> **Current state ✅:** `App/AppDependencies.swift` holds the SwiftData repositories and the converter. Parent views read it from the environment and build child ViewModels (`MonoApp` → `MonoMainView`, `MonoMainView` → `BlocksView`, `BlocksView` → `EditBlockView`). No view touches `ModelContext`.
+> **Current state ✅:** `MonoApp` doesn't open the store in `init`: it shows `LaunchView` (a SwiftUI copy of the launch storyboard) and opens it in `.task` after the first frame, so a backup or migration never holds the system launch screen. It stays on the main actor because the schema models and the migration stage are main-actor isolated. `App/AppDependencies.swift` holds the SwiftData repositories and the converter. Parent views read it from the environment and build child ViewModels (`MonoApp` → `MonoMainView`, `MonoMainView` → `BlocksView`; `BlocksViewModel.edit(_:)` builds the `EditBlockViewModel` once per open). No view touches `ModelContext`.
 
 ---
 
@@ -218,39 +220,44 @@ SpendingBlock 1 ───< * ExpenseTransaction
 | Property | Type (current) | Type (target) | Notes |
 |---|---|---|---|
 | `id` | `UUID` | `UUID` | Stable identity for UI (`Identifiable`) |
-| `name` | `String` | `String` | Non-empty after trimming whitespace |
-| `currency` | `String` (raw `Currency`) + typed `currencyCode` accessor ✅ | same | See §5.3 |
-| `order` | `Int` | `Int` | User sort order. 0-based, contiguous |
-| `createdAt` | — | 🔲 `Date` | Needed for stable tie-breaking and future features |
+| `name` | `String` | `String` | Non-empty after trimming whitespace: `BlockName.normalized` is the one rule; the repository stores the trimmed name and throws `.emptyName` ✅ |
+| `currency` | `String` (raw `Currency`) + `currencyCode: Currency?` (nil + logged fault if unknown) ✅ | same | See §5.3 |
+| `order` | `Int` | `Int` | User sort order. 0-based, contiguous (delete renumbers) ✅ |
+| `createdAt` | `Date` ✅ (V2; `distantPast` for migrated blocks) | same | Tie-breaker: lists sort by `SpendingBlock.displayOrder` = `order`, then `createdAt` |
 | `transactions` | `[ExpenseTransaction]` | same | `@Relationship(deleteRule: .cascade, inverse: \ExpenseTransaction.block)` |
 
-Computed: `todayAmount`, `yesterdayAmount`, both built on `total(onDayOf:calendar:)`.
+Computed: `totals(on:calendar:)` (day + previous day, for the card) built on `total(onDayOf:calendar:)`, which judges each expense by its own entry time zone; `isAlive` (`false` once deleted, so a view animating out never reads a deleted model).
 
 **`ExpenseTransaction`** (`Models/ExpenseTransaction.swift`)
 
 | Property | Type (current) | Type (target) | Notes |
 |---|---|---|---|
 | `id` | `UUID` | `UUID` | |
-| `amount` | `Double` | 🔲 `Decimal` | Always in the **block's** currency, > 0, rounded to 2 decimal places |
+| `amount` | `Decimal` ✅ (computed over stored `value`; V1's `Double` column is kept as `legacyAmount`) | same | Always in the **block's** currency, > 0, rounded to 2 decimal places |
+| `timeZoneID` | `String?` ✅ (V2) | same | Time zone at entry; `nil` for migrated expenses (fall back to the current one) |
 | `date` | `Date` | `Date` | Time of entry |
-| `note` | — | 🔲 `String?` | Optional, for F9 |
+| `name` | `String?` ✅ (V3) | same | Optional expense name, stored through `ExpenseName.normalized` (blank → `nil`) |
 | `block` | `SpendingBlock?` | same | Inverse of `transactions` |
 
-Container registration: `.modelContainer(for: SpendingBlock.self)` registers `ExpenseTransaction` through the relationship.
+Container: `ModelContainer.mono()` (`Models/MonoMigrationPlan.swift`) opens `Schema(versionedSchema: CurrentSchema.self)` with `MonoMigrationPlan`; tests use `.mono(inMemory: true)`.
 
-### 5.2 Schema versioning (target 🔲, required before any model change)
+### 5.2 Schema versioning ✅ (baseline in place)
 
-- Wrap the current models in `enum SchemaV1: VersionedSchema`.
-- Every later change (e.g. `Double` → `Decimal`, new fields) adds a `SchemaV2` and a `MigrationStage` in `MonoMigrationPlan: SchemaMigrationPlan`.
+- ✅ `SchemaV1` (`Models/SchemaV1.swift`) holds a frozen copy of the shipped models; the current models live in `SpendingBlock.swift` / `ExpenseTransaction.swift` under `SchemaV3` (`SchemaV2` is now frozen too). `SpendingBlock` / `ExpenseTransaction` are typealiases of `CurrentSchema.*`; helpers (`currencyCode`, `total`, `entry`) live in extensions on the aliases, so they follow a version bump. Never edit a shipped schema's models.
+- ✅ `SchemaV2`: `ExpenseTransaction.value: Decimal` + `timeZoneID`, `SpendingBlock.createdAt`. Stage V1 → V2 is custom: lightweight rename `amount` → `legacyAmount`, then `didMigrate` copies it into `value` via `Decimal(storedDouble:)` (rounded to cents) and compacts `order`. `PersistenceTests` builds a real V1 store and migrates it.
+- ✅ `SchemaV3` (current): adds `ExpenseTransaction.name: String?`. Stage V2 → V3 is lightweight; `PersistenceTests` builds a real V2 store and migrates it.
+- Every later change adds a `SchemaV4` and a `MigrationStage` in `MonoMigrationPlan: SchemaMigrationPlan`. A column type can't change in place: add a new attribute and copy in `didMigrate`.
 - **Never ship a model change without a migration stage.** Users' local data is the only copy.
 
 ### 5.3 Currency
 
-`Models/Currency.swift`: `enum Currency: String, CaseIterable` with `usd`, `eur`, `pln`.
+`Models/Currency.swift`: `enum Currency: String, CaseIterable` — the currency library: USD, EUR, PLN, GBP, UAH, JPY, CHF, AUD, RUB, BYN, INR, CNY (+ localized `name`). Adding a case needs no migration (stored as the raw code).
 
-- Store it as a `String` raw value in SwiftData, but **expose it typed** through `SpendingBlock.currencyCode` ✅. Lists use `Currency.allCases`; there are no string-typed currency lists ✅.
-- Default currency for new blocks: `PLN`.
-- Exchange rates are hard-coded in `StaticRatesConverter` (`Services/CurrencyConverter.swift`) ✅:
+- **Main currencies**: the user picks 3–5 in Settings (`SettingsStore.mainCurrencies`, `@AppStorage("mainCurrencies")` as comma-separated codes, parsed by `MainCurrencies.decode`, default PLN/USD/EUR). `CurrencyPicker` lists only these, plus the current selection if it isn't one of them.
+
+- Store it as a `String` raw value in SwiftData, but **expose it typed** through `SpendingBlock.currencyCode` ✅. Pickers use the main currencies; there are no string-typed currency lists ✅.
+- Default currency for new blocks: the first main currency (`defaultCurrency` closure injected into `CreateBlockViewModel`).
+- Exchange rates are hard-coded in `StaticRatesConverter` (`Services/StaticRatesConverter.swift`) ✅:
 
 | From → To | Rate |
 |---|---|
@@ -261,6 +268,9 @@ Container registration: `.modelContainer(for: SpendingBlock.self)` registers `Ex
 | EUR → PLN | 4.30 |
 | PLN → EUR | 0.23 |
 | same → same | 1.0 |
+| any other pair | via USD: `perUSD[to] / perUSD[from]`, rounded to 4 dp |
+
+✅ The rates are disclosed in the UI: `ExpenseEntryCard` shows "Converted to X at fixed approximate rates" whenever the entry currency differs from the block's, and the Edit Block ratio card says the rates are fixed approximations. The App Store description must say this too.
 
 ✅ They sit behind `protocol CurrencyConverter { func rate(from: Currency, to: Currency) -> Decimal }`, so a live or user-defined rate source can replace them without touching ViewModels.
 
@@ -272,8 +282,8 @@ Container registration: `.modelContainer(for: SpendingBlock.self)` registers `Ex
 ✅ Ids are stable (`weekNumber`, `date`), not `UUID()` on every build.
 
 ### 5.5 Money rules
-- 🔲 Store amounts as `Decimal`. Convert user input with `Decimal(string:locale:)` and accept both `,` and `.` as the decimal separator.
-- Round to **2 fractional digits** (banker's rounding is not required; use `.plain`) **at write time**, after currency conversion.
+- ✅ Store amounts as `Decimal` (whole stack: `SpendingEntry`, `DayPoint`, `TrendAnalysis`, totals; `DayPoint.plotValue` is the only `Double`, for drawing). Convert user input with `Decimal(string:locale:)` and accept both `,` and `.` as the decimal separator.
+- Round to **2 fractional digits** with `Decimal.roundedToCents()` (`.plain`, 1.005 → 1.01) **at write time**, after currency conversion.
 - Display with `FormatStyle` (`amount.formatted(.number.precision(.fractionLength(0...2)))` or a currency style).
 - Amounts must be greater than 0. Reject empty, zero and negative input in the ViewModel (`canSave`).
 
@@ -292,8 +302,7 @@ protocol BlockRepository {
 }
 
 protocol ExpenseRepository {
-    // `amount` is `Double` until the phase 6 Decimal migration
-    func add(amount: Double, in currency: Currency, to block: SpendingBlock, at date: Date) throws
+    func add(amount: Decimal, in currency: Currency, name: String?, to block: SpendingBlock, at date: Date) throws // name → ExpenseName.normalized
     func delete(_ transaction: ExpenseTransaction) throws
 }
 
@@ -302,15 +311,18 @@ protocol CurrencyConverter {
 }
 ```
 
-- SwiftData implementations wrap `ModelContext`. They rely on autosave, and call `try context.save()` explicitly only after multi-object operations (reorder, delete all, currency change) so that the changes persist atomically.
-- `ExpenseRepository.add` performs conversion with the converter and rounds to 2 decimal places.
+- SwiftData implementations wrap `ModelContext`. **Every write saves immediately** through `ModelContext.saveOrRollback()` (rolls back pending changes if the save fails), so nothing depends on autosave. Failures surface as `PersistenceError` / store errors; ViewModels log them, set `errorMessage` (`Error.userMessage`) and views show it with `.errorAlert(_:)`.
+- `ExpenseRepository.add` throws `.amountTooSmall` if the converted amount rounds to 0.00.
+- `BlockRepository.changeCurrency` only accepts rates in `ExchangeRate.allowed` (0.001…1000, `.rateOutOfRange`) and refuses rates that would round a non-zero amount to 0.00 (`.conversionZeroesAmounts`); nothing changes in either case. `EditBlockView` asks for confirmation before converting.
+- `ExpenseRepository.add` performs conversion with the converter, rounds to 2 decimal places and stores `TimeZone.current`. A block with an unknown currency throws `.unknownCurrency` (no guessed rate); `changeCurrency` with a user-entered rate is the way out.
+- A failed write never leaves screen state wrong: create returns `false` (the sheet stays open), a failed reorder restores `localBlocks`, and `EditBlockViewModel` converts the currency before renaming.
 
 ### 6.1 TrendAnalysis (`Services/TrendAnalysis.swift`) ✅
 
-A pure median-based heuristic. Input: a block's transactions for one period, and the number of days in that period (only guarded `> 0`).
+A pure median-based heuristic. Input: a block's transactions for one period and `Floors` in the block's currency (`TrendsViewModel` converts them with the injected `CurrencyConverter`).
 
-1. If there are no transactions or `daysInPeriod ≤ 0`, return `(0, 0, 0)`.
-2. `median` of all amounts. `needsLimit = max(median × 1.2, 30)`, `wantsLimit = max(median × 3, 100)`.
+1. If there are no transactions, return `(0, 0, 0)`.
+2. `median` of all amounts. `needsLimit = max(median × 1.2, floors.needs)`, `wantsLimit = max(median × 3, floors.wants)`. ✅ Floors are 30 / 100 PLN converted with the static rates (`Floors.for(currency)`: EUR 6.90 / 23, USD 7.50 / 25); an unknown currency keeps the PLN values.
 3. Per transaction:
 
 | Amount | needs | wants | extra |
@@ -319,14 +331,14 @@ A pure median-based heuristic. Input: a block's transactions for one period, and
 | `≤ wantsLimit` (above usual) | needsLimit | amount − needsLimit | — |
 | `> wantsLimit` (anomaly) | needsLimit | wantsLimit − needsLimit | amount − wantsLimit |
 
-4. needs + wants + extra always equals the period total. The 30 / 100 floors are not currency-scaled yet (audit finding).
+4. needs + wants + extra always equals the period total.
 
 ✅ The input is `[SpendingEntry]`, and the service is `nonisolated`, so tests don't need SwiftData (`TrendAnalysisTests` covers two worked scenarios).
 
 ### 6.2 Chart aggregation (`Services/SpendingAggregator.swift`) ✅
 - **Days of month:** `daysOfMonth` returns one `DayPoint` per calendar day of the month (28–31), summing that day's entries. A day is `isFuture` if it starts after today.
-- **Month summary:** `monthSummary` returns the month's entries (`[start, nextMonthStart)`), the total and `TrendAnalysis`. `TrendBlockCard` uses it.
-- `now` and `calendar` are parameters. The selected chart day is view state (`TrendBlockCard`).
+- **Month summary:** `monthSummary` returns the month's entries, the total and `TrendAnalysis`. `TrendsViewModel.summary(for:)` / `days(for:)` call it with the view model's `calendar` and `now`; `TrendBlockCard` only displays the result.
+- `now` and `calendar` are parameters. `DayPoint.date` feeds the tapped-day title. The selected chart day is view state (`TrendBlockCard`).
 
 ---
 
@@ -351,21 +363,26 @@ MonoApp
 | Onboarding | `Views/OnboardingView/OnboardingView.swift` | — (stateless) | Animated intro and "Get Started" → sets `hasSeenOnboarding` |
 | Main (expense entry) | `Views/MonoMainView/MonoMainView.swift`, `Components/ExpenseEntryCard.swift`, `Components/CreateBlockForm.swift` | `MonoMainViewModel` | Amount input (digits, `.` and `,` only), entry currency, selected block (kept valid as blocks change, defaults to the first; selecting a block resets the currency to the block's). Commit only via `SlideToConfirmButton`: drag the knob ≥85% of the track; the knob stays at the end with a checkmark and "ADDED" for 1.5 s, then springs back. With no blocks, `CreateBlockForm` (single name + currency row above the create button) is shown; creating the first block transitions to the expense card with a spring (form slides down, card scales in) |
 | Blocks | `Views/MonoMainView/BlocksView.swift`, `Components/SpendingCard.swift` | `BlocksViewModel` | List of blocks with today vs. yesterday. Custom glass back button (system back hidden). Edit mode (long-press 0.5 s → jiggle, delete badges, Delete All / Done replace the back button, scroll disabled), delete one (alert + 2 s "Deleted" toast), delete all (alert), drag to reorder |
-| Create block | `Components/CreateBlockView.swift` → `CreateBlockForm` | `CreateBlockViewModel` | Name (required, trimmed) and currency (default PLN). The form reports `(name, currency)` and the owning ViewModel creates the block through `BlockRepository` |
+| Create block | `Components/CreateBlockView.swift` → `CreateBlockForm` (also inline on the main screen) | `CreateBlockViewModel(repository:defaultCurrency:)` | Name (required, `BlockName`) and currency (default: first main currency). The one place blocks are created: `create()` returns `false` and sets `errorMessage` on failure, so the form stays open. Parents build it with `makeCreateBlockViewModel()` |
 | Edit block | `Components/EditBlockView.swift` (`ScrollView` + `SwipeToDeleteRow`) | `EditBlockViewModel` | Rename. Currency menu; the ratio card is always shown and its rate field unlocks once a different currency is picked (pre-filled with the default rate). Save multiplies **every past transaction** by the rate. Latest 5 transactions (`TransactionRow` in `SwipeToDeleteRow`) and "more" → History. "SAVE CHANGES" only appears once the name or currency changed |
-| Transaction history | `Components/TransactionHistoryView.swift` | `TransactionHistoryViewModel` | All transactions of the block; segmented sort (date: newest first, amount: largest first, ties newest first); swipe to delete |
+| Transaction history | `Components/TransactionHistoryView.swift`, `Components/RecentTransactionsList.swift` | `TransactionHistoryViewModel` (owned by `EditBlockViewModel.history`) | Latest 5 (`recent`) on Edit block and all transactions here; segmented sort (date: newest first, ties largest first; amount: largest first, ties newest first; then by id); the one swipe-to-delete path for both lists |
+| Settings | `Views/SettingsView/SettingsView.swift` (sheet) | `SettingsViewModel(store: SettingsStore)` | Opened by the leading gear button while Trends is shown. Main currencies (toggle 3–5 from the library), language menu (System + 8 languages, fixed order), Privacy Policy and Support links at the bottom (`AppLinks`) |
 | Trends | `Views/TrendsView/TrendsView.swift`, `Components/TrendBlockCard.swift`, `Components/SpendingLineChart.swift`, `Components/AnalysisBlock.swift`, `Components/MonthYearPickerSheet.swift` | `TrendsViewModel` | Opened by the top-left button or a right swipe on the expense card; only the content slides in from the left while the main top bar stays: TODAY slides out right as TRENDS arrives from the left, and the trailing Blocks button becomes a `chevron.right` back button (closes; so does a left swipe while no chart is expanded). Bottom `CapsuleButton` shows the month/year and opens a wheel picker sheet (selection clamped to −24 months … December 2100). One collapsible glass card per block (expanded set lives in `TrendsViewModel`): collapsed shows name + month total; expanded moves the total to the leading edge and adds bordered needs/extra/wants pills and a scrollable per-day spline chart centred on today |
 
 ### 7.1 Reordering contract (Blocks)
 - `BlocksViewModel.localBlocks` mirrors the `@Query` result. `syncBlocks` updates it **only when not dragging and not in edit mode**, so live store updates can't fight the gesture. `endEditMode(with:)` re-syncs when edit mode ends.
-- Cards keep a constant height (block name is one line) so the fixed stride stays accurate. Scroll stays disabled in edit mode so the drag gesture owns the touch.
-- The drag offset is mapped to an index using a fixed **`cardStride = 160pt`**. While dragging, other cards shift by ±stride. On drag end, the array is reordered and `order` is rewritten as `0…n-1`.
-- ✅ Gesture math (`DragGesture`, `cardStride`, `dragOffset`) and haptics (`.sensoryFeedback`) live in the view. The ViewModel exposes `beginDrag(_:)`, `updateDrag(toIndex:)`, `endDrag()` (calls `BlockRepository.reorder`) and `shift(for:)` (−1/0/+1).
+- Cards can differ in height (a wrapped `AmountLabel`, Dynamic Type), so `BlocksView` measures each card (`onGeometryChange`) into `cardHeights[id]`. Scroll stays disabled in edit mode so the drag gesture owns the touch; taps don't open the editor and the press dimming is off in edit mode.
+- The drag offset is mapped to an index by walking past each neighbour once the drag covers half of its height + 20pt spacing. While dragging, the other cards shift by ± the dragged card's height + spacing. On drag end, the array is reordered and `order` is rewritten as `0…n-1`.
+- ✅ Gesture math (`DragGesture`, `cardHeights`, the offset in the private `DraggableRow` so a drag frame re-renders one row) and haptics (`.sensoryFeedback`) live in the view. The ViewModel exposes `beginDrag(_:)`, `updateDrag(toIndex:)`, `endDrag()` (calls `BlockRepository.reorder`) and `shift(at:)` (−1/0/+1, by index so a drag frame is O(n)).
 
 ### 7.2 Logic moved out of views ✅
-- `TrendBlockCard` uses `SpendingAggregator.monthSummary`.
-- `MonoMainView` creates blocks through `MonoMainViewModel.createBlock` → `BlockRepository`.
-- Every screen sorts blocks by `order`.
+- Month totals and chart days come from `TrendsViewModel` (no `Equatable` card wrappers). `SpendingCardContent` is the one deliberate `.equatable()` view; its `==` compares a copied `blockID`, so it never touches the model off the main actor.
+- Blocks are created only through `CreateBlockViewModel` → `BlockRepository`.
+- Input sanitising lives in the view models (`amountString` / `exchangeRateString` `didSet`, both via `AmountInput.sanitized`: one separator, so "1.2.3" can't parse as 1.2; the rate allows 4 integer + 4 fraction digits); picking a currency on Edit block pre-fills the rate there too.
+- Today vs yesterday is `DayComparison`; views only map it to icon / text / colour.
+- Views change screen state through intents (`openTrends`, `openBlocks`, `enterEditMode`, `edit(_:)`, `startCreatingBlock`, `requestDeleteAll`, `openHistory`, `openMonthPicker`). Flags stay settable only where a SwiftUI binding needs to clear them on dismiss.
+- The success haptic after saving a block plays on `BlocksView` (`BlocksViewModel.savedCount`), since the edit screen is already dismissing.
+- Every screen sorts blocks by `SpendingBlock.displayOrder`.
 
 ### 7.3 Legacy ✅
 `AddExpenseView`, `AddExpenseViewModel` and `BlockSelectionChip` have been deleted.
@@ -380,39 +397,54 @@ Shared UI lives in `Views/Components/`. **Always prefer these over new ad-hoc st
 |---|---|---|
 | `glassCard()` | `.glassCard(cornerRadius: CGFloat = 30, isStatic: Bool = false)` | Liquid Glass surface with a gradient hairline border (`ExpenseEntryCard`, `TrendBlockCard`, `SpendingCard`, ratio card). `isStatic: true` cross-fades the glass to a solid look-alike for views that rotate (Liquid Glass doesn't follow transforms); used for the edit-mode jiggle |
 | `secondaryBlock()` | `.secondaryBlock(cornerRadius: CGFloat = 16)` | Solid dark gray / light gray surface for pills, fields, `AnalysisBlock`, transaction rows |
-| `CapsuleButton` | `CapsuleButton(title:isEnabled:action:)` | Full-width 70pt bottom action: solid white (dark) / black (light). Disabled: dimmed solid in dark mode, the disabled-slider glass look (no live glass) in light mode |
+| `CapsuleButton` | `CapsuleButton(title: LocalizedStringKey, isEnabled:action:)` / `CapsuleButton(verbatim:…)` for data | Full-width 70pt bottom action: solid white (dark) / black (light). Disabled: dimmed solid in dark mode, the disabled-slider glass look (no live glass) in light mode |
 | `GlassCircleButton` | `GlassCircleButton(systemName:label:action:)` | 52pt single-layer interactive glass circle for every top-bar button (use with `.sharedBackgroundVisibility(.hidden)`) |
 | `SlideToConfirmButton` | `SlideToConfirmButton(title:isEnabled:isCompleted:onConfirm:)` | 70pt track with a draggable knob; glass when idle, solid when enabled/completed; checkmark + "ADDED" while `isCompleted`; `onConfirm` returns success; VoiceOver action gated on `isEnabled` |
-| `AmountLabel` | `AmountLabel(amount:currency:size:weight:alignment:currencyColor:)` | Amount + currency on one baseline; steps the font down 3pt (4 sizes), then wraps the currency to a second line |
-| `TransactionRow` | `TransactionRow(transaction:currency:)` | Date, time and amount of one transaction (no background; drawn by `SwipeToDeleteRow`) |
-| `SwipeToDeleteRow` | `SwipeToDeleteRow(onDelete: () -> Bool, content:)` + `.transition(.swipeDeleteRow)` | In-block red delete button revealed by a swipe; tap it, swipe again or long-swipe. The whole block turns red, then collapses. Restores itself if `onDelete` returns `false`; the delay runs in a cancellable `.task(id:)` |
+| `AmountLabel` | `AmountLabel(amount: Decimal, currency: Currency?, size:weight:alignment:)` (amounts via `Decimal.amountText`; `—` for an unknown currency) | Amount + currency on one baseline; steps the font down 3pt (4 sizes), then wraps the currency to a second line |
+| `TransactionRow` | `TransactionRow(transaction:currency: Currency?)` | Date, time and amount of one transaction (no background; drawn by `SwipeToDeleteRow`) |
+| `CurrencyPicker` | `CurrencyPicker(selection:size:)` or `CurrencyPicker(selection:) { label }` | The one currency menu (create form, Edit block, expense card) |
+| `NoTransactionsLabel` | `NoTransactionsLabel()` | Empty state of the recent and full transaction lists |
+| `EmptyStateLabel` | `EmptyStateLabel(subtitle:)` | "NO BLOCKS YET" full-screen state with a screen-specific hint (Blocks, Trends) |
+| `SwipeToDeleteRow` | `SwipeToDeleteRow(onDelete: () -> Bool, content:)` + `.transition(.swipeDeleteRow)` | In-block red delete button revealed by a swipe; tap it, swipe again or long-swipe. The whole block turns red, then collapses. `onDelete` is called at once (the delete is saved even if the row scrolls away); only the removal animation is delayed (0.6s). Restores itself if `onDelete` returns `false`. Callers must not wrap `onDelete` in `withAnimation` |
+| `scaledFont(size:weight:design:relativeTo:)` | `.scaledFont(size: 15, weight: .medium)` | The only way to set a font: the design size at the default setting, scaled with Dynamic Type like the closest text style. Containers with text use `minHeight`, one-line display text adds `minimumScaleFactor` |
+| `onDayChange(perform:)` | `.onDayChange { today = .now }` | Midnight (`NSCalendarDayChanged`) and app-became-active refresh for "today" state (main title, block cards) |
 | `dismissKeyboardOnSwipeDown(_:)` | `.dismissKeyboardOnSwipeDown($focus)` | Clears focus on a mostly vertical downward swipe |
 | `onHorizontalSwipe(isEnabled:left:right:)` | `.onHorizontalSwipe(left:right:)` | Screen navigation by a clearly horizontal swipe (main card ↔ Blocks / Trends, swipe back) |
 | `monoSheetBackground()` | `.monoSheetBackground()` | Small bottom sheets (month picker, new block): darker background in dark mode |
+| `SanitizedTextField` | `SanitizedTextField(_ placeholder:text:)` | Text field for a view-model string cleaned in `didSet` (amount, exchange rate): edits a local copy so the cleaned value reaches the screen |
+
+**Known exceptions to the three surface styles** (deliberate; revisit with F10 themes):
+- `SpendingCard` delete badge: small solid circle (red in light mode, white in dark mode).
+- Disabled `CapsuleButton` in light mode and the idle `SlideToConfirmButton` track use the glass look instead of a dimmed solid.
+- `ExpenseEntryCard` amount uses a fixed `.font(.system(size:))` that steps down with the digit count, not `scaledFont`.
 
 ### 8.1 Visual language
 - Monochrome. Accent = `.white` in dark mode and `.black` in light mode. Semantic colors only for meaning (green = less than yesterday, red = more, red = destructive).
 - Backgrounds: `Color.monoBackground` (asset `MonoBackground`: light F1F1F1, dark black).
 - Typography: system font. Uppercase tracked labels (`.tracking(2)`) for titles and section headers, and large semibold or bold numerals for amounts.
 - Corner radii: cards 30, pills and fields 14–16, buttons 35 (capsule).
-- Motion: springs (`response 0.4–0.6`, `damping 0.75–0.8`) for state changes, and `easeIn 0.25` for the card fly-out.
+- Motion: springs (`response 0.4–0.6`, `damping 0.75–0.8`) for state changes.
 
 ### 8.2 Theming (in progress)
 ✅ Screen background is the `monoBackground` asset color; secondary blocks use `Color.secondaryBlockFill(for:)`.
 Colors are currently repeated per view by branching on `@Environment(\.colorScheme)`. Replace this with a single `Theme` / color tokens (`Color.monoBackground`, `.monoCard`, `.monoAccent`, …) defined once (asset catalog colors with light and dark variants, or a `ShapeStyle` extension). This is also the foundation for F10 (multiple themes).
 
-### 8.3 Accessibility (🟡 partially in place: labels, slide-to-add action, Move up/down, chart adjustable action, Reduce Motion for jiggle and Trends; Dynamic Type still 🔲)
+### 8.3 Accessibility (✅ labels, slide-to-add action, Move up/down, chart adjustable action with currency and scroll-to-day, Reduce Motion for jiggle and Trends, Dynamic Type via `scaledFont`, VoiceOver announcements for "ADDED" and "Deleted"; translations ✅)
 - Every icon-only button has an `accessibilityLabel` (toolbar Trends/Blocks, close, delete badge).
 - Amounts are read with their currency.
-- Use Dynamic Type–friendly fonts (`.largeTitle` etc. or `relativeTo:`) where layout allows.
+- ✅ Dynamic Type: `scaledFont` everywhere. Exceptions on purpose: the 88pt amount field (display-sized, shrinks with digit count) and the top-bar icon, capped at `.xxxLarge` inside its fixed 52pt circle.
+- The "Today" title reads the full date; menus (currency, block) have labels and values; secondary text uses `.secondary` (not `.gray`) for contrast.
 - Every gesture-only action has a button alternative (slide-to-add has an `accessibilityAction`; reorder needs `accessibilityAction`s or a Move button).
-- Respect Reduce Motion for the jiggle and fly-out animations.
+- Respect Reduce Motion for the jiggle, the Trends slide and the onboarding slide-ins (fade only).
 
 ---
 
 ## 9. Persistence & data safety
-- Store: the default SwiftData on-disk store in the app sandbox.
-- Autosave is on by default. Explicit `save()` after bulk operations (§6).
+- Store: pinned to `Application Support/default.store` (SwiftData's default path, so existing installs keep their data). Never move it without migrating the file.
+- ✅ Before the store is opened with a schema version it wasn't opened with yet (`storeSchemaVersion` in `UserDefaults`), `StoreBackup` (file paths via `path(percentEncoded: false)`: `Application Support` has a space) copies `default.store` + `-wal` / `-shm` to `Application Support/Backups/before-<version>/`. An existing backup is never overwritten, so a retry after a failed migration keeps the good copy.
+- Day and month totals bucket each expense by the wall-clock day in the time zone it was entered in (`SpendingEntry.localDay`), so travelling doesn't move expenses between days.
+- ✅ If the `ModelContainer` can't be created, `MonoApp` logs a fault and shows `DatabaseErrorView` (no `fatalError`, no fallback to a fresh store, so existing data is untouched).
+- Every repository write saves immediately (`saveOrRollback`, §6); nothing relies on autosave.
 - Destructive operations (delete block, delete all, currency conversion of history) **always** require confirmation UI.
 - Currency change rewrites historical amounts in place. This is lossy by design, and the UI warns about it.
 - 🔲 iCloud sync (CloudKit) is optional and comes later. If adopted, model constraints apply: every property optional or defaulted, no `@Attribute(.unique)`, and every relationship optional. Keep this in mind when evolving the schema.
@@ -423,17 +455,17 @@ Colors are currently repeated per view by branching on `@Environment(\.colorSche
 
 | Layer | Framework | Approach |
 |---|---|---|
-| Services (pure) | Swift Testing | Table-driven tests (`@Test(arguments:)`) for `TrendAnalysis`, aggregation and conversion. No SwiftData needed once inputs are value types |
+| Services (pure) | Swift Testing | Value inputs, no SwiftData. Table-driven (`@Test(arguments:)`) where cases share a shape (conversion, input sanitising); `TrendAnalysis` / aggregation use worked scenarios |
 | Repositories | Swift Testing | Real SwiftData with `ModelConfiguration(isStoredInMemoryOnly: true)` |
-| ViewModels | Swift Testing | Inject fake repositories and converter. Assert state transitions and intents (`canSave`, selection sync, reorder indices, delete flows) |
-| UI | XCTest (`MonoUITests`) | Smoke flows: onboarding → create block → add expense → see it on Blocks |
+| ViewModels | Swift Testing | Inject repositories through `init`: in-memory SwiftData ones for the happy path, failing fakes for error paths (`SaveFailureTests`), `FixedRateConverter`. Assert state transitions and intents (`canSave`, selection sync, reorder indices, delete flows) |
+| UI | XCTest (`MonoUITests`) | Launch with `-uiTesting -hasSeenOnboarding YES` (in-memory store, see `LaunchArguments`). `MonoUITests`: an empty store shows the create-block form. `ExpenseEntryUITests`: the pill menus close the keyboard; a tap in edit mode doesn't open the editor |
 
 Conventions:
 - Test module: `@testable import Mono`. One suite per file in `MonoTests/`; shared helpers (`calendar`, `date`, `makeContainer`, `FixedRateConverter`) live in `TestSupport.swift`.
 - One test `struct` per unit (`TrendAnalysisTests`, `MonoMainViewModelTests`, …). Mark it `@MainActor` when it touches main-actor types.
 - Inject the date and calendar into anything that depends on "today", so tests are deterministic (`SpendingAggregator`, `TrendsViewModel(now:calendar:)`, `SpendingBlock.total(onDayOf:calendar:)`).
 
-Current coverage: `TrendAnalysisTests`, `SpendingAggregatorTests`, `StaticRatesConverterTests`, `AmountInputTests`, `TransactionSortingTests` (pure services, fixed UTC calendar); `BlockRepositoryTests`, `ExpenseRepositoryTests` (in-memory SwiftData: order after delete, reorder, cascade, currency rounding, conversion); `EditBlockViewModelTests` (`hasChanges`, `isValid`, `parsedRate`); `TrendsViewModelTests`, `TrendsViewModelExpansionTests`. Missing: `MonoMainViewModel`, `BlocksViewModel`, `TransactionHistoryViewModel`.
+Current coverage: `TrendAnalysisTests`, `SpendingAggregatorTests`, `StaticRatesConverterTests`, `AmountInputTests`, `TransactionSortingTests` (pure services, fixed UTC calendar); `BlockRepositoryTests`, `ExpenseRepositoryTests` (in-memory SwiftData, no manual saves: order compaction, tie-breaker, reorder, cascade, deleteAll, name trimming/empty, currency rounding/limits, unknown currency, entry time zone); `MonoMainViewModelTests` (sanitising, `canSave`, selection, add, Trends/Blocks exclusivity); `BlocksViewModelTests` (drag shift, reorder, sync in edit mode, delete, delete all, intents); `CreateBlockViewModelTests`; `DayComparisonTests`; `PersistenceTests` (on-disk reopen, V1 → V2 migration); `SaveFailureTests` (failing fake repositories: reorder restore, create keeps form, add error, currency-before-rename); `DecimalTests`; `EditBlockViewModelTests` (`hasChanges`, `isValid`, `parsedRate`, one-separator rate input, `saveChanges`); `TransactionHistoryViewModelTests` (`recent`, sort, delete + failed delete); `StoreBackupTests` (pre-migration backup); `TrendsViewModelTests`, `TrendsViewModelExpansionTests`. `BlocksViewModelTests` also covers `move(_:by:)` and `isAlive` after delete. Missing: a full UI smoke flow (add expense → see it on Blocks).
 
 ---
 
@@ -441,20 +473,29 @@ Current coverage: `TrendAnalysisTests`, `SpendingAggregatorTests`, `StaticRatesC
 
 ```
 Mono/
-├── App/            MonoApp.swift (composition root), AppDependencies, Launch Screen
-├── Models/         @Model classes, Schema versions 🔲, Currency, value types (SpendingEntry, DayPoint)
+├── App/            MonoApp.swift (composition root), AppDependencies, AppLinks, AppStorageKeys, LaunchArguments,
+│                   PrivacyInfo.xcprivacy, Launch Screen.storyboard
+├── Models/         @Model classes, SchemaV1 / SchemaV2 / SchemaV3 + MonoMigrationPlan ✅, Currency, AppLanguage,
+│                   value types (SpendingEntry, DayPoint)
 ├── Services/       BlockRepository + SwiftDataBlockRepository, ExpenseRepository + SwiftDataExpenseRepository,
-│                   CurrencyConverter + StaticRatesConverter, TransactionSorting, TrendAnalysis, SpendingAggregator, AmountInput
+│                   CurrencyConverter + StaticRatesConverter, TransactionSorting, TrendAnalysis, SpendingAggregator, AmountInput,
+│                   BlockName, ExpenseName, DayComparison, PersistenceError (+ ExchangeRate, Error.userMessage), StoreBackup,
+│                   SettingsStore (+ MainCurrencies, UserDefaultsSettingsStore)
 ├── ViewModels/     One @Observable per screen/feature
 ├── Views/
+│   ├── LaunchView.swift         (shown while the store opens)
+│   ├── DatabaseErrorView.swift  (store can't be opened)
 │   ├── Components/     Shared design system (GlassCardModifier, SecondaryBlockModifier, SheetBackgroundModifier,
-│   │                   CapsuleButton, SlideToConfirmButton, GlassCircleButton, AmountLabel, TransactionRow, SwipeToDeleteRow)
+│   │                   CapsuleButton, SlideToConfirmButton, GlassCircleButton, AmountLabel, TransactionRow, SwipeToDeleteRow,
+│   │                   CurrencyPicker, NoTransactionsLabel, EmptyStateLabel, SanitizedTextField)
 │   ├── OnboardingView/
 │   ├── MonoMainView/   Main + Blocks screens, Components/ (incl. SpendingCardContent, RecentTransactionsList)
-│   └── TrendsView/     Trends screen, Components/ (incl. TrendBlockCardContent)
-├── Extensions/     Date.monthYearString, Double.roundedToCents, Logger.persistence, Color+Mono tokens,
-│                   AnyTransition.swipeDeleteRow, dismissKeyboardOnSwipeDown, onHorizontalSwipe
-└── Resources/      Assets.xcassets, Localizable.xcstrings 🔲
+│   └── TrendsView/     Trends screen, Components/ (TrendBlockCard, SpendingLineChart, AnalysisBlock, MonthYearPickerSheet)
+├── Extensions/     Date.monthYearString, Decimal.roundedToCents, Logger.persistence, Color+Mono tokens,
+│                   AnyTransition.swipeDeleteRow, dismissKeyboardOnSwipeDown, HorizontalSwipe (onHorizontalSwipe),
+│                   ScaledFont, DayChange (onDayChange), ErrorAlert
+├── Resources/      Assets.xcassets (AppIcon, MonoBackground, LaunchLogo)
+└── Localizable.xcstrings (String Catalog, English source + 7 translations; Xcode fills it on build)
 MonoTests/          One Swift Testing suite per file + TestSupport.swift
 MonoUITests/        XCTest UI tests
 ```
@@ -466,21 +507,21 @@ Conventions:
 - `private` by default, and `private(set)` for ViewModel state that views only read.
 - Split view bodies into `private var section: some View` properties inside an `extension` (existing style).
 - No force unwraps.
-- Comments explain *why*, not *what*. Use `///` doc comments on shared components and public intents.
+- No narrating comments. Only `// TODO:` items, notes needed for future development, and short `///` docs that describe a feature or a non-obvious constraint.
 - No third-party packages.
 
 ---
 
 ## 12. Migration roadmap (current → target MVVM)
 
-Run these phases in order. Each one leaves the app shippable. Phases 1–5 are done ✅.
+Run these phases in order. Each one leaves the app shippable. Phases 1–6 and 8 are done ✅; 7 and 9 are partly done.
 
 1. ✅ **Cleanup.** Delete the legacy files (§7.3). Unify the deployment target. Unify block sort order. Rename the mismatched files.
 2. ✅ **Concurrency.** Replace every `DispatchQueue.main.asyncAfter` with `Task { try? await Task.sleep(for:) }` (stored and cancellable). Switch to **Swift 6** language mode and fix the diagnostics.
 3. ✅ **Presentation out of ViewModels.** Remove `SwiftUI`/UIKit from ViewModels: animations, `DragGesture.Value`, haptics → `.sensoryFeedback`.
 4. ✅ **Services layer.** Introduce `CurrencyConverter`, `BlockRepository` and `ExpenseRepository`, plus `AppDependencies` injected through the environment. ViewModels take dependencies in `init`. Views stop writing to `ModelContext`.
 5. ✅ **Pure logic extraction.** Move chart aggregation into `SpendingAggregator`, and move the `TrendBlockCard` math out of the view. Inject `now` and `calendar`. Use stable ids for chart data.
-6. **Schema V1 → V2.** Add the `VersionedSchema` baseline, then migrate `amount: Double → Decimal` and add `createdAt` (and later `note`), with a migration stage.
-7. **Theme tokens and accessibility.** Central colors, accessibility labels and actions, Reduce Motion.
-8. **Tests.** ViewModel and repository test suites (§10).
-9. **New features.** F9 transaction list and edit, F10 themes, F11 localization.
+6. ✅ **Schema V1 → V2.** `VersionedSchema` baseline + `MonoMigrationPlan`; `amount` → `Decimal`, `createdAt`, `timeZoneID`. V3 adds the optional expense `name` (F9).
+7. 🟡 **Theme tokens and accessibility.** Accessibility ✅; central color tokens still in progress (§8.2).
+8. ✅ **Tests.** ViewModel and repository test suites (§10).
+9. 🟡 **New features.** F11 localization ✅, F9 partly (no transaction edit yet), F10 themes 🔲.

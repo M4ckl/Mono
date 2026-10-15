@@ -8,7 +8,11 @@ extension View {
             DragGesture(minimumDistance: 30).onEnded { value in
                 let dx = value.translation.width
                 guard abs(dx) > 80, abs(dx) > abs(value.translation.height) * 1.5 else { return }
-                dx < 0 ? onLeft?() : onRight?()
+                if dx < 0 {
+                    onLeft?()
+                } else {
+                    onRight?()
+                }
             },
             isEnabled: isEnabled
         )

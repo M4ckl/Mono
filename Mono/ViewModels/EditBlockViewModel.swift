@@ -3,90 +3,91 @@ import Observation
 import os
 
 @Observable
-final class EditBlockViewModel {
+final class EditBlockViewModel: Identifiable {
     let block: SpendingBlock
     var newName: String
-    var newCurrency: Currency
-    var exchangeRateString: String = "1.00"
+    /// Picking another currency pre-fills the default rate.
+    var newCurrency: Currency {
+        didSet { updateExchangeRate() }
+    }
+    /// Keeps digits and a single separator, so "1.2.3" can't parse as 1.2 and rewrite the history.
+    var exchangeRateString: String = "1.00" {
+        didSet {
+            let cleaned = AmountInput.sanitized(exchangeRateString, maxIntegerDigits: 4, maxFractionDigits: 4)
+            if cleaned != exchangeRateString { exchangeRateString = cleaned }
+        }
+    }
     var showHistory = false
+    /// A failed save, shown in an alert; cleared when the alert closes.
+    var errorMessage: String?
+    /// The latest transactions here and the full list on the History screen.
+    let history: TransactionHistoryViewModel
     
     private let repository: any BlockRepository
-    private let expenses: any ExpenseRepository
     private let converter: any CurrencyConverter
-    
-    static let recentLimit = 5
     
     init(block: SpendingBlock, repository: any BlockRepository, expenses: any ExpenseRepository, converter: any CurrencyConverter) {
         self.block = block
         self.repository = repository
-        self.expenses = expenses
         self.converter = converter
+        self.history = TransactionHistoryViewModel(block: block, expenses: expenses)
         self.newName = block.name
-        self.newCurrency = block.currencyCode
+        let currency = block.currencyCode
+        self.newCurrency = currency ?? .pln
+        if currency == nil { exchangeRateString = "" }
+    }
+    
+    /// The stored code as text, also when it isn't a known `Currency`, so the ratio card can name it.
+    var currentCurrencyLabel: String {
+        block.currency
     }
     
     var isCurrencyChanged: Bool {
         newCurrency != block.currencyCode
     }
     
-    private var trimmedName: String {
-        newName.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-    
     var parsedRate: Decimal? {
         let normalized = exchangeRateString.replacingOccurrences(of: ",", with: ".")
-        guard let rate = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")), rate > 0 else { return nil }
+        guard let rate = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")),
+              ExchangeRate.allowed.contains(rate) else { return nil }
         return rate
     }
     
     var hasChanges: Bool {
-        trimmedName != block.name || isCurrencyChanged
+        (BlockName.normalized(newName) ?? "") != block.name || isCurrencyChanged
     }
 
     var isValid: Bool {
-        !trimmedName.isEmpty && (!isCurrencyChanged || parsedRate != nil)
+        BlockName.normalized(newName) != nil && (!isCurrencyChanged || parsedRate != nil)
     }
     
-    func updateExchangeRate() {
-        guard isCurrencyChanged else { return }
-        let rate = converter.rate(from: block.currencyCode, to: newCurrency)
+    private func updateExchangeRate() {
+        guard isCurrencyChanged, let current = block.currencyCode else { return }
+        let rate = converter.rate(from: current, to: newCurrency)
         exchangeRateString = rate.formatted(
-            .number.precision(.fractionLength(2)).grouping(.never).locale(Locale(identifier: "en_US_POSIX"))
+            .number.precision(.fractionLength(2...4)).grouping(.never).locale(Locale(identifier: "en_US_POSIX"))
         )
     }
     
-    var recentTransactions: [ExpenseTransaction] {
-        Array(TransactionSorting.sorted(block.transactions, by: .date).prefix(Self.recentLimit))
+    func openHistory() {
+        showHistory = true
     }
     
-    @discardableResult
-    func deleteTransaction(_ transaction: ExpenseTransaction) -> Bool {
-        do {
-            try expenses.delete(transaction)
-            return true
-        } catch {
-            Logger.persistence.error("Delete transaction failed: \(error)")
-            return false
-        }
-    }
-    
-    func makeHistoryViewModel() -> TransactionHistoryViewModel {
-        TransactionHistoryViewModel(block: block, expenses: expenses)
-    }
-    
+    /// Changes the currency before renaming: it's the write that can be refused.
     @discardableResult
     func saveChanges() -> Bool {
         guard isValid else { return false }
         do {
-            if trimmedName != block.name {
-                try repository.rename(block, to: trimmedName)
-            }
             if isCurrencyChanged, let rate = parsedRate {
                 try repository.changeCurrency(block, to: newCurrency, rate: rate)
+            }
+            if let name = BlockName.normalized(newName), name != block.name {
+                try repository.rename(block, to: name)
             }
             return true
         } catch {
             Logger.persistence.error("Save block changes failed: \(error)")
+            errorMessage = error.userMessage
             return false
         }
     }

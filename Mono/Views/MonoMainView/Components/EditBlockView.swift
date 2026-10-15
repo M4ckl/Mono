@@ -4,10 +4,13 @@ struct EditBlockView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var viewModel: EditBlockViewModel
-    @State private var didSave = false
+    @State private var showConvertConfirmation = false
+    /// The parent plays the success haptic: this screen is dismissing by then.
+    private let onSaved: () -> Void
 
-    init(viewModel: EditBlockViewModel) {
+    init(viewModel: EditBlockViewModel, onSaved: @escaping () -> Void) {
         _viewModel = State(initialValue: viewModel)
+        self.onSaved = onSaved
     }
 
     var body: some View {
@@ -19,16 +22,17 @@ struct EditBlockView: View {
                     ratioSection
                     transactionsHeader.padding(.top, 10)
 
-                    RecentTransactionsList(viewModel: viewModel)
+                    RecentTransactionsList(viewModel: viewModel.history)
                 }
                 .padding(.horizontal, 20)
+                .errorAlert(viewModel.showHistory ? .constant(nil) : Bindable(viewModel.history).errorMessage)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.monoBackground.ignoresSafeArea())
             .contentMargins(.bottom, 20, for: .scrollContent)
             .safeAreaInset(edge: .bottom) {
                 if viewModel.hasChanges {
-                    CapsuleButton(title: "SAVE CHANGES", isEnabled: viewModel.isValid, action: save)
+                    CapsuleButton(title: "SAVE CHANGES", isEnabled: viewModel.isValid, action: requestSave)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 10)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -36,11 +40,17 @@ struct EditBlockView: View {
             }
             .animation(.spring(response: 0.4, dampingFraction: 0.8), value: viewModel.isCurrencyChanged)
             .animation(.spring(response: 0.4, dampingFraction: 0.85), value: viewModel.hasChanges)
-            .sensoryFeedback(.success, trigger: didSave)
+            .errorAlert($viewModel.errorMessage)
+            .alert("Convert All Transactions?", isPresented: $showConvertConfirmation) {
+                Button("Cancel", role: .cancel) { }
+                Button("Convert", role: .destructive, action: save)
+            } message: {
+                Text("Every past amount in this block will be multiplied by \(viewModel.exchangeRateString) and shown in \(viewModel.newCurrency.rawValue). This can't be undone.")
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .navigationDestination(isPresented: $viewModel.showHistory) {
-                TransactionHistoryView(viewModel: viewModel.makeHistoryViewModel())
+                TransactionHistoryView(viewModel: viewModel.history)
             }
         }
     }
@@ -56,8 +66,8 @@ extension EditBlockView {
         .sharedBackgroundVisibility(.hidden)
 
         ToolbarItem(placement: .principal) {
-            Text(viewModel.block.name.uppercased())
-                .font(.system(size: 16, weight: .bold))
+            Text(verbatim: viewModel.block.name.uppercased())
+                .scaledFont(size: 16, weight: .bold)
                 .tracking(1)
         }
     }
@@ -65,13 +75,13 @@ extension EditBlockView {
     private var nameSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Block Name")
-                .font(.system(size: 15))
+                .scaledFont(size: 15)
                 .foregroundStyle(.secondary)
 
             TextField("Name", text: $viewModel.newName)
-                .font(.system(size: 20, weight: .medium))
+                .scaledFont(size: 20, weight: .medium)
                 .padding(.horizontal, 16)
-                .frame(height: 52)
+                .frame(minHeight: 52)
                 .secondaryBlock()
         }
     }
@@ -79,40 +89,28 @@ extension EditBlockView {
     private var currencyRow: some View {
         HStack {
             Text("Currency")
-                .font(.system(size: 16))
+                .scaledFont(size: 16)
                 .foregroundStyle(.secondary)
             Spacer()
-            Menu {
-                Picker("Currency", selection: $viewModel.newCurrency) {
-                    ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Text(viewModel.newCurrency.rawValue).font(.system(size: 16, weight: .semibold))
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
-                }
-                .foregroundStyle(.primary)
-            }
-            .tint(.primary)
+            CurrencyPicker(selection: $viewModel.newCurrency, size: 16)
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        .frame(minHeight: 52)
         .secondaryBlock()
-        .onChange(of: viewModel.newCurrency) { viewModel.updateExchangeRate() }
     }
 
     private var ratioSection: some View {
         VStack(spacing: 14) {
-            Text("We apply our own ratio. If you want to change the currency, use our coefficient or write your own.")
-                .font(.system(size: 13))
+            Text("Mono uses fixed approximate rates, not live market rates. Use our coefficient or write your own.")
+                .scaledFont(size: 13)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
             Text("Write your ratio")
-                .font(.system(size: 15, weight: .medium))
+                .scaledFont(size: 15, weight: .medium)
 
             HStack(spacing: 12) {
-                ratioBox { Text("1 \(viewModel.block.currency)") }
+                ratioBox { Text(verbatim: "1 \(viewModel.currentCurrencyLabel)") }
 
                 Rectangle()
                     .fill(Color.secondary.opacity(0.5))
@@ -120,20 +118,23 @@ extension EditBlockView {
 
                 ratioBox {
                     HStack(spacing: 4) {
-                        TextField("Rate", text: $viewModel.exchangeRateString)
+                        SanitizedTextField("Rate", text: $viewModel.exchangeRateString)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .fixedSize()
-                            .onChange(of: viewModel.exchangeRateString) { _, newValue in
-                                viewModel.exchangeRateString = newValue.filter { "0123456789.,".contains($0) }
-                            }
-                        Text(viewModel.newCurrency.rawValue)
+                        Text(verbatim: viewModel.newCurrency.rawValue)
                     }
                 }
                 .disabled(!viewModel.isCurrencyChanged)
             }
-            .font(.system(size: 15, weight: .medium))
+            .scaledFont(size: 15, weight: .medium)
             .opacity(viewModel.isCurrencyChanged ? 1 : 0.45)
+
+            if viewModel.isCurrencyChanged, viewModel.parsedRate == nil {
+                Text("Enter a rate between \(ExchangeRate.allowed.lowerBound.formatted()) and \(ExchangeRate.allowed.upperBound.formatted())")
+                    .scaledFont(size: 13)
+                    .foregroundStyle(.red)
+            }
         }
         .padding(20)
         .frame(maxWidth: .infinity)
@@ -143,24 +144,24 @@ extension EditBlockView {
     private func ratioBox<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
             .padding(.horizontal, 14)
-            .frame(height: 40)
+            .frame(minHeight: 40)
             .secondaryBlock(cornerRadius: 12)
     }
 
     private var transactionsHeader: some View {
         HStack {
             Text("Transactions")
-                .font(.system(size: 15))
+                .scaledFont(size: 15)
                 .foregroundStyle(.secondary)
             Spacer()
             Button {
-                viewModel.showHistory = true
+                viewModel.openHistory()
             } label: {
                 HStack(spacing: 2) {
                     Text("more")
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                    Image(systemName: "chevron.right").scaledFont(size: 12, weight: .semibold)
                 }
-                .font(.system(size: 15))
+                .scaledFont(size: 15)
                 .foregroundStyle(.secondary)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -169,9 +170,18 @@ extension EditBlockView {
         }
     }
 
+    /// A currency change rewrites history, so it asks first (spec §9).
+    private func requestSave() {
+        if viewModel.isCurrencyChanged {
+            showConvertConfirmation = true
+        } else {
+            save()
+        }
+    }
+
     private func save() {
         guard viewModel.saveChanges() else { return }
-        didSave = true
+        onSaved()
         dismiss()
     }
 }

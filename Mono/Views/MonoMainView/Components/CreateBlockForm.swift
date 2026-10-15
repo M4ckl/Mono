@@ -1,11 +1,17 @@
 import SwiftUI
 
 struct CreateBlockForm: View {
-    @State private var viewModel = CreateBlockViewModel()
+    @State private var viewModel: CreateBlockViewModel
     @FocusState private var isNameFocused: Bool
     
-    var autofocus = false
-    var onSave: (_ name: String, _ currency: Currency) -> Void
+    private let autofocus: Bool
+    private let onCreated: () -> Void
+
+    init(viewModel: CreateBlockViewModel, autofocus: Bool = false, onCreated: @escaping () -> Void = {}) {
+        _viewModel = State(initialValue: viewModel)
+        self.autofocus = autofocus
+        self.onCreated = onCreated
+    }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -19,9 +25,9 @@ struct CreateBlockForm: View {
         .padding(.bottom, 10)
         .contentShape(Rectangle())
         .dismissKeyboardOnSwipeDown($isNameFocused)
+        .errorAlert($viewModel.errorMessage)
         .task {
             guard autofocus else { return }
-            // `do`/`catch`: a cancelled sleep must not focus a field that's going away.
             do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
             isNameFocused = true
         }
@@ -30,39 +36,24 @@ struct CreateBlockForm: View {
     private var fieldsRow: some View {
         HStack(spacing: 12) {
             nameField
-            currencyMenu
+            CurrencyPicker(selection: $viewModel.selectedCurrency, size: 18)
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        .frame(minHeight: 52)
         .secondaryBlock()
     }
     
     private var nameField: some View {
         TextField("Name", text: $viewModel.name)
             .focused($isNameFocused)
-            .font(.system(size: 20, weight: .medium))
+            .scaledFont(size: 20, weight: .medium)
             .submitLabel(.done)
             .onSubmit(save)
-    }
-    
-    private var currencyMenu: some View {
-        Menu {
-            Picker("Currency", selection: $viewModel.selectedCurrency) {
-                ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Text(viewModel.selectedCurrency.rawValue).font(.system(size: 18, weight: .semibold))
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
-            }
-            .foregroundStyle(.primary)
-        }
-        .tint(.primary)
     }
     
     private func save() {
         guard viewModel.isValid else { return }
         isNameFocused = false
-        onSave(viewModel.trimmedName, viewModel.selectedCurrency)
+        if viewModel.create() { onCreated() }
     }
 }

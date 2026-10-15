@@ -2,18 +2,23 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Composition root shared through the environment. Views build their view models from these protocols,
-/// so previews and tests can inject fakes through `init(blocks:expenses:converter:)`.
 @Observable
 final class AppDependencies {
     let blocks: any BlockRepository
     let expenses: any ExpenseRepository
     let converter: any CurrencyConverter
+    let settings: any SettingsStore
     
-    init(blocks: any BlockRepository, expenses: any ExpenseRepository, converter: any CurrencyConverter) {
+    init(
+        blocks: any BlockRepository,
+        expenses: any ExpenseRepository,
+        converter: any CurrencyConverter,
+        settings: any SettingsStore = UserDefaultsSettingsStore()
+    ) {
         self.blocks = blocks
         self.expenses = expenses
         self.converter = converter
+        self.settings = settings
     }
     
     /// The app's SwiftData-backed setup with the static exchange rates.

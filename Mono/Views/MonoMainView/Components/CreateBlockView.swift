@@ -1,16 +1,14 @@
 import SwiftUI
 
+/// The create form as a small sheet; closes only when the block was saved.
 struct CreateBlockView: View {
     @Environment(\.dismiss) private var dismiss
 
-    var onSave: (_ name: String, _ currency: Currency) -> Void
+    let viewModel: CreateBlockViewModel
 
     var body: some View {
-        CreateBlockForm(autofocus: true) { name, currency in
-            onSave(name, currency)
-            dismiss()
-        }
-        .padding(.top, 24)
-        .monoSheetBackground()
+        CreateBlockForm(viewModel: viewModel, autofocus: true) { dismiss() }
+            .padding(.top, 24)
+            .monoSheetBackground()
     }
 }

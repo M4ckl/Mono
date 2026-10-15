@@ -20,19 +20,15 @@ struct TransactionHistoryView: View {
 
                 ForEach(viewModel.transactions) { transaction in
                     SwipeToDeleteRow {
-                        withAnimation(.smooth(duration: 0.5)) { viewModel.delete(transaction) }
+                        viewModel.delete(transaction)
                     } content: {
-                        TransactionRow(transaction: transaction, currency: viewModel.block.currency)
+                        TransactionRow(transaction: transaction, currency: viewModel.block.currencyCode)
                     }
                     .transition(.swipeDeleteRow)
                 }
 
                 if viewModel.transactions.isEmpty {
-                    Text("No transactions yet")
-                        .font(.system(size: 15))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 16)
+                    NoTransactionsLabel()
                 }
             }
             .padding(.horizontal, 20)
@@ -40,6 +36,7 @@ struct TransactionHistoryView: View {
         }
         .background(Color.monoBackground.ignoresSafeArea())
         .animation(.snappy, value: viewModel.sortOrder)
+        .errorAlert($viewModel.errorMessage)
         .navigationBarBackButtonHidden(true)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -50,7 +47,7 @@ struct TransactionHistoryView: View {
 
             ToolbarItem(placement: .principal) {
                 Text("HISTORY")
-                    .font(.system(size: 16, weight: .bold))
+                    .scaledFont(size: 16, weight: .bold)
                     .tracking(1)
             }
         }

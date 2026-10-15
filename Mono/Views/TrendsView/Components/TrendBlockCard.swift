@@ -1,38 +1,110 @@
 import SwiftUI
 
-/// Computes the month data once per input change and hands it to `TrendBlockCardContent`, which owns
-/// the tapped-day state, so chart taps don't re-run the aggregation.
-struct TrendBlockCard: View, Equatable {
+/// One block's month: header with the total (or the tapped day), the analysis pills and the chart.
+/// The month data comes from `TrendsViewModel`; the card only owns the tapped-day state.
+struct TrendBlockCard: View {
     let block: SpendingBlock
     let month: Date
     let isExpanded: Bool
+    let summary: SpendingAggregator.MonthSummary
+    let days: [DayPoint]
     let onToggle: () -> Void
 
-    var body: some View {
-        let summary = SpendingAggregator.monthSummary(
-            entries: block.transactions.map(\.entry),
-            month: month,
-            calendar: .current
-        )
-        let days = isExpanded
-            ? SpendingAggregator.daysOfMonth(entries: summary.entries, month: month, now: .now, calendar: .current)
-            : []
+    @State private var selectedDay: Int?
 
-        TrendBlockCardContent(
-            block: block,
-            month: month,
-            isExpanded: isExpanded,
-            summary: summary,
-            days: days,
-            onToggle: onToggle
-        )
+    var body: some View {
+        VStack(spacing: 20) {
+            header
+
+            if isExpanded {
+                expandedContent
+                    .transition(.opacity)
+            }
+        }
+        .padding(.top, 22)
+        .padding(.bottom, isExpanded ? 12 : 22)
+        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .glassCard()
+        .onChange(of: month) { selectedDay = nil }
+        .onChange(of: isExpanded) { selectedDay = nil }
     }
 
-    /// Skips re-rendering untouched cards when a sibling expands (the closure isn't comparable).
-    /// Transaction changes still refresh it: SwiftData models are observed independently.
-    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        MainActor.assumeIsolated {
-            lhs.block.id == rhs.block.id && lhs.month == rhs.month && lhs.isExpanded == rhs.isExpanded
+    private var header: some View {
+        VStack(spacing: 16) {
+            Text(verbatim: block.name.uppercased())
+                .scaledFont(size: 16, weight: .semibold)
+                .tracking(2)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) {
+                    Image(systemName: "chevron.down")
+                        .scaledFont(size: 13, weight: .bold)
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                }
+
+            totalSection
+                .frame(maxWidth: .infinity, alignment: isExpanded ? .leading : .center)
         }
+        .padding(.horizontal, 24)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onToggle)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+        .accessibilityHint(isExpanded ? "Collapses the details" : "Shows the details")
+    }
+
+    private var expandedContent: some View {
+        VStack(spacing: 20) {
+            analysisBlocks(summary.analysis)
+                .padding(.horizontal, 20)
+
+            SpendingLineChart(points: days, currency: block.currencyCode, selectedDay: $selectedDay)
+                .id(month)
+        }
+    }
+
+    @ViewBuilder
+    private func analysisBlocks(_ analysis: TrendAnalysis) -> some View {
+        let needs = AnalysisBlock(label: "NEEDS", amount: analysis.needs)
+        let extra = AnalysisBlock(label: "EXTRA", amount: analysis.extra)
+        let wants = AnalysisBlock(label: "WANTS", amount: analysis.wants)
+        let longest = [analysis.needs, analysis.extra, analysis.wants]
+            .map { $0.amountText.count }
+            .max() ?? 0
+
+        if longest > 8 {
+            VStack(spacing: 10) {
+                HStack(spacing: 10) { needs; extra }
+                wants
+            }
+        } else {
+            HStack(spacing: 10) { needs; extra; wants }
+        }
+    }
+
+    private var totalSection: some View {
+        let selected = selectedDay.flatMap { day in days.first { $0.day == day } }
+        let amount = selected?.amount ?? summary.total
+
+        return VStack(alignment: isExpanded ? .leading : .center, spacing: 4) {
+            title(for: selected)
+                .scaledFont(size: 12, weight: .bold)
+                .tracking(1)
+                .foregroundStyle(.secondary)
+
+            AmountLabel(
+                amount: amount,
+                currency: block.currencyCode,
+                size: 44,
+                weight: .bold,
+                alignment: isExpanded ? .leading : .center
+            )
+        }
+    }
+
+    private func title(for day: DayPoint?) -> Text {
+        guard let day else { return Text("TOTAL SPENT") }
+        return Text(verbatim: day.date.formatted(.dateTime.day().month(.abbreviated)).uppercased())
     }
 }

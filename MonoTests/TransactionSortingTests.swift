@@ -21,4 +21,14 @@ struct TransactionSortingTests {
         #expect(sorted.map(\.amount) == [50, 20, 20])
         #expect(sorted[1].date == date(2026, 9, 3))
     }
+
+    @Test func fullTiesHaveAStableOrder() {
+        let twins = [
+            ExpenseTransaction(amount: 10, date: date(2026, 9, 1)),
+            ExpenseTransaction(amount: 10, date: date(2026, 9, 1))
+        ]
+        let first = TransactionSorting.sorted(twins, by: .date).map(\.id)
+        let reversed = TransactionSorting.sorted(twins.reversed(), by: .date).map(\.id)
+        #expect(first == reversed)
+    }
 }

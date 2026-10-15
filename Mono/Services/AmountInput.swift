@@ -4,7 +4,12 @@ nonisolated enum AmountInput {
     static let maxIntegerDigits = 9
     static let maxFractionDigits = 2
 
-    static func sanitized(_ input: String) -> String {
+    /// Digits plus at most one separator (the first `,` or `.`), without leading zeros, trimmed to the digit limits.
+    static func sanitized(
+        _ input: String,
+        maxIntegerDigits: Int = Self.maxIntegerDigits,
+        maxFractionDigits: Int = Self.maxFractionDigits
+    ) -> String {
         var integer = ""
         var fraction = ""
         var separator: Character?

@@ -1,9 +1,18 @@
 import SwiftUI
 
-/// Today's total, the comparison with yesterday and the block name. Split from `SpendingCard`
+/// Today's total, the comparison with yesterday and the block name. Split from `SpendingCard` (with `.equatable()`)
 /// so jiggle / press state changes there don't re-filter the transactions.
 struct SpendingCardContent: View, Equatable {
     let block: SpendingBlock
+    let today: Date
+    /// Copied out of the model so `==` can run off the main actor without touching it.
+    private let blockID: UUID
+
+    init(block: SpendingBlock, today: Date) {
+        self.block = block
+        self.today = today
+        self.blockID = block.id
+    }
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -16,16 +25,24 @@ struct SpendingCardContent: View, Equatable {
     }
 
     var body: some View {
-        let today = block.todayAmount
+        if block.isAlive {
+            content
+        } else {
+            Color.clear
+        }
+    }
 
-        VStack(alignment: .leading, spacing: 0) {
-            AmountLabel(amount: today, currency: block.currency)
+    private var content: some View {
+        let totals = block.totals(on: today)
+
+        return VStack(alignment: .leading, spacing: 0) {
+            AmountLabel(amount: totals.day, currency: block.currencyCode)
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 16)
                 .padding(.horizontal, 30)
 
-            comparisonLabel(today: today)
+            comparisonLabel(DayComparison(today: totals.day, yesterday: totals.previousDay))
                 .padding(.horizontal, 30)
                 .padding(.top, 2)
 
@@ -34,8 +51,8 @@ struct SpendingCardContent: View, Equatable {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 16)
             
-            Text(block.name.uppercased())
-                .font(.system(size: 10, weight: .medium))
+            Text(verbatim: block.name.uppercased())
+                .scaledFont(size: 10, weight: .medium)
                 .foregroundStyle(subtitleColor)
                 .tracking(2)
                 .lineLimit(1)
@@ -45,24 +62,24 @@ struct SpendingCardContent: View, Equatable {
         }
     }
 
-    private func comparisonLabel(today: Double) -> some View {
-        let yesterday = block.yesterdayAmount
-        let (icon, text, color): (String, String, Color) =
-            today < yesterday ? ("arrow.down", "less than yesterday", .green) :
-            today > yesterday ? ("arrow.up", "more than yesterday", .red) :
-            ("equal", "same as yesterday", .gray)
+    private func comparisonLabel(_ comparison: DayComparison) -> some View {
+        let (icon, text, color): (String, LocalizedStringKey, Color) =
+            switch comparison {
+            case .less: ("arrow.down", "less than yesterday", .green)
+            case .more: ("arrow.up", "more than yesterday", .red)
+            case .same: ("equal", "same as yesterday", .secondary)
+            }
 
         return HStack(spacing: 4) {
             Image(systemName: icon)
             Text(text)
             Spacer()
         }
-        .font(.system(size: 12, weight: .medium))
+        .scaledFont(size: 12, weight: .medium)
         .foregroundStyle(color)
     }
 
-    /// Model changes (new transactions, rename) still refresh it through SwiftData observation.
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        MainActor.assumeIsolated { lhs.block.id == rhs.block.id }
+        lhs.blockID == rhs.blockID && lhs.today == rhs.today
     }
 }

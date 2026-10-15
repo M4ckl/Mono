@@ -2,10 +2,13 @@ import SwiftUI
 
 struct SpendingLineChart: View {
     let points: [DayPoint]
+    /// Spoken with each amount; `nil` for an unknown currency.
+    let currency: Currency?
     @Binding var selectedDay: Int?
     private let lineColor: Color = .primary
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
     private let plotH: CGFloat = 180
     private let labelH: CGFloat = 20
@@ -25,11 +28,11 @@ struct SpendingLineChart: View {
     }
 
     var body: some View {
-        let peak = points.map(\.amount).max() ?? 0
+        let peak = points.map(\.plotValue).max() ?? 0
 
         if peak <= 0 {
             Text("No spending this month yet")
-                .font(.system(size: 14, weight: .medium))
+                .scaledFont(size: 14, weight: .medium)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: plotH * 0.6)
                 .padding(.horizontal, 20)
@@ -48,6 +51,10 @@ struct SpendingLineChart: View {
                     await Task.yield()
                     guard !Task.isCancelled else { return }
                     proxy.scrollTo(focusIndex, anchor: .center)
+                }
+                .onChange(of: selectedDay) {
+                    guard voiceOverEnabled, let index = selectedIndex else { return }
+                    withAnimation(.smooth(duration: 0.3)) { proxy.scrollTo(index, anchor: .center) }
                 }
             }
         }
@@ -83,12 +90,11 @@ struct SpendingLineChart: View {
         .padding(.horizontal, -overrun)
     }
 
-    // MARK: Accessibility (the Canvas has no elements of its own)
-
     private var accessibilityValue: String {
-        guard let index = selectedIndex ?? points.indices.last.map({ _ in focusIndex }) else { return "" }
+        guard let index = selectedIndex ?? (points.isEmpty ? nil : focusIndex) else { return "" }
         let point = points[index]
-        return "Day \(point.day), \(point.amount.formatted(.number.precision(.fractionLength(0...2))))"
+        let amount = "\(point.amount.amountText) \(currency?.rawValue ?? "")".trimmingCharacters(in: .whitespaces)
+        return String(localized: "Day \(point.day), \(amount)")
     }
 
     private func stepSelection(_ direction: AccessibilityAdjustmentDirection) {
@@ -181,9 +187,11 @@ struct SpendingLineChart: View {
     private func axisLabels(selected: Int?) -> some View {
         HStack(spacing: 0) {
             ForEach(points.indices, id: \.self) { i in
-                Text("\(points[i].day)")
-                    .font(.system(size: 10, weight: i == selected ? .bold : .medium))
+                Text(verbatim: "\(points[i].day)")
+                    .scaledFont(size: 10, weight: i == selected ? .bold : .medium)
                     .foregroundStyle(labelColor(i, selected: selected))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .frame(width: unitW)
                     .id(i)
             }
@@ -202,7 +210,7 @@ struct SpendingLineChart: View {
         let span = (plotH - topInset - baseInset) * amplitude
         return points.enumerated().map { i, point in
             CGPoint(x: overrun + (CGFloat(i) + 0.5) * unitW,
-                    y: baselineY - CGFloat(point.amount / maxV) * span)
+                    y: baselineY - CGFloat(point.plotValue / maxV) * span)
         }
     }
 

@@ -11,9 +11,21 @@ struct StaticRatesConverterTests {
         (.pln, .usd, Decimal(25) / 100),
         (.eur, .pln, Decimal(430) / 100),
         (.pln, .eur, Decimal(23) / 100),
-        (.pln, .pln, Decimal(1))
+        (.pln, .pln, Decimal(1)),
+        (.usd, .jpy, Decimal(150)),
+        (.gbp, .usd, Decimal(string: "1.2658")!),
+        (.pln, .uah, Decimal(string: "10.375")!)
     ])
     func rates(from: Currency, to: Currency, expected: Decimal) {
         #expect(StaticRatesConverter().rate(from: from, to: to) == expected)
+    }
+
+    @Test func everyPairHasAnAllowedRate() {
+        let converter = StaticRatesConverter()
+        for source in Currency.allCases {
+            for target in Currency.allCases {
+                #expect(ExchangeRate.allowed.contains(converter.rate(from: source, to: target)))
+            }
+        }
     }
 }

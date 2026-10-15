@@ -3,11 +3,16 @@ import SwiftData
 
 struct MonoMainView: View {
     @Environment(AppDependencies.self) private var dependencies
-    @Query(sort: \SpendingBlock.order) private var blocks: [SpendingBlock]
+    @Query(sort: SpendingBlock.displayOrder) private var blocks: [SpendingBlock]
     
     @State private var viewModel: MonoMainViewModel
     @FocusState private var isAmountFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var today = Date.now
+    /// Built once per open, not in `body`: every re-render would allocate (and discard) a new one.
+    @State private var trendsViewModel: TrendsViewModel?
+    @State private var blocksViewModel: BlocksViewModel?
+    @State private var settingsViewModel: SettingsViewModel?
     
     init(viewModel: MonoMainViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -21,35 +26,36 @@ struct MonoMainView: View {
                 
                 Group {
                     if blocks.isEmpty {
-                        CreateBlockForm { viewModel.createBlock(name: $0, currency: $1) }
+                        CreateBlockForm(viewModel: viewModel.createBlockViewModel)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     } else {
                         expenseScreen
                             // Opacity only: Liquid Glass doesn't follow a scale transform.
-                        .transition(.opacity)
+                            .transition(.opacity)
                     }
                 }
                 .accessibilityHidden(viewModel.showTrends)
                 
-                // Like a push, but from the left: only the content slides, the top bar stays and
-                // its items morph (Blocks button -> back button, TODAY -> TRENDS).
-                if viewModel.showTrends {
-                    TrendsView(onClose: closeTrends)
+                if viewModel.showTrends, let trendsViewModel {
+                    TrendsView(viewModel: trendsViewModel, onClose: closeTrends)
                         .transition(reduceMotion ? .opacity : .move(edge: .leading))
                         .zIndex(1)
                 }
             }
             .animation(.spring(response: 0.6, dampingFraction: 0.85), value: blocks.isEmpty)
-            // Inline like Blocks: the default bar reserves 52pt for a large title, which pushed
-            // the Trends content lower than the Blocks list.
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { mainToolbar }
             .navigationDestination(isPresented: $viewModel.showBlocks) {
-                BlocksView(viewModel: BlocksViewModel(repository: dependencies.blocks))
+                if let blocksViewModel {
+                    BlocksView(viewModel: blocksViewModel)
+                }
             }
         }
+        .sheet(item: $settingsViewModel) { SettingsView(viewModel: $0) }
         .sensoryFeedback(.success, trigger: viewModel.savedCount)
+        .errorAlert($viewModel.errorMessage)
         .onAppear { viewModel.syncSelection(blocks) }
+        .onDayChange { today = .now }
         .onChange(of: blocks) { _, newBlocks in
             viewModel.syncSelection(newBlocks)
         }
@@ -59,32 +65,45 @@ struct MonoMainView: View {
 extension MonoMainView {
     
     private func openTrends() {
-        guard !viewModel.showBlocks else { return }
         isAmountFocused = false
-        withAnimation(.smooth(duration: 0.35)) { viewModel.showTrends = true }
+        trendsViewModel = TrendsViewModel(converter: dependencies.converter)
+        withAnimation(.smooth(duration: 0.35)) { viewModel.openTrends() }
     }
     
     private func closeTrends() {
-        withAnimation(.smooth(duration: 0.35)) { viewModel.showTrends = false }
+        withAnimation(.smooth(duration: 0.35)) { viewModel.closeTrends() }
+    }
+    
+    private func openSettings() {
+        settingsViewModel = SettingsViewModel(store: dependencies.settings)
+    }
+    
+    private func defaultCurrency() -> Currency {
+        dependencies.settings.mainCurrencies.first ?? .pln
     }
     
     private func openBlocks() {
-        guard !viewModel.showTrends else { return }
         isAmountFocused = false
-        viewModel.showBlocks = true
+        blocksViewModel = BlocksViewModel(
+            repository: dependencies.blocks,
+            expenses: dependencies.expenses,
+            converter: dependencies.converter,
+            defaultCurrency: defaultCurrency
+        )
+        viewModel.openBlocks()
     }
 
     private var expenseScreen: some View {
         VStack(spacing: 20) {
             ExpenseEntryCard(
                 amountString: $viewModel.amountString,
+                expenseName: $viewModel.expenseName,
                 currency: $viewModel.currency,
                 selectedBlock: viewModel.selectedBlock(in: blocks),
                 blocks: blocks,
                 amountFocused: $isAmountFocused,
                 onSelectBlock: { viewModel.selectBlock($0) }
             )
-            // Only on the card: the slide button below owns rightward drags.
             .onHorizontalSwipe(left: openBlocks, right: openTrends)
             
             SlideToConfirmButton(
@@ -107,27 +126,26 @@ extension MonoMainView {
     private var todayTitle: some View {
         VStack(spacing: 2) {
             Text("TODAY")
-                .font(.system(size: 16, weight: .bold))
+                .scaledFont(size: 16, weight: .bold)
                 .tracking(2)
                 .foregroundStyle(.primary)
-            TimelineView(.everyMinute) { context in
-                Text(context.date.formatted(.dateTime.day().month().year()))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.gray)
-            }
+            Text(today, format: .dateTime.day().month().year())
+                .scaledFont(size: 12)
+                .foregroundStyle(.secondary)
         }
     }
     
     @ToolbarContentBuilder
     private var mainToolbar: some ToolbarContent {
-        if !viewModel.showTrends {
-            ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .topBarLeading) {
+            if viewModel.showTrends {
+                GlassCircleButton(systemName: "gearshape", label: "Settings", action: openSettings)
+            } else {
                 GlassCircleButton(systemName: "chart.line.uptrend.xyaxis", label: "Trends", action: openTrends)
             }
-            .sharedBackgroundVisibility(.hidden)
         }
+        .sharedBackgroundVisibility(.hidden)
         
-        // A mirrored push: TODAY slides out to the right while TRENDS arrives from the left.
         ToolbarItem(placement: .principal) {
             ZStack {
                 todayTitle
@@ -135,17 +153,20 @@ extension MonoMainView {
                     .opacity(viewModel.showTrends ? 0 : 1)
                 
                 Text("TRENDS")
-                    .font(.system(size: 16, weight: .bold))
+                    .scaledFont(size: 16, weight: .bold)
                     .tracking(2)
                     .foregroundStyle(.primary)
                     .offset(x: viewModel.showTrends || reduceMotion ? 0 : -titleShift)
                     .opacity(viewModel.showTrends ? 1 : 0)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(viewModel.showTrends ? "Trends" : "Today")
+            .accessibilityLabel(
+                viewModel.showTrends
+                    ? Text("Trends")
+                    : Text("Today, \(today.formatted(date: .long, time: .omitted))")
+            )
         }
         
-        // One item for both states, so the Blocks button morphs into the Trends back button.
         ToolbarItem(placement: .topBarTrailing) {
             if viewModel.showTrends {
                 GlassCircleButton(systemName: "chevron.right", label: "Back") { closeTrends() }

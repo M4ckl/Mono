@@ -7,7 +7,7 @@ nonisolated enum TransactionSortOrder: CaseIterable, Identifiable, Sendable {
 
     var id: Self { self }
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch self {
         case .date: "Date"
         case .amount: "Amount"
@@ -17,13 +17,19 @@ nonisolated enum TransactionSortOrder: CaseIterable, Identifiable, Sendable {
 
 /// Shared ordering for the recent list (Edit block) and the full history.
 enum TransactionSorting {
-    /// Date: newest first. Amount: largest first, ties newest first.
+    /// Date: newest first, ties largest first. Amount: largest first, ties newest first.
+    /// The id is the last tie-breaker, so equal rows never swap between renders.
     static func sorted(_ transactions: [ExpenseTransaction], by order: TransactionSortOrder) -> [ExpenseTransaction] {
-        switch order {
-        case .date:
-            transactions.sorted { $0.date > $1.date }
-        case .amount:
-            transactions.sorted { $0.amount != $1.amount ? $0.amount > $1.amount : $0.date > $1.date }
+        transactions.sorted { lhs, rhs in
+            switch order {
+            case .date:
+                if lhs.date != rhs.date { return lhs.date > rhs.date }
+                if lhs.amount != rhs.amount { return lhs.amount > rhs.amount }
+            case .amount:
+                if lhs.amount != rhs.amount { return lhs.amount > rhs.amount }
+                if lhs.date != rhs.date { return lhs.date > rhs.date }
+            }
+            return lhs.id.uuidString < rhs.id.uuidString
         }
     }
 }

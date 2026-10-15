@@ -6,19 +6,12 @@ final class MonoUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    override func tearDownWithError() throws {
-    }
-
     @MainActor
-    func testExample() throws {
+    func testFirstLaunchShowsTheCreateBlockForm() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-uiTesting", "-hasSeenOnboarding", "YES"]
         app.launch()
-    }
 
-    @MainActor
-    func testLaunchPerformance() throws {
-        measure(metrics: [XCTApplicationLaunchMetric()]) {
-            XCUIApplication().launch()
-        }
+        XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 5), "an empty store shows the create-block form")
     }
 }

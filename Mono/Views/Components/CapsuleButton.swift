@@ -2,9 +2,22 @@ import SwiftUI
 
 /// Full-width 70pt bottom action (design system style 1): solid white in dark mode, black in light mode, dimmed when disabled.
 struct CapsuleButton: View {
-    let title: String
-    var isEnabled: Bool = true
-    let action: () -> Void
+    private let title: Text
+    private let isEnabled: Bool
+    private let action: () -> Void
+
+    init(title: LocalizedStringKey, isEnabled: Bool = true, action: @escaping () -> Void) {
+        self.title = Text(title)
+        self.isEnabled = isEnabled
+        self.action = action
+    }
+
+    /// For data that isn't a UI string (e.g. the formatted month).
+    init(verbatim title: String, isEnabled: Bool = true, action: @escaping () -> Void) {
+        self.title = Text(verbatim: title)
+        self.isEnabled = isEnabled
+        self.action = action
+    }
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -24,10 +37,10 @@ extension CapsuleButton {
 
     @ViewBuilder
     private var label: some View {
-        let text = Text(title)
-            .font(.system(size: 18, weight: .bold))
+        let text = title
+            .scaledFont(size: 18, weight: .bold)
             .frame(maxWidth: .infinity)
-            .frame(height: height)
+            .frame(minHeight: height)
             .contentShape(Capsule())
 
         if !isEnabled && colorScheme == .light {

@@ -4,9 +4,10 @@ struct OnboardingView: View {
     var onComplete: () -> Void
     
     @State private var showContent = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
-    private let features = ["SIMPLE", "FAST", "UNLIMITED"]
-    private let titleWords = ["TRACK", "YOUR", "SPENDING"]
+    private let features: [LocalizedStringKey] = ["SIMPLE", "FAST", "UNLIMITED"]
+    private let titleWords: [LocalizedStringKey] = ["TRACK", "YOUR", "SPENDING"]
 
     var body: some View {
         ZStack {
@@ -15,11 +16,13 @@ struct OnboardingView: View {
             VStack {
                 GeometryReader { geometry in
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(0..<titleWords.count, id: \.self) { index in
+                        ForEach(titleWords.indices, id: \.self) { index in
                             Text(titleWords[index])
-                                .font(.system(size: 64, weight: .black))
+                                .scaledFont(size: 64, weight: .black)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
                                 .foregroundStyle(.primary.opacity(0.85))
-                                .offset(x: showContent ? 0 : -geometry.size.width)
+                                .offset(x: showContent || reduceMotion ? 0 : -geometry.size.width)
                                 .opacity(showContent ? 1 : 0)
                                 .animation(
                                     .spring(response: 0.8, dampingFraction: 0.75)
@@ -37,12 +40,12 @@ struct OnboardingView: View {
                 VStack(spacing: 16) {
                     featuresSection
                         .opacity(showContent ? 1 : 0)
-                        .offset(y: showContent ? 0 : 40)
+                        .offset(y: showContent || reduceMotion ? 0 : 40)
                         .animation(.spring(response: 0.8, dampingFraction: 0.7).delay(0.7), value: showContent)
                     
                     getStartedButton
                         .opacity(showContent ? 1 : 0)
-                        .offset(y: showContent ? 0 : 20)
+                        .offset(y: showContent || reduceMotion ? 0 : 20)
                         .animation(.spring(response: 0.8, dampingFraction: 0.7).delay(0.9), value: showContent)
                 }
                 .padding(.bottom, 10)
@@ -59,9 +62,9 @@ extension OnboardingView {
     
     private var featuresSection: some View {
         HStack(spacing: 10) {
-            ForEach(features, id: \.self) { feature in
-                Text(feature)
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
+            ForEach(features.indices, id: \.self) { index in
+                Text(features[index])
+                    .scaledFont(size: 11, weight: .bold, design: .rounded)
                     .tracking(1)
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 16)

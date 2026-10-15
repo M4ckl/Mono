@@ -2,11 +2,14 @@ import SwiftUI
 
 struct ExpenseEntryCard: View {
     @Binding var amountString: String
+    @Binding var expenseName: String
     @Binding var currency: Currency
     let selectedBlock: SpendingBlock?
     let blocks: [SpendingBlock]
     var amountFocused: FocusState<Bool>.Binding
     var onSelectBlock: (SpendingBlock) -> Void
+
+    @FocusState private var isNameFocused: Bool
 
     private var amountFontSize: CGFloat {
         let extra = max(amountString.count - 4, 0)
@@ -15,33 +18,38 @@ struct ExpenseEntryCard: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("Expense")
-                .font(.system(size: 18, weight: .medium))
+            nameField
                 .padding(.top, 20)
             
             Spacer()
             
-            TextField("0", text: $amountString)
+            SanitizedTextField("0", text: $amountString)
                 .keyboardType(.decimalPad)
                 .focused(amountFocused)
                 .accessibilityLabel("Amount")
+                // Not Dynamic Type: this is already display-sized and shrinks with the digit count.
                 .font(.system(size: amountFontSize, weight: .bold))
                 .multilineTextAlignment(.center)
                 .lineLimit(1)
                 .padding(.horizontal, 20)
                 .animation(.snappy(duration: 0.2), value: amountFontSize)
-                .onChange(of: amountString) { _, newValue in
-                    let cleaned = AmountInput.sanitized(newValue)
-                    if cleaned != newValue { amountString = cleaned }
-                }
             
             currencyPill
-            
+
+            if let block = selectedBlock, block.currencyCode != currency {
+                Text("Converted to \(block.currency) at fixed approximate rates")
+                    .scaledFont(size: 12)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+                    .transition(.opacity)
+            }
+
             Spacer()
             
             HStack {
                 Text("BLOCK")
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(.secondary)
                 Spacer()
                 blockPill
@@ -55,15 +63,26 @@ struct ExpenseEntryCard: View {
         .glassCard()
     }
     
-    private var currencyPill: some View {
-        Menu {
-            Picker("Currency", selection: $currency) {
-                ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+    private var nameField: some View {
+        SanitizedTextField("Expense", text: $expenseName)
+            .focused($isNameFocused)
+            .scaledFont(size: 18, weight: .medium)
+            .multilineTextAlignment(.center)
+            .lineLimit(1)
+            .submitLabel(.done)
+            .textInputAutocapitalization(.sentences)
+            .padding(.horizontal, 24)
+            .accessibilityLabel("Expense name")
+            .onChange(of: amountFocused.wrappedValue) { _, focused in
+                if focused { isNameFocused = false }
             }
-        } label: {
-            pillLabel(currency.rawValue, font: .system(size: 22, weight: .medium), tint: .secondary)
+    }
+
+    private var currencyPill: some View {
+        CurrencyPicker(selection: $currency) {
+            pillLabel($0.rawValue, size: 22, weight: .medium, tint: .secondary)
         }
-        .simultaneousGesture(TapGesture().onEnded(dismissKeyboard))
+        .simultaneousGesture(keyboardDismissOnTouch)
     }
     
     private var blockPill: some View {
@@ -72,27 +91,31 @@ struct ExpenseEntryCard: View {
                 Button(block.name) { onSelectBlock(block) }
             }
         } label: {
-            pillLabel(selectedBlock?.name.uppercased() ?? "—", font: .system(size: 14, weight: .semibold), tint: .primary)
+            pillLabel(selectedBlock?.name.uppercased() ?? "—", size: 14, weight: .semibold, tint: .primary)
         }
-        .simultaneousGesture(TapGesture().onEnded(dismissKeyboard))
+        .accessibilityLabel("Block")
+        .accessibilityValue(Text(verbatim: selectedBlock?.name ?? ""))
+        .simultaneousGesture(keyboardDismissOnTouch)
     }
     
-    /// Closes the keyboard as a menu opens, so the card relayouts behind the menu. Closing it after
-    /// a menu pick made the pills trail the keyboard with the menu's slow morph-back animation.
-    private func dismissKeyboard() {
-        amountFocused.wrappedValue = false
+    /// Closes the keyboard on touch-down, before the menu opens (a `TapGesture` never ends: the menu takes
+    /// the touch). Covered by `ExpenseEntryUITests`.
+    private var keyboardDismissOnTouch: some Gesture {
+        DragGesture(minimumDistance: 0).onChanged { _ in
+            if amountFocused.wrappedValue { amountFocused.wrappedValue = false }
+            if isNameFocused { isNameFocused = false }
+        }
     }
     
-    private func pillLabel(_ text: String, font: Font, tint: Color) -> some View {
+    private func pillLabel(_ text: String, size: CGFloat, weight: Font.Weight, tint: Color) -> some View {
         HStack(spacing: 4) {
-            Text(text).font(font)
-            Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
+            Text(verbatim: text).scaledFont(size: size, weight: weight).lineLimit(1)
+            Image(systemName: "chevron.down").scaledFont(size: 10, weight: .bold)
         }
         .foregroundStyle(tint)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .secondaryBlock(cornerRadius: 14)
-        // 44pt tap area around the ~30pt pill, same look.
         .padding(.vertical, 7)
         .contentShape(Rectangle())
     }

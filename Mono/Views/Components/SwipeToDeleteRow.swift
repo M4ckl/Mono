@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// Row with an in-block red delete button revealed by a swipe; tap it, swipe again or long-swipe to delete.
-/// Restores itself when `onDelete` returns `false`. Use with `.transition(.swipeDeleteRow)`.
+/// The delete is committed at once (`onDelete`); only the collapse waits for the red fill. Restores itself
+/// when `onDelete` returns `false`. Use with `.transition(.swipeDeleteRow)`; don't wrap `onDelete` in an animation.
 struct SwipeToDeleteRow<Content: View>: View {
     let onDelete: () -> Bool
     @ViewBuilder let content: Content
 
-    @Environment(\.colorScheme) private var colorScheme
     @State private var offset: CGFloat = 0
     @State private var rowWidth: CGFloat = 0
     @State private var isOpen = false
@@ -32,19 +32,18 @@ struct SwipeToDeleteRow<Content: View>: View {
 
             content
                 .frame(maxWidth: .infinity)
-                .frame(height: height)
+                .frame(minHeight: height)
                 .contentShape(Rectangle())
                 .offset(x: offset)
                 .opacity(isDeleting ? 0 : 1)
                 .onTapGesture { if isOpen { close() } }
         }
-        .frame(height: height)
-        .background(Color.secondaryBlockFill(for: colorScheme), in: shape)
+        .frame(minHeight: height)
+        .secondaryBlock(cornerRadius: cornerRadius)
         .clipShape(shape)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
         .simultaneousGesture(dragGesture)
         .sensoryFeedback(.impact(weight: .medium), trigger: deleteCount)
-        .task(id: isDeleting) { await finishDelete() }
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: "Delete", delete)
     }
@@ -57,7 +56,7 @@ extension SwipeToDeleteRow {
 
         return Button(action: delete) {
             Image(systemName: "trash.fill")
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(.white)
                 .opacity(redWidth > 30 ? 1 : 0)
                 .frame(width: redWidth)
@@ -79,6 +78,14 @@ extension SwipeToDeleteRow {
             }
             .onEnded { value in
                 guard !isDeleting else { return }
+                guard abs(value.translation.width) > abs(value.translation.height) else {
+                    if isOpen {
+                        withAnimation(.smooth(duration: 0.45)) { offset = revealedOffset }
+                    } else {
+                        close()
+                    }
+                    return
+                }
                 let swipedFar = offset < -rowWidth * 0.55
                 let swipedAgain = isOpen && value.translation.width < -revealThreshold
                 if swipedFar || swipedAgain {
@@ -103,17 +110,8 @@ extension SwipeToDeleteRow {
             isDeleting = true
             offset = -rowWidth
         }
-    }
-
-    private func finishDelete() async {
-        guard isDeleting else { return }
-        do {
-            try await Task.sleep(for: .milliseconds(600))
-        } catch {
-            return
-        }
-        guard !Task.isCancelled else { return }
-        guard !onDelete() else {
+        let deleted = withAnimation(.smooth(duration: 0.45).delay(0.6)) { onDelete() }
+        guard !deleted else {
             deleteCount += 1
             return
         }

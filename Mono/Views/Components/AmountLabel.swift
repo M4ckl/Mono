@@ -2,12 +2,12 @@ import SwiftUI
 
 /// Amount + currency on one baseline. Steps the font down 3pt (up to 4 sizes) before wrapping the currency to a second line.
 struct AmountLabel: View {
-    let amount: Double
-    let currency: String
+    let amount: Decimal
+    /// `nil` for a block whose stored currency isn't known.
+    let currency: Currency?
     var size: CGFloat = 60
     var weight: Font.Weight = .semibold
     var alignment: HorizontalAlignment = .leading
-    var currencyColor: Color = .gray
 
     private let currencySize: CGFloat = 20
     private let step: CGFloat = 3
@@ -35,15 +35,15 @@ struct AmountLabel: View {
     }
 
     private func amountText(size: CGFloat) -> some View {
-        Text(amount.formatted(.number.precision(.fractionLength(0...2))))
-            .font(.system(size: size, weight: weight))
+        Text(verbatim: amount.amountText)
+            .scaledFont(size: size, weight: weight, relativeTo: .largeTitle)
             .lineLimit(1)
             .contentTransition(.numericText())
     }
 
     private var currencyText: some View {
-        Text(currency)
-            .font(.system(size: currencySize, weight: .medium))
-            .foregroundStyle(currencyColor)
+        Text(verbatim: currency?.rawValue ?? "—")
+            .scaledFont(size: currencySize, weight: .medium)
+            .foregroundStyle(.secondary)
     }
 }

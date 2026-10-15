@@ -2,14 +2,16 @@ import SwiftUI
 import SwiftData
 
 struct BlocksView: View {
-    @Environment(AppDependencies.self) private var dependencies
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \SpendingBlock.order) private var blocks: [SpendingBlock]
+    @Environment(\.scenePhase) private var scenePhase
+    @Query(sort: SpendingBlock.displayOrder) private var blocks: [SpendingBlock]
     
     @State private var viewModel: BlocksViewModel
-    @State private var dragOffset: CGFloat = 0
+    /// Measured per card: a wrapped amount or Dynamic Type makes cards differ in height.
+    @State private var cardHeights: [UUID: CGFloat] = [:]
+    @State private var today = Date.now
     
-    private let cardStride: CGFloat = 160
+    private let cardSpacing: CGFloat = 20
     
     init(viewModel: BlocksViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -21,7 +23,6 @@ struct BlocksView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .toolbar { editToolbar }
-            // The hidden system back button also disables the edge swipe-back, so swipe right pops here.
             .onHorizontalSwipe(isEnabled: !viewModel.isEditMode, right: { dismiss() })
             .alert("Delete All Blocks?", isPresented: $viewModel.showDeleteAllAlert) {
                 Button("Cancel", role: .cancel) { }
@@ -31,14 +32,25 @@ struct BlocksView: View {
             } message: {
                 Text("This will delete all blocks and their history permanently.")
             }
-            .fullScreenCover(item: $viewModel.blockToEdit, content: editView)
+            .errorAlert($viewModel.errorMessage)
+            .sensoryFeedback(.success, trigger: viewModel.savedCount)
+            .fullScreenCover(item: $viewModel.editor) { editor in
+                EditBlockView(viewModel: editor, onSaved: { viewModel.blockSaved() })
+            }
             .sheet(isPresented: $viewModel.showCreateBlock) {
-                CreateBlockView { viewModel.createBlock(name: $0, currency: $1) }
+                CreateBlockView(viewModel: viewModel.makeCreateBlockViewModel())
                     .presentationDetents([.height(200)])
                     .presentationDragIndicator(.visible)
             }
             .onAppear { viewModel.syncBlocks(blocks) }
+            .onDayChange { today = .now }
             .onChange(of: blocks) { _, newBlocks in viewModel.syncBlocks(newBlocks) }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { cancelDrag() }
+            }
+            .onChange(of: viewModel.showDeleteToast) { _, shown in
+                if shown { AccessibilityNotification.Announcement(String(localized: "Deleted")).post() }
+            }
     }
 }
 
@@ -49,22 +61,18 @@ extension BlocksView {
             Color.monoBackground
                 .ignoresSafeArea()
             
-            blocksList
+            if displayedBlocks.isEmpty && !viewModel.isEditMode {
+                emptyState
+            } else {
+                blocksList
+            }
             
             if viewModel.showDeleteToast {
                 deleteToastView
             }
             
             if !viewModel.isEditMode && !viewModel.showCreateBlock {
-                VStack(spacing: 12) {
-                    CapsuleButton(title: "ADD BLOCK") { viewModel.showCreateBlock = true }
-
-                    if let url = AppLinks.privacyPolicy {
-                        Link("Privacy Policy", destination: url)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                CapsuleButton(title: "ADD BLOCK") { viewModel.startCreatingBlock() }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 10)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -74,34 +82,32 @@ extension BlocksView {
         .animation(.smooth(duration: 0.3), value: viewModel.showCreateBlock)
     }
     
-    private func editView(for block: SpendingBlock) -> some View {
-        EditBlockView(viewModel: EditBlockViewModel(
-            block: block,
-            repository: dependencies.blocks,
-            expenses: dependencies.expenses,
-            converter: dependencies.converter
-        ))
-    }
-    
     private var blocksList: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            VStack(spacing: 20) {
-                ForEach(displayedBlocks) { block in
-                    let isDragged = viewModel.draggingID == block.id
+            VStack(spacing: cardSpacing) {
+                ForEach(Array(displayedBlocks.enumerated()), id: \.element.id) { index, block in
+                    let id = block.id
                     
-                    SpendingCard(
-                        block: block,
-                        isEditMode: $viewModel.isEditMode,
-                        onRemoveCompleted: {
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { viewModel.deleteBlock(block) }
-                        },
-                        onTapToEdit: { viewModel.blockToEdit = block }
-                    )
-                    .scaleEffect(isDragged ? 1.05 : 1.0)
-                    .shadow(color: isDragged ? .black.opacity(0.4) : .clear, radius: 15, y: 10)
-                    .zIndex(isDragged ? 100 : 0)
-                    .offset(y: isDragged ? dragOffset : CGFloat(viewModel.shift(for: block)) * cardStride)
-                    .simultaneousGesture(viewModel.isEditMode ? dragGesture(for: block) : nil)
+                    DraggableRow(
+                        isDragged: viewModel.draggingID == id,
+                        restingOffset: CGFloat(viewModel.shift(at: index)) * draggedStride,
+                        isDragEnabled: viewModel.isEditMode,
+                        onDragChanged: { dragChanged(block, offset: $0) },
+                        onDragEnded: { dragEnded(block) }
+                    ) {
+                        SpendingCard(
+                            block: block,
+                            today: today,
+                            isEditMode: viewModel.isEditMode,
+                            onEnterEditMode: { viewModel.enterEditMode() },
+                            onRemoveCompleted: {
+                                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { viewModel.deleteBlock(block) }
+                            },
+                            onTapToEdit: { viewModel.edit(block) }
+                        )
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeights[id] = $0 }
+                    }
+                    .zIndex(viewModel.draggingID == id ? 100 : 0)
                     .accessibilityActions {
                         if viewModel.isEditMode {
                             Button("Move up") { move(block, by: -1) }
@@ -123,8 +129,7 @@ extension BlocksView {
         }
     }
     
-    /// `localBlocks` is filled in `onAppear`; outside edit mode the query result is the same list,
-    /// so the first frame of the push isn't empty.
+    /// The query result outside edit mode, so the first frame of the push isn't empty.
     private var displayedBlocks: [SpendingBlock] {
         viewModel.isEditMode || viewModel.draggingID != nil ? viewModel.localBlocks : blocks
     }
@@ -133,14 +138,29 @@ extension BlocksView {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { viewModel.move(block, by: offset) }
     }
     
+    /// A drag interrupted by the system never gets `onEnded`; dropping it lets syncing resume.
+    private func cancelDrag() {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { viewModel.cancelDrag() }
+    }
+    
+    /// How far the other cards move aside: the dragged card's height + spacing.
+    private var draggedStride: CGFloat {
+        guard let id = viewModel.draggingID else { return 0 }
+        return (cardHeights[id] ?? 0) + cardSpacing
+    }
+    
+    private var emptyState: some View {
+        EmptyStateLabel(subtitle: "Add a block to start tracking your spending.")
+    }
+    
     private var deleteToastView: some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-            Text("Deleted").font(.system(size: 14, weight: .medium))
+            Text("Deleted").scaledFont(size: 14, weight: .medium)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .glassEffect(.regular, in: .capsule)
+        .secondaryBlock(cornerRadius: 22)
         .padding(.bottom, viewModel.isEditMode ? 40 : 130)
         .zIndex(100)
         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -150,13 +170,13 @@ extension BlocksView {
     private var editToolbar: some ToolbarContent {
         if viewModel.isEditMode {
             ToolbarItem(placement: .topBarLeading) {
-                Button(action: { viewModel.showDeleteAllAlert = true }) {
-                    Text("Delete All").foregroundStyle(.red).font(.system(size: 16, weight: .semibold))
+                Button(action: { viewModel.requestDeleteAll() }) {
+                    Text("Delete All").foregroundStyle(.red).scaledFont(size: 16, weight: .semibold)
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: { withAnimation { viewModel.endEditMode(with: blocks) } }) {
-                    Text("Done").foregroundStyle(.primary).font(.system(size: 16, weight: .bold))
+                    Text("Done").foregroundStyle(.primary).scaledFont(size: 16, weight: .bold)
                 }
             }
         } else {
@@ -167,25 +187,66 @@ extension BlocksView {
         }
     }
     
-    private func dragGesture(for block: SpendingBlock) -> some Gesture {
+    /// `false` when another card is already being dragged.
+    private func dragChanged(_ block: SpendingBlock, offset: CGFloat) -> Bool {
+        guard viewModel.draggingID == nil || viewModel.draggingID == block.id else { return false }
+        viewModel.beginDrag(block)
+        guard let original = viewModel.draggedOriginalIndex else { return false }
+        let target = targetIndex(from: original, offset: offset)
+        if target != viewModel.draggedCurrentIndex {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { viewModel.updateDrag(toIndex: target) }
+        }
+        return true
+    }
+    
+    private func dragEnded(_ block: SpendingBlock) {
+        guard viewModel.draggingID == block.id else { return }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { viewModel.endDrag() }
+    }
+    
+    /// Walks past each neighbour once the drag covers half of it, using the measured heights.
+    private func targetIndex(from original: Int, offset: CGFloat) -> Int {
+        let blocks = viewModel.localBlocks
+        let step = offset > 0 ? 1 : -1
+        var index = original
+        var travelled: CGFloat = 0
+        while blocks.indices.contains(index + step) {
+            let next = (cardHeights[blocks[index + step].id] ?? 0) + cardSpacing
+            guard abs(offset) > travelled + next / 2 else { break }
+            travelled += next
+            index += step
+        }
+        return index
+    }
+}
+
+/// Owns the drag offset, so a drag frame re-renders only the dragged row, not the whole list.
+private struct DraggableRow<Content: View>: View {
+    let isDragged: Bool
+    let restingOffset: CGFloat
+    let isDragEnabled: Bool
+    let onDragChanged: (CGFloat) -> Bool
+    let onDragEnded: () -> Void
+    @ViewBuilder let content: Content
+    
+    @State private var dragOffset: CGFloat = 0
+    
+    var body: some View {
+        content
+            .scaleEffect(isDragged ? 1.05 : 1.0)
+            .shadow(color: isDragged ? .black.opacity(0.4) : .clear, radius: 15, y: 10)
+            .offset(y: isDragged ? dragOffset : restingOffset)
+            .simultaneousGesture(isDragEnabled ? drag : nil)
+            .onChange(of: isDragged) { _, dragged in
+                if !dragged { withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { dragOffset = 0 } }
+            }
+    }
+    
+    private var drag: some Gesture {
         DragGesture()
             .onChanged { value in
-                viewModel.beginDrag(block)
-                dragOffset = value.translation.height
-                
-                guard let orig = viewModel.draggedOriginalIndex else { return }
-                let target = orig + Int((dragOffset / cardStride).rounded())
-                if target != viewModel.draggedCurrentIndex {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                        viewModel.updateDrag(toIndex: target)
-                    }
-                }
+                if onDragChanged(value.translation.height) { dragOffset = value.translation.height }
             }
-            .onEnded { _ in
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) {
-                    viewModel.endDrag()
-                    dragOffset = 0
-                }
-            }
+            .onEnded { _ in onDragEnded() }
     }
 }

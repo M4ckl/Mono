@@ -8,10 +8,10 @@ struct MonthYearPickerSheet: View {
         VStack(spacing: 16) {
             HStack(spacing: 0) {
                 Picker("Month", selection: monthBinding) {
-                    ForEach(1...12, id: \.self) { Text(viewModel.monthName($0)).tag($0) }
+                    ForEach(1...12, id: \.self) { Text(verbatim: viewModel.monthName($0)).tag($0) }
                 }
                 Picker("Year", selection: yearBinding) {
-                    ForEach(viewModel.years, id: \.self) { Text(String($0)).tag($0) }
+                    ForEach(viewModel.years, id: \.self) { Text(verbatim: String($0)).tag($0) }
                 }
                 .frame(width: 120)
             }

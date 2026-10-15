@@ -1,26 +1,23 @@
 import SwiftUI
 
+/// The latest transactions on the Edit block screen, with swipe-to-delete.
 struct RecentTransactionsList: View {
-    let viewModel: EditBlockViewModel
+    let viewModel: TransactionHistoryViewModel
 
     var body: some View {
-        let recent = viewModel.recentTransactions
+        let recent = viewModel.recent
 
         ForEach(recent) { transaction in
             SwipeToDeleteRow {
-                withAnimation(.smooth(duration: 0.5)) { viewModel.deleteTransaction(transaction) }
+                viewModel.delete(transaction)
             } content: {
-                TransactionRow(transaction: transaction, currency: viewModel.block.currency)
+                TransactionRow(transaction: transaction, currency: viewModel.block.currencyCode)
             }
             .transition(.swipeDeleteRow)
         }
 
         if recent.isEmpty {
-            Text("No transactions yet")
-                .font(.system(size: 15))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 16)
+            NoTransactionsLabel()
         }
     }
 }

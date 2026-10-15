@@ -3,7 +3,7 @@ import SwiftUI
 /// 52pt interactive Liquid Glass circle used for every top-bar button. Pair with `.sharedBackgroundVisibility(.hidden)`.
 struct GlassCircleButton: View {
     let systemName: String
-    let label: String
+    let label: LocalizedStringKey
     let action: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -11,7 +11,8 @@ struct GlassCircleButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 18))
+                .scaledFont(size: 18)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(.primary)
                 .frame(width: 52, height: 52)
                 .glassEffect(glass, in: .circle)

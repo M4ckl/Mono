@@ -1,22 +1,48 @@
 import SwiftUI
 
-/// Date, time and amount of one transaction. Has no background: `SwipeToDeleteRow` draws it.
+/// Name, date, time and amount of one transaction. Has no background: `SwipeToDeleteRow` draws it.
 struct TransactionRow: View {
     let transaction: ExpenseTransaction
-    let currency: String
+    /// `nil` for a block whose stored currency isn't known.
+    let currency: Currency?
 
     var body: some View {
+        if transaction.isAlive {
+            content
+        } else {
+            Color.clear.frame(minHeight: 58)
+        }
+    }
+
+    private var content: some View {
         HStack(spacing: 12) {
-            Text(transaction.date.formatted(.dateTime.day().month(.abbreviated).year()))
-                .font(.system(size: 17, weight: .semibold))
-            Text(transaction.date.formatted(.dateTime.hour().minute()))
-                .font(.system(size: 15))
+            VStack(alignment: .leading, spacing: 2) {
+                name
+                    .scaledFont(size: 17, weight: .semibold)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                HStack(spacing: 6) {
+                    Text(transaction.date, format: .dateTime.day().month(.abbreviated).year())
+                    Text(transaction.date, format: .dateTime.hour().minute())
+                }
+                .scaledFont(size: 13)
                 .foregroundStyle(.secondary)
-            Spacer()
-            Text("\(transaction.amount.formatted(.number.precision(.fractionLength(2)))) \(currency)")
-                .font(.system(size: 17, weight: .semibold))
+            }
+            Spacer(minLength: 8)
+            Text(verbatim: "\(transaction.amount.centsText) \(currency?.rawValue ?? "—")")
+                .scaledFont(size: 17, weight: .semibold)
+                .layoutPriority(1)
         }
         .padding(.horizontal, 16)
-        .frame(height: 58)
+        .padding(.vertical, 10)
+        .frame(minHeight: 58)
+    }
+
+    private var name: Text {
+        if let name = transaction.name {
+            Text(verbatim: name)
+        } else {
+            Text("Expense")
+        }
     }
 }

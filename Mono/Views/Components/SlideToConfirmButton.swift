@@ -3,7 +3,7 @@ import SwiftUI
 /// Slide-to-commit control: drag the knob to the right end to call `onConfirm`, which returns success.
 /// Shows a checkmark and "ADDED" while `isCompleted`; VoiceOver gets a plain action gated on `isEnabled`.
 struct SlideToConfirmButton: View {
-    let title: String
+    let title: LocalizedStringKey
     var isEnabled: Bool
     var isCompleted: Bool
     let onConfirm: () -> Bool
@@ -11,7 +11,7 @@ struct SlideToConfirmButton: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var dragX: CGFloat = 0
 
-    private let completedTitle = "ADDED"
+    private let completedTitle: LocalizedStringKey = "ADDED"
     private let height: CGFloat = 70
     private let inset: CGFloat = 6
     private var knobSize: CGFloat { height - inset * 2 }
@@ -29,7 +29,10 @@ struct SlideToConfirmButton: View {
                 track
 
                 Text(isCompleted ? completedTitle : title)
-                    .font(.system(size: 18, weight: .bold))
+                    .scaledFont(size: 18, weight: .bold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, knobSize + inset * 2)
                     .foregroundStyle(isActive ? inverse : Color.primary.opacity(0.7))
                     .frame(maxWidth: .infinity)
                     .opacity(isCompleted ? 1 : 1 - Double(knobX / maxX))
@@ -45,7 +48,10 @@ struct SlideToConfirmButton: View {
         .animation(.easeInOut(duration: 0.25), value: isActive)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: isCompleted)
         .onChange(of: isCompleted) { _, completed in
-            guard !completed else { return }
+            guard !completed else {
+                AccessibilityNotification.Announcement(String(localized: "ADDED")).post()
+                return
+            }
             withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { dragX = 0 }
         }
         .accessibilityElement(children: .ignore)
@@ -85,7 +91,7 @@ extension SlideToConfirmButton {
 
     private func knobIcon(_ systemName: String, visible: Bool) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 20, weight: .bold))
+            .scaledFont(size: 20, weight: .bold)
             .foregroundStyle(isActive ? solid : Color.primary.opacity(0.5))
             .opacity(visible ? 1 : 0)
             .scaleEffect(visible ? 1 : 0.5)
