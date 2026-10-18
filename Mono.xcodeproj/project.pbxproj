@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		D7A100052F2A704E00DDA0C0 /* MonoWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D7A100012F2A704E00DDA0C0 /* MonoWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		C69258772F2A704E00DDA0C0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -21,13 +25,47 @@
 			remoteGlobalIDString = C69258682F2A704C00DDA0C0;
 			remoteInfo = Mono;
 		};
+		D7A1000B2F2A704E00DDA0C0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C69258612F2A704C00DDA0C0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D7A100072F2A704E00DDA0C0;
+			remoteInfo = MonoWidgetExtension;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D7A100062F2A704E00DDA0C0 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D7A100052F2A704E00DDA0C0 /* MonoWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		C69258692F2A704C00DDA0C0 /* Mono.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mono.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C69258762F2A704E00DDA0C0 /* MonoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MonoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C69258802F2A704E00DDA0C0 /* MonoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MonoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D7A100012F2A704E00DDA0C0 /* MonoWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MonoWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D7A100102F2A704E00DDA0C0 /* Mono.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Mono.entitlements; sourceTree = "<group>"; };
+		D7A100112F2A704E00DDA0C0 /* MonoWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MonoWidgetExtension.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		D7A100042F2A704E00DDA0C0 /* Exceptions for "MonoWidget" folder in "MonoWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = D7A100072F2A704E00DDA0C0 /* MonoWidgetExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		C692586B2F2A704C00DDA0C0 /* Mono */ = {
@@ -43,6 +81,19 @@
 		C69258832F2A704E00DDA0C0 /* MonoUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MonoUITests;
+			sourceTree = "<group>";
+		};
+		D7A100022F2A704E00DDA0C0 /* MonoWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D7A100042F2A704E00DDA0C0 /* Exceptions for "MonoWidget" folder in "MonoWidgetExtension" target */,
+			);
+			path = MonoWidget;
+			sourceTree = "<group>";
+		};
+		D7A100032F2A704E00DDA0C0 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -69,13 +120,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D7A100092F2A704E00DDA0C0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		C69258602F2A704C00DDA0C0 = {
 			isa = PBXGroup;
 			children = (
+				D7A100102F2A704E00DDA0C0 /* Mono.entitlements */,
+				D7A100112F2A704E00DDA0C0 /* MonoWidgetExtension.entitlements */,
 				C692586B2F2A704C00DDA0C0 /* Mono */,
+				D7A100032F2A704E00DDA0C0 /* Shared */,
+				D7A100022F2A704E00DDA0C0 /* MonoWidget */,
 				C69258792F2A704E00DDA0C0 /* MonoTests */,
 				C69258832F2A704E00DDA0C0 /* MonoUITests */,
 				C692586A2F2A704C00DDA0C0 /* Products */,
@@ -88,6 +150,7 @@
 				C69258692F2A704C00DDA0C0 /* Mono.app */,
 				C69258762F2A704E00DDA0C0 /* MonoTests.xctest */,
 				C69258802F2A704E00DDA0C0 /* MonoUITests.xctest */,
+				D7A100012F2A704E00DDA0C0 /* MonoWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -102,13 +165,16 @@
 				C69258652F2A704C00DDA0C0 /* Sources */,
 				C69258662F2A704C00DDA0C0 /* Frameworks */,
 				C69258672F2A704C00DDA0C0 /* Resources */,
+				D7A100062F2A704E00DDA0C0 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D7A1000C2F2A704E00DDA0C0 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				C692586B2F2A704C00DDA0C0 /* Mono */,
+				D7A100032F2A704E00DDA0C0 /* Shared */,
 			);
 			name = Mono;
 			packageProductDependencies = (
@@ -163,6 +229,29 @@
 			productReference = C69258802F2A704E00DDA0C0 /* MonoUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		D7A100072F2A704E00DDA0C0 /* MonoWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D7A1000F2F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "MonoWidgetExtension" */;
+			buildPhases = (
+				D7A100082F2A704E00DDA0C0 /* Sources */,
+				D7A100092F2A704E00DDA0C0 /* Frameworks */,
+				D7A1000A2F2A704E00DDA0C0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D7A100022F2A704E00DDA0C0 /* MonoWidget */,
+				D7A100032F2A704E00DDA0C0 /* Shared */,
+			);
+			name = MonoWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = MonoWidgetExtension;
+			productReference = D7A100012F2A704E00DDA0C0 /* MonoWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -183,6 +272,9 @@
 					C692587F2F2A704E00DDA0C0 = {
 						CreatedOnToolsVersion = 26.0.1;
 						TestTargetID = C69258682F2A704C00DDA0C0;
+					};
+					D7A100072F2A704E00DDA0C0 = {
+						CreatedOnToolsVersion = 27.0;
 					};
 				};
 			};
@@ -210,6 +302,7 @@
 				C69258682F2A704C00DDA0C0 /* Mono */,
 				C69258752F2A704E00DDA0C0 /* MonoTests */,
 				C692587F2F2A704E00DDA0C0 /* MonoUITests */,
+				D7A100072F2A704E00DDA0C0 /* MonoWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -230,6 +323,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C692587E2F2A704E00DDA0C0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D7A1000A2F2A704E00DDA0C0 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -260,6 +360,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D7A100082F2A704E00DDA0C0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -272,6 +379,11 @@
 			isa = PBXTargetDependency;
 			target = C69258682F2A704C00DDA0C0 /* Mono */;
 			targetProxy = C69258812F2A704E00DDA0C0 /* PBXContainerItemProxy */;
+		};
+		D7A1000C2F2A704E00DDA0C0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D7A100072F2A704E00DDA0C0 /* MonoWidgetExtension */;
+			targetProxy = D7A1000B2F2A704E00DDA0C0 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -311,6 +423,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -332,6 +445,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -377,6 +491,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -392,6 +507,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -405,8 +521,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Mono.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -421,7 +537,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.Mono;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -440,8 +555,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Mono.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -456,7 +571,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.Mono;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -476,10 +590,8 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.MonoTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -497,10 +609,8 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.MonoTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -517,10 +627,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.MonoUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -537,10 +645,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 56A37FLPHJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.MonoUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -550,6 +656,64 @@
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Mono;
+			};
+			name = Release;
+		};
+		D7A1000D2F2A704E00DDA0C0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MonoWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 56A37FLPHJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MonoWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Mono;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.Mono.MonoWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		D7A1000E2F2A704E00DDA0C0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MonoWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 56A37FLPHJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MonoWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Mono;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = mikhailromaniuk.Mono.MonoWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -588,6 +752,15 @@
 			buildConfigurations = (
 				C69258912F2A704E00DDA0C0 /* Debug */,
 				C69258922F2A704E00DDA0C0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D7A1000F2F2A704E00DDA0C0 /* Build configuration list for PBXNativeTarget "MonoWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D7A1000D2F2A704E00DDA0C0 /* Debug */,
+				D7A1000E2F2A704E00DDA0C0 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

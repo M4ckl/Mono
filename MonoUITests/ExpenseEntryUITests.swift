@@ -8,7 +8,9 @@ final class ExpenseEntryUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments += ["-uiTesting", "-hasSeenOnboarding", "YES"]
+        // English and fixed main currencies, so "Food" and "EUR" match whatever the simulator has saved.
+        app.launchArguments += ["-uiTesting", "-hasSeenOnboarding", "YES", "-appLanguage", "en",
+                                "-mainCurrencies", "PLN,USD,EUR", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         createBlock(named: "Food")
     }
@@ -17,7 +19,7 @@ final class ExpenseEntryUITests: XCTestCase {
     @MainActor
     func testOpeningThePillMenusClosesTheKeyboard() throws {
         for (pill, menuItem) in [("Currency", "EUR"), ("Block", "Food")] {
-            let amount = app.textFields["Amount"]
+            let amount = app.textFields["amountField"]
             amount.tap()
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "keyboard should open")
 
@@ -42,24 +44,26 @@ final class ExpenseEntryUITests: XCTestCase {
         XCTAssertFalse(app.textFields["Name"].waitForExistence(timeout: 1.5), "edit screen must not open in edit mode")
     }
 
-    /// The field shows the cleaned amount: no leading zero, one separator, two decimals.
     @MainActor
     func testAmountFieldShowsTheSanitisedValue() throws {
-        let amount = app.textFields["Amount"]
+        let amount = app.textFields["amountField"]
         amount.tap()
-        amount.typeText("007.123.4")
+        // One key at a time, at a human pace: the field cleans each change before the next key arrives.
+        for key in "007.123.4" {
+            amount.typeText(String(key))
+        }
 
         XCTAssertEqual(amount.value as? String, "7.12")
     }
 
     @MainActor
     private func createBlock(named name: String) {
-        let field = app.textFields["Name"]
+        let field = app.textFields["blockNameField"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText(name)
-        app.buttons["CREATE CATEGORY BLOCK"].tap()
-        XCTAssertTrue(app.textFields["Amount"].waitForExistence(timeout: 5))
+        app.buttons["createBlockButton"].tap()
+        XCTAssertTrue(app.textFields["amountField"].waitForExistence(timeout: 5))
     }
 
     @MainActor

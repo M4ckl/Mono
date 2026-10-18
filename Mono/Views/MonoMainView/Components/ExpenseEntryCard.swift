@@ -7,7 +7,10 @@ struct ExpenseEntryCard: View {
     let selectedBlock: SpendingBlock?
     let blocks: [SpendingBlock]
     var amountFocused: FocusState<Bool>.Binding
+    /// The block's most used names starting with the typed text; only asked while the name field is focused.
+    let nameSuggestions: (String) -> [String]
     var onSelectBlock: (SpendingBlock) -> Void
+    var onSelectSuggestion: (String) -> Void
 
     @FocusState private var isNameFocused: Bool
 
@@ -27,6 +30,7 @@ struct ExpenseEntryCard: View {
                 .keyboardType(.decimalPad)
                 .focused(amountFocused)
                 .accessibilityLabel("Amount")
+                .accessibilityIdentifier("amountField")
                 // Not Dynamic Type: this is already display-sized and shrinks with the digit count.
                 .font(.system(size: amountFontSize, weight: .bold))
                 .multilineTextAlignment(.center)
@@ -61,6 +65,46 @@ struct ExpenseEntryCard: View {
         .contentShape(Rectangle())
         .onTapGesture { amountFocused.wrappedValue = true }
         .glassCard()
+        .toolbar { suggestionsToolbar }
+    }
+
+    /// The bar stays while the name field is focused and the block has any names, even when nothing matches
+    /// the typed text, so the keyboard area doesn't jump on each keystroke.
+    private var showsSuggestionBar: Bool {
+        isNameFocused && !nameSuggestions("").isEmpty
+    }
+
+    @ToolbarContentBuilder
+    private var suggestionsToolbar: some ToolbarContent {
+        if showsSuggestionBar {
+            let suggestions = nameSuggestions(expenseName)
+            ToolbarItem(placement: .keyboard) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(suggestions, id: \.self) { name in
+                            Button { onSelectSuggestion(name) } label: {
+                                Text(verbatim: name)
+                                    .scaledFont(size: 15, weight: .medium)
+                                    .lineLimit(1)
+                                    .foregroundStyle(.primary)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 8)
+                                    .secondaryBlock(cornerRadius: 14)
+                                    .frame(minHeight: 44)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 4)
+                }
+                .scrollClipDisabled()
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Suggested names")
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
     }
     
     private var nameField: some View {

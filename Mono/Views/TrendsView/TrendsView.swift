@@ -5,6 +5,8 @@ struct TrendsView: View {
     @Query(sort: SpendingBlock.displayOrder) private var blocks: [SpendingBlock]
 
     @State private var viewModel: TrendsViewModel
+    /// The month sheet's fixed detent grows with Dynamic Type so the wheels aren't clipped.
+    @ScaledMetric private var monthSheetHeight: CGFloat = 340
     
     /// The top bar belongs to `MonoMainView`, so closing goes through the parent.
     var onClose: () -> Void
@@ -30,7 +32,7 @@ struct TrendsView: View {
         .onDayChange { viewModel.refreshToday() }
         .sheet(isPresented: $viewModel.showMonthPicker) {
             MonthYearPickerSheet(viewModel: viewModel)
-                .presentationDetents([.height(340)])
+                .presentationDetents([.height(monthSheetHeight)])
                 .presentationDragIndicator(.visible)
         }
     }

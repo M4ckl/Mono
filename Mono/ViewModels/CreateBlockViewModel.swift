@@ -7,7 +7,6 @@ import os
 final class CreateBlockViewModel {
     var name: String = ""
     var selectedCurrency: Currency
-    /// A failed save, shown in an alert; cleared when the alert closes.
     var errorMessage: String?
 
     private let repository: any BlockRepository

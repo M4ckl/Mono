@@ -41,7 +41,6 @@ nonisolated enum StoreBackup {
         }
     }
 
-    /// Records that the store opened (and migrated) with `version`.
     static func markOpened(version: String, defaults: UserDefaults = .standard) {
         defaults.set(version, forKey: versionKey)
     }

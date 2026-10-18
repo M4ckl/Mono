@@ -11,6 +11,8 @@ struct MonoApp: App {
     /// system launch screen. `.failed` shows `DatabaseErrorView` and never falls back to a fresh store,
     /// so the user's on-disk data is left untouched.
     @State private var store: StoreState = .loading
+    /// The widget's link arrived before the store was ready (cold launch).
+    @State private var pendingExpenseEntry = false
 
     var body: some Scene {
         WindowGroup {
@@ -27,6 +29,7 @@ struct MonoApp: App {
                 }
             }
             .task { await openStore() }
+            .onOpenURL(perform: handle)
             .environment(\.locale, language.locale ?? .autoupdatingCurrent)
         }
     }
@@ -50,17 +53,35 @@ struct MonoApp: App {
         await Task.yield()
         do {
             let container = try ModelContainer.mono(inMemory: LaunchArguments.isUITesting)
-            let dependencies = AppDependencies(context: container.mainContext)
+            let dependencies = AppDependencies(context: container.mainContext, syncsWidget: !LaunchArguments.isUITesting)
+            dependencies.widgetSync?.start()
             let settings = dependencies.settings
             let mainViewModel = MonoMainViewModel(
                 blocks: dependencies.blocks,
                 expenses: dependencies.expenses,
-                defaultCurrency: { settings.mainCurrencies.first ?? .pln }
+                defaultCurrency: { settings.defaultCurrency }
             )
+            if pendingExpenseEntry {
+                pendingExpenseEntry = false
+                mainViewModel.requestExpenseEntry()
+            }
             store = .ready(container, dependencies, mainViewModel)
         } catch {
             Logger.persistence.fault("Failed to create ModelContainer: \(error)")
             store = .failed
+        }
+    }
+}
+
+extension MonoApp {
+    /// The widget opens `WidgetSnapshot.addExpenseURL`: go to the expense entry. Ignored during onboarding,
+    /// which already ends on the expense entry.
+    private func handle(_ url: URL) {
+        guard WidgetSnapshot.isAddExpense(url), hasSeenOnboarding else { return }
+        if case let .ready(_, _, mainViewModel) = store {
+            mainViewModel.requestExpenseEntry()
+        } else {
+            pendingExpenseEntry = true
         }
     }
 }

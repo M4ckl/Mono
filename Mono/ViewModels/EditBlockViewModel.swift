@@ -18,7 +18,6 @@ final class EditBlockViewModel: Identifiable {
         }
     }
     var showHistory = false
-    /// A failed save, shown in an alert; cleared when the alert closes.
     var errorMessage: String?
     /// The latest transactions here and the full list on the History screen.
     let history: TransactionHistoryViewModel

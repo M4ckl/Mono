@@ -167,6 +167,7 @@ extension EditBlockView {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("More transactions")
         }
     }
 

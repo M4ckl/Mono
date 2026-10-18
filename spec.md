@@ -34,6 +34,8 @@ Core concepts:
 | F10 | Themes ("6 themes, one style" per README) | 🔲 |
 | F11 | Localization (String Catalog) | ✅ `Localizable.xcstrings`: English source + pl, de, hi, es, ru, uk, zh-Hans. Language is picked in Settings (`AppLanguage`, default System): the root sets `.environment(\.locale)` so `Text` switches at once, and `AppleLanguages` is written so `String(localized:)` follows from the next launch |
 | F12 | Data export / backup | 🔲 (nice-to-have) |
+| F13 | Expense name suggestions: while the name field is focused, the selected block's most used names (`ExpenseNameSuggestions`: case-insensitive, by count then recency, ties A–Z, prefix-filtered by what's typed, max 8; the ranking is cached per block) appear as separate 44 pt pills in a keyboard toolbar that stays while the block has any names; tapping one fills the name | ✅ |
+| F14 | Home-screen widget (`MonoWidget` extension). Small: THIS MONTH on top, bottom-left "TOTAL SPENT" (all blocks) or "SPENT <BLOCK>" (one block) over amount + currency; every amount is in the widget currency and the text follows the app language (`WidgetSnapshot.languageCode` → `\.locale`). Medium: the same, a small chart top-right and NEEDS/EXTRA/WANTS pills below. Large: 2–3 chosen blocks, each laid out like medium. Tapping opens the expense entry (`mono://add-expense`, amount focused). Configured in Settings → Widget (source per small/medium, large blocks, widget currency); language and widget changes refresh it | ✅ |
 
 ### 1.2 Non-goals
 - No server sync, analytics SDKs or remote config. iCloud sync would be optional and comes later (see §9).
@@ -366,7 +368,8 @@ MonoApp
 | Create block | `Components/CreateBlockView.swift` → `CreateBlockForm` (also inline on the main screen) | `CreateBlockViewModel(repository:defaultCurrency:)` | Name (required, `BlockName`) and currency (default: first main currency). The one place blocks are created: `create()` returns `false` and sets `errorMessage` on failure, so the form stays open. Parents build it with `makeCreateBlockViewModel()` |
 | Edit block | `Components/EditBlockView.swift` (`ScrollView` + `SwipeToDeleteRow`) | `EditBlockViewModel` | Rename. Currency menu; the ratio card is always shown and its rate field unlocks once a different currency is picked (pre-filled with the default rate). Save multiplies **every past transaction** by the rate. Latest 5 transactions (`TransactionRow` in `SwipeToDeleteRow`) and "more" → History. "SAVE CHANGES" only appears once the name or currency changed |
 | Transaction history | `Components/TransactionHistoryView.swift`, `Components/RecentTransactionsList.swift` | `TransactionHistoryViewModel` (owned by `EditBlockViewModel.history`) | Latest 5 (`recent`) on Edit block and all transactions here; segmented sort (date: newest first, ties largest first; amount: largest first, ties newest first; then by id); the one swipe-to-delete path for both lists |
-| Settings | `Views/SettingsView/SettingsView.swift` (sheet) | `SettingsViewModel(store: SettingsStore)` | Opened by the leading gear button while Trends is shown. Main currencies (toggle 3–5 from the library), language menu (System + 8 languages, fixed order), Privacy Policy and Support links at the bottom (`AppLinks`) |
+| Settings | `Views/SettingsView/SettingsView.swift` (sheet), `WidgetSettingsView.swift` (push) | `SettingsViewModel(store:refreshWidget:)` | Opened by the leading gear button while Trends is shown. Main currencies (toggle 3–5 from the library), language menu (System + 8 languages, fixed order), Widget page (`WidgetSettings`: small and medium source = all blocks or one block, a deleted block falls back to all; large = 2–3 blocks in chosen order, topped up with the first blocks; total currency, default = first main currency; every widget, language or followed main-currency change calls `refreshWidget` → `WidgetSync.scheduleRefresh`), Privacy Policy and Support links at the bottom (`AppLinks`) |
+| Widget | `MonoWidget/` extension (`MonoWidget`, `MonoTimelineProvider`, `MonoWidgetView`, `WidgetLineChart`, `WidgetSnapshot+Samples`, own `PrivacyInfo.xcprivacy`) | — | Reads only `WidgetSnapshot` (one `Panel` each for small and medium, 2–3 for large; JSON in the App Group `group.mikhailromaniuk.Mono`), never the SwiftData store. The app's `WidgetSync` (in `AppDependencies.widgetSync`, off for UI tests) reads the models on the main actor, builds with `WidgetSnapshotBuilder` (pure; parts are rounded so needs + extra + wants = total) and writes in the background, serialized; it runs after every `ModelContext.didSave` and setting change (debounced 0.3 s) on launch, and on activation only when the day changed (`refreshIfNewDay` from `onDayChange`), skipping a rebuild superseded by a newer one, then reloads the timeline. The file is written with `.completeFileProtectionUntilFirstUserAuthentication` so the widget can read it while the device is locked. A widget tap is handled once (`takeEntryRequest`) and ignored during onboarding. The timeline has an entry now and at midnight; `WidgetSnapshot.current(at:)` zeroes a past month's snapshot. The widget has its own `Localizable.xcstrings` |
 | Trends | `Views/TrendsView/TrendsView.swift`, `Components/TrendBlockCard.swift`, `Components/SpendingLineChart.swift`, `Components/AnalysisBlock.swift`, `Components/MonthYearPickerSheet.swift` | `TrendsViewModel` | Opened by the top-left button or a right swipe on the expense card; only the content slides in from the left while the main top bar stays: TODAY slides out right as TRENDS arrives from the left, and the trailing Blocks button becomes a `chevron.right` back button (closes; so does a left swipe while no chart is expanded). Bottom `CapsuleButton` shows the month/year and opens a wheel picker sheet (selection clamped to −24 months … December 2100). One collapsible glass card per block (expanded set lives in `TrendsViewModel`): collapsed shows name + month total; expanded moves the total to the leading edge and adds bordered needs/extra/wants pills and a scrollable per-day spline chart centred on today |
 
 ### 7.1 Reordering contract (Blocks)
@@ -429,7 +432,7 @@ Shared UI lives in `Views/Components/`. **Always prefer these over new ad-hoc st
 ✅ Screen background is the `monoBackground` asset color; secondary blocks use `Color.secondaryBlockFill(for:)`.
 Colors are currently repeated per view by branching on `@Environment(\.colorScheme)`. Replace this with a single `Theme` / color tokens (`Color.monoBackground`, `.monoCard`, `.monoAccent`, …) defined once (asset catalog colors with light and dark variants, or a `ShapeStyle` extension). This is also the foundation for F10 (multiple themes).
 
-### 8.3 Accessibility (✅ labels, slide-to-add action, Move up/down, chart adjustable action with currency and scroll-to-day, Reduce Motion for jiggle and Trends, Dynamic Type via `scaledFont`, VoiceOver announcements for "ADDED" and "Deleted"; translations ✅)
+### 8.3 Accessibility (✅ labels, slide-to-add action, Move up/down, chart adjustable action with currency and scroll-to-day, Reduce Motion for jiggle and Trends, Dynamic Type via `scaledFont` (small sheet detents scale with `@ScaledMetric`; the widget uses `@ScaledMetric` labels capped at `.xxLarge`), 44 pt minimum tap targets (suggestion pills, currency menus, links), accessibility identifiers for UI tests (`amountField`, `blockNameField`, `createBlockButton`), VoiceOver announcements for "ADDED" and "Deleted"; translations ✅)
 - Every icon-only button has an `accessibilityLabel` (toolbar Trends/Blocks, close, delete badge).
 - Amounts are read with their currency.
 - ✅ Dynamic Type: `scaledFont` everywhere. Exceptions on purpose: the 88pt amount field (display-sized, shrinks with digit count) and the top-bar icon, capped at `.xxxLarge` inside its fixed 52pt circle.
@@ -476,26 +479,32 @@ Mono/
 ├── App/            MonoApp.swift (composition root), AppDependencies, AppLinks, AppStorageKeys, LaunchArguments,
 │                   PrivacyInfo.xcprivacy, Launch Screen.storyboard
 ├── Models/         @Model classes, SchemaV1 / SchemaV2 / SchemaV3 + MonoMigrationPlan ✅, Currency, AppLanguage,
-│                   value types (SpendingEntry, DayPoint)
+│                   WidgetSettings, value types (SpendingEntry, DayPoint)
 ├── Services/       BlockRepository + SwiftDataBlockRepository, ExpenseRepository + SwiftDataExpenseRepository,
 │                   CurrencyConverter + StaticRatesConverter, TransactionSorting, TrendAnalysis, SpendingAggregator, AmountInput,
 │                   BlockName, ExpenseName, DayComparison, PersistenceError (+ ExchangeRate, Error.userMessage), StoreBackup,
-│                   SettingsStore (+ MainCurrencies, UserDefaultsSettingsStore)
+│                   SettingsStore (+ MainCurrencies, UserDefaultsSettingsStore), ExpenseNameSuggestions,
+│                   WidgetSnapshotBuilder, WidgetSync
 ├── ViewModels/     One @Observable per screen/feature
 ├── Views/
 │   ├── LaunchView.swift         (shown while the store opens)
 │   ├── DatabaseErrorView.swift  (store can't be opened)
 │   ├── Components/     Shared design system (GlassCardModifier, SecondaryBlockModifier, SheetBackgroundModifier,
 │   │                   CapsuleButton, SlideToConfirmButton, GlassCircleButton, AmountLabel, TransactionRow, SwipeToDeleteRow,
-│   │                   CurrencyPicker, NoTransactionsLabel, EmptyStateLabel, SanitizedTextField)
+│   │                   CurrencyPicker, NoTransactionsLabel, EmptyStateLabel, SanitizedTextField, SettingsSectionHeader)
 │   ├── OnboardingView/
 │   ├── MonoMainView/   Main + Blocks screens, Components/ (incl. SpendingCardContent, RecentTransactionsList)
 │   └── TrendsView/     Trends screen, Components/ (TrendBlockCard, SpendingLineChart, AnalysisBlock, MonthYearPickerSheet)
-├── Extensions/     Date.monthYearString, Decimal.roundedToCents, Logger.persistence, Color+Mono tokens,
+├── Extensions/     Date.monthYearString, Logger.persistence, Color+Mono tokens,
 │                   AnyTransition.swipeDeleteRow, dismissKeyboardOnSwipeDown, HorizontalSwipe (onHorizontalSwipe),
 │                   ScaledFont, DayChange (onDayChange), ErrorAlert
 ├── Resources/      Assets.xcassets (AppIcon, MonoBackground, LaunchLogo)
 └── Localizable.xcstrings (String Catalog, English source + 7 translations; Xcode fills it on build)
+Shared/             Compiled into both the app and the widget: WidgetSnapshot, WidgetSnapshotStore, MonotonePath
+                    (chart spline), Decimal (roundedToCents, amountText). Mark types `nonisolated`.
+MonoWidget/         Widget extension (MonoWidgetExtension target, own Info.plist, PrivacyInfo.xcprivacy + Localizable.xcstrings).
+                    Version and build number are set once at the project level.
+Mono.entitlements, MonoWidgetExtension.entitlements   App Group group.mikhailromaniuk.Mono
 MonoTests/          One Swift Testing suite per file + TestSupport.swift
 MonoUITests/        XCTest UI tests
 ```

@@ -57,7 +57,7 @@ struct SlideToConfirmButton: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isCompleted ? completedTitle : title)
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint(isActive ? "Adds the expense" : "Enter an amount first")
+        .accessibilityHint(isActive ? Text("Adds the expense") : Text("Enter an amount first"))
         .disabled(!isActive)
         .accessibilityAction {
             guard isEnabled, !isCompleted else { return }

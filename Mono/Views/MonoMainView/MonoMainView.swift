@@ -13,6 +13,9 @@ struct MonoMainView: View {
     @State private var trendsViewModel: TrendsViewModel?
     @State private var blocksViewModel: BlocksViewModel?
     @State private var settingsViewModel: SettingsViewModel?
+    /// Screens closed by a widget tap are still animating out; a second tap meanwhile waits too.
+    @State private var isClosingScreens = false
+    private static let screenCloseDelay: Duration = .milliseconds(450)
     
     init(viewModel: MonoMainViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -55,10 +58,14 @@ struct MonoMainView: View {
         .sensoryFeedback(.success, trigger: viewModel.savedCount)
         .errorAlert($viewModel.errorMessage)
         .onAppear { viewModel.syncSelection(blocks) }
-        .onDayChange { today = .now }
+        .onDayChange {
+            today = .now
+            dependencies.widgetSync?.refreshIfNewDay()
+        }
         .onChange(of: blocks) { _, newBlocks in
             viewModel.syncSelection(newBlocks)
         }
+        .task(id: viewModel.entryRequest) { await openExpenseEntry() }
     }
 }
 
@@ -75,11 +82,29 @@ extension MonoMainView {
     }
     
     private func openSettings() {
-        settingsViewModel = SettingsViewModel(store: dependencies.settings)
+        let widgetSync = dependencies.widgetSync
+        settingsViewModel = SettingsViewModel(store: dependencies.settings) { widgetSync?.scheduleRefresh() }
+    }
+
+    /// A widget tap: back to the expense entry, with the amount focused once other screens have closed.
+    private func openExpenseEntry() async {
+        guard viewModel.takeEntryRequest() else { return }
+        let closesScreens = isClosingScreens || settingsViewModel != nil || viewModel.showBlocks || viewModel.showTrends
+        settingsViewModel = nil
+        viewModel.showBlocks = false
+        if viewModel.showTrends { closeTrends() }
+        guard !blocks.isEmpty else { return }
+        if closesScreens {
+            // Focus set while a sheet or push is still closing is lost. A newer tap cancels this wait and takes it over.
+            isClosingScreens = true
+            do { try await Task.sleep(for: Self.screenCloseDelay) } catch { return }
+            isClosingScreens = false
+        }
+        isAmountFocused = true
     }
     
     private func defaultCurrency() -> Currency {
-        dependencies.settings.mainCurrencies.first ?? .pln
+        dependencies.settings.defaultCurrency
     }
     
     private func openBlocks() {
@@ -102,7 +127,9 @@ extension MonoMainView {
                 selectedBlock: viewModel.selectedBlock(in: blocks),
                 blocks: blocks,
                 amountFocused: $isAmountFocused,
-                onSelectBlock: { viewModel.selectBlock($0) }
+                nameSuggestions: { viewModel.nameSuggestions(matching: $0, in: blocks) },
+                onSelectBlock: { viewModel.selectBlock($0) },
+                onSelectSuggestion: { viewModel.applySuggestion($0) }
             )
             .onHorizontalSwipe(left: openBlocks, right: openTrends)
             

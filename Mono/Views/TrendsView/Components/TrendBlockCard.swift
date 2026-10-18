@@ -50,8 +50,8 @@ struct TrendBlockCard: View {
         .onTapGesture(perform: onToggle)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
-        .accessibilityHint(isExpanded ? "Collapses the details" : "Shows the details")
+        .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+        .accessibilityHint(isExpanded ? Text("Collapses the details") : Text("Shows the details"))
     }
 
     private var expandedContent: some View {

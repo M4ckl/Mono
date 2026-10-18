@@ -13,7 +13,6 @@ nonisolated struct TrendAnalysis: Sendable, Hashable {
         let needs: Decimal
         let wants: Decimal
 
-        /// The base values, defined in PLN.
         static let pln = Floors(needs: 30, wants: 100)
 
         /// `pln` converted to `currency`, so the floors mean the same money in every currency.

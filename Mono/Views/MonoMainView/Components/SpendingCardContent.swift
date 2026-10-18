@@ -72,6 +72,7 @@ struct SpendingCardContent: View, Equatable {
 
         return HStack(spacing: 4) {
             Image(systemName: icon)
+                .accessibilityHidden(true)
             Text(text)
             Spacer()
         }

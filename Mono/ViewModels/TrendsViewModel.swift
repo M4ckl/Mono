@@ -97,7 +97,6 @@ final class TrendsViewModel {
         return summary
     }
     
-    /// One point per day of the selected month, for the chart.
     func days(for block: SpendingBlock) -> [DayPoint] {
         let key = CacheKey(block, month: currentMonth)
         if let cached = dayPoints[key] { return cached }

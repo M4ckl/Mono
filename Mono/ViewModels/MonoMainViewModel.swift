@@ -27,13 +27,24 @@ final class MonoMainViewModel {
     var showBlocks = false
     private(set) var showAdded = false
     private(set) var savedCount = 0
-    /// A failed save, shown in an alert; cleared when the alert closes.
     var errorMessage: String?
+    /// Bumped by the widget's link; the view handles each bump once (`takeEntryRequest`).
+    private(set) var entryRequest = 0
+    @ObservationIgnored private var handledEntryRequest = 0
     
     private let blocks: any BlockRepository
     private let expenses: any ExpenseRepository
     private let defaultCurrency: () -> Currency
     private var addedResetTask: Task<Void, Never>?
+    @ObservationIgnored private var rankedNames: (key: RankingKey, names: [ExpenseNameSuggestions.Ranked])?
+
+    /// Changes whenever the names can: expenses are only added here (`savedCount`) or deleted (the count).
+    /// Editing a name or undoing a delete would need a new key part.
+    private struct RankingKey: Equatable {
+        let block: UUID
+        let expenseCount: Int
+        let savedCount: Int
+    }
     
     init(blocks: any BlockRepository, expenses: any ExpenseRepository, defaultCurrency: @escaping () -> Currency = { .pln }) {
         self.blocks = blocks
@@ -50,11 +61,36 @@ final class MonoMainViewModel {
         Decimal(string: amountString.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX"))
     }
     
-    /// Resolves the selection against the live `@Query` result.
     func selectedBlock(in blocks: [SpendingBlock]) -> SpendingBlock? {
         blocks.first { $0.id == selectedBlockID }
     }
     
+    /// The selected block's most used names starting with `typed`; the ranking is cached, so a keystroke only filters.
+    func nameSuggestions(matching typed: String, in blocks: [SpendingBlock]) -> [String] {
+        guard let block = selectedBlock(in: blocks), block.isAlive else { return [] }
+        let key = RankingKey(block: block.id, expenseCount: block.transactions.count, savedCount: savedCount)
+        if rankedNames?.key != key {
+            let uses = block.transactions.map { ExpenseNameSuggestions.Use(name: $0.name, date: $0.date) }
+            rankedNames = (key, ExpenseNameSuggestions.ranked(uses))
+        }
+        return ExpenseNameSuggestions.matching(typed, in: rankedNames?.names ?? [])
+    }
+
+    func applySuggestion(_ name: String) {
+        expenseName = name
+    }
+
+    func requestExpenseEntry() {
+        entryRequest += 1
+    }
+
+    /// `true` once per widget tap, so a view appearing later (after onboarding) doesn't replay it.
+    func takeEntryRequest() -> Bool {
+        guard entryRequest != handledEntryRequest else { return false }
+        handledEntryRequest = entryRequest
+        return true
+    }
+
     var canSave: Bool {
         guard let amount = parsedAmount else { return false }
         return amount > 0 && selectedBlockID != nil

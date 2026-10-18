@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Opened from the Trends top bar: main currencies, language, and the Privacy / Support links.
+/// Opened from the Trends top bar: main currencies, language, the widget, and the Privacy / Support links.
 struct SettingsView: View {
     @Bindable var viewModel: SettingsViewModel
     @Environment(\.dismiss) private var dismiss
@@ -11,6 +11,7 @@ struct SettingsView: View {
                 VStack(spacing: 20) {
                     currenciesCard
                     languageCard
+                    widgetCard
                     links
                 }
                 .padding(.horizontal, 20)
@@ -18,11 +19,17 @@ struct SettingsView: View {
             }
             .background(Color.monoBackground.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: SettingsPage.self) { page in
+                switch page {
+                case .widget: WidgetSettingsView(viewModel: viewModel)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text("SETTINGS")
                         .scaledFont(size: 16, weight: .bold)
                         .tracking(2)
+                        .accessibilityAddTraits(.isHeader)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     GlassCircleButton(systemName: "xmark", label: "Close") { dismiss() }
@@ -88,6 +95,7 @@ extension SettingsView {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .scaledFont(size: 20)
                     .foregroundStyle(isSelected ? .primary : .tertiary)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -99,6 +107,7 @@ extension SettingsView {
         .opacity(viewModel.canToggle(currency) ? 1 : 0.4)
         .disabled(!viewModel.canToggle(currency))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint(viewModel.canToggle(currency) ? Text(verbatim: "") : Text("Choose 3 to 5. They appear in every currency menu."))
     }
 
     private var languageCard: some View {
@@ -138,31 +147,44 @@ extension SettingsView {
         }
     }
 
-    private func sectionHeader(_ title: LocalizedStringKey, detail: LocalizedStringKey?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .scaledFont(size: 13, weight: .bold)
-                .textCase(.uppercase)
-                .tracking(1)
-            if let detail {
-                Text(detail)
-                    .scaledFont(size: 13)
+    private var widgetCard: some View {
+        NavigationLink(value: SettingsPage.widget) {
+            HStack(alignment: .center) {
+                sectionHeader("Widget", detail: "Choose what the home screen widget shows.")
+                Spacer(minLength: 12)
+                Image(systemName: "chevron.right")
+                    .scaledFont(size: 14, weight: .bold)
                     .foregroundStyle(.secondary)
             }
+            .padding(20)
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .glassCard()
+    }
+
+    private func sectionHeader(_ title: LocalizedStringKey, detail: LocalizedStringKey?) -> some View {
+        SettingsSectionHeader(title: title, detail: detail)
     }
 
     private var links: some View {
         HStack(spacing: 24) {
             if let url = AppLinks.privacyPolicy {
                 Link("Privacy Policy", destination: url)
+                    .frame(minHeight: 44)
             }
             if let url = AppLinks.support {
                 Link("Support", destination: url)
+                    .frame(minHeight: 44)
             }
         }
         .scaledFont(size: 12, weight: .medium)
         .foregroundStyle(.secondary)
         .padding(.top, 8)
     }
+}
+
+private enum SettingsPage: Hashable {
+    case widget
 }

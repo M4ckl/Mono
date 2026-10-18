@@ -10,6 +10,8 @@ struct BlocksView: View {
     /// Measured per card: a wrapped amount or Dynamic Type makes cards differ in height.
     @State private var cardHeights: [UUID: CGFloat] = [:]
     @State private var today = Date.now
+    /// The create sheet's fixed detent grows with Dynamic Type so the form isn't clipped.
+    @ScaledMetric private var createSheetHeight: CGFloat = 200
     
     private let cardSpacing: CGFloat = 20
     
@@ -39,7 +41,7 @@ struct BlocksView: View {
             }
             .sheet(isPresented: $viewModel.showCreateBlock) {
                 CreateBlockView(viewModel: viewModel.makeCreateBlockViewModel())
-                    .presentationDetents([.height(200)])
+                    .presentationDetents([.height(createSheetHeight)])
                     .presentationDragIndicator(.visible)
             }
             .onAppear { viewModel.syncBlocks(blocks) }
@@ -156,6 +158,7 @@ extension BlocksView {
     private var deleteToastView: some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                .accessibilityHidden(true)
             Text("Deleted").scaledFont(size: 14, weight: .medium)
         }
         .padding(.horizontal, 16)

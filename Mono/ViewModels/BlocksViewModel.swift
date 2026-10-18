@@ -15,7 +15,6 @@ final class BlocksViewModel {
     private(set) var showDeleteToast = false
     /// Bumped after a block edit is saved, for the success haptic (the edit screen is gone by then).
     private(set) var savedCount = 0
-    /// A failed save, shown in an alert; cleared when the alert closes.
     var errorMessage: String?
     
     private(set) var draggingID: UUID? = nil

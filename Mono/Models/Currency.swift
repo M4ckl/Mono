@@ -15,7 +15,6 @@ nonisolated enum Currency: String, CaseIterable, Sendable {
     case inr = "INR"
     case cny = "CNY"
 
-    /// Full name for the currency library in Settings.
     var name: LocalizedStringResource {
         switch self {
         case .usd: "US Dollar"

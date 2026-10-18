@@ -7,7 +7,6 @@ import os
 @Observable
 final class TransactionHistoryViewModel {
     var sortOrder: TransactionSortOrder = .date
-    /// A failed save, shown in an alert; cleared when the alert closes.
     var errorMessage: String?
     let block: SpendingBlock
     private let expenses: any ExpenseRepository

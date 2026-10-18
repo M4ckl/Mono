@@ -20,6 +20,7 @@ struct CreateBlockForm: View {
             fieldsRow
 
             CapsuleButton(title: "CREATE CATEGORY BLOCK", isEnabled: viewModel.isValid, action: save)
+                .accessibilityIdentifier("createBlockButton")
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
@@ -46,6 +47,7 @@ struct CreateBlockForm: View {
     private var nameField: some View {
         TextField("Name", text: $viewModel.name)
             .focused($isNameFocused)
+            .accessibilityIdentifier("blockNameField")
             .scaledFont(size: 20, weight: .medium)
             .submitLabel(.done)
             .onSubmit(save)

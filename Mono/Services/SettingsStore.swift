@@ -1,9 +1,10 @@
 import Foundation
 
-/// User settings: the main currencies (shown in every currency picker) and the app language.
+/// User settings: the main currencies (shown in every currency picker), the app language and the widget.
 protocol SettingsStore: AnyObject {
     var mainCurrencies: [Currency] { get set }
     var language: AppLanguage { get set }
+    var widget: WidgetSettings { get set }
 }
 
 /// Bounds and the stored format of the main-currency selection.
@@ -24,9 +25,18 @@ nonisolated enum MainCurrencies {
         return allowedCount.contains(result.count) ? result : defaults
     }
 
+    /// The currency new blocks, entries and the widget start with.
+    static func primary(of currencies: [Currency]) -> Currency {
+        currencies.first ?? .pln
+    }
+
     static func encode(_ currencies: [Currency]) -> String {
         currencies.map(\.rawValue).joined(separator: ",")
     }
+}
+
+extension SettingsStore {
+    var defaultCurrency: Currency { MainCurrencies.primary(of: mainCurrencies) }
 }
 
 /// `UserDefaults`-backed store. Views read the same keys with `@AppStorage`, so changes show up live.
@@ -57,4 +67,23 @@ final class UserDefaultsSettingsStore: SettingsStore {
     }
 
     private static let appleLanguages = "AppleLanguages"
+
+    var widget: WidgetSettings {
+        get {
+            WidgetSettings(
+                small: .init(storageValue: defaults.string(forKey: AppStorageKeys.widgetSmallSource)),
+                medium: .init(storageValue: defaults.string(forKey: AppStorageKeys.widgetMediumSource)),
+                largeBlockIDs: (defaults.string(forKey: AppStorageKeys.widgetLargeBlocks) ?? "")
+                    .split(separator: ",")
+                    .compactMap { UUID(uuidString: String($0)) },
+                currency: defaults.string(forKey: AppStorageKeys.widgetCurrency).flatMap(Currency.init)
+            )
+        }
+        set {
+            defaults.set(newValue.small.storageValue, forKey: AppStorageKeys.widgetSmallSource)
+            defaults.set(newValue.medium.storageValue, forKey: AppStorageKeys.widgetMediumSource)
+            defaults.set(newValue.largeBlockIDs.map(\.uuidString).joined(separator: ","), forKey: AppStorageKeys.widgetLargeBlocks)
+            defaults.set(newValue.currency?.rawValue, forKey: AppStorageKeys.widgetCurrency)
+        }
+    }
 }

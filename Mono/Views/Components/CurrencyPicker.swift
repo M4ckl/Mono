@@ -44,5 +44,7 @@ struct CurrencyMenuLabel: View {
             Image(systemName: "chevron.down").scaledFont(size: 11, weight: .bold)
         }
         .foregroundStyle(.primary)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(.rect)
     }
 }

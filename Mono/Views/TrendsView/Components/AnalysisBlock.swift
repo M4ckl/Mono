@@ -21,5 +21,6 @@ struct AnalysisBlock: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .secondaryBlock()
+        .accessibilityElement(children: .combine)
     }
 }
