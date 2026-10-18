@@ -9,7 +9,8 @@ nonisolated enum MonotonePath {
         guard let first = pts.first else { return path }
         path.move(to: first)
         let n = pts.count
-        guard n > 1 else { return path }
+        // Points at the same x (a zero-width canvas) would divide by zero below.
+        guard n > 1, zip(pts, pts.dropFirst()).allSatisfy({ $0.x != $1.x }) else { return path }
 
         let slopes = (0..<n - 1).map { i in
             (pts[i + 1].y - pts[i].y) / (pts[i + 1].x - pts[i].x)

@@ -6,6 +6,10 @@ import os
 nonisolated enum StoreBackup {
     /// The schema version the store was last opened with.
     private static let versionKey = "storeSchemaVersion"
+    private static let opensKey = "storeOpensSinceMigration"
+    /// After this many successful opens on the new version the copy has served its purpose and is deleted,
+    /// so old financial data doesn't stay on the device for good.
+    static let keptForOpens = 3
     private static let suffixes = ["", "-wal", "-shm"]
 
     /// Backs up `storeURL` (and its `-wal` / `-shm`) into `Backups/before-<version>/` next to it when the
@@ -22,12 +26,18 @@ nonisolated enum StoreBackup {
         guard fileManager.fileExists(atPath: storeURL.path(percentEncoded: false)),
               defaults.string(forKey: versionKey) != currentVersion else { return nil }
 
-        let folder = storeURL.deletingLastPathComponent()
-            .appending(path: "Backups/before-\(currentVersion)", directoryHint: .isDirectory)
+        let folder = backupsFolder(for: storeURL)
+            .appending(path: "before-\(currentVersion)", directoryHint: .isDirectory)
         guard !fileManager.fileExists(atPath: folder.path(percentEncoded: false)) else { return nil }
 
         do {
-            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true,
+                                            attributes: [.protectionKey: FileProtectionType.complete])
+            // A redundant copy of data the device backup already holds.
+            var root = backupsFolder(for: storeURL)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try root.setResourceValues(values)
             for suffix in suffixes {
                 let source = URL(filePath: storeURL.path(percentEncoded: false) + suffix)
                 guard fileManager.fileExists(atPath: source.path(percentEncoded: false)) else { continue }
@@ -42,6 +52,33 @@ nonisolated enum StoreBackup {
     }
 
     static func markOpened(version: String, defaults: UserDefaults = .standard) {
+        if defaults.string(forKey: versionKey) != version {
+            defaults.set(0, forKey: opensKey)
+        }
         defaults.set(version, forKey: versionKey)
+    }
+
+    /// Counts a successful open; on the `keptForOpens`-th since the last migration, deletes the backups.
+    static func pruneAfterOpen(storeURL: URL, defaults: UserDefaults = .standard, fileManager: FileManager = .default) {
+        let opens = defaults.integer(forKey: opensKey) + 1
+        defaults.set(opens, forKey: opensKey)
+        if opens >= keptForOpens {
+            removeAll(storeURL: storeURL, fileManager: fileManager)
+        }
+    }
+
+    /// Deletes every backup (also Settings → Erase All Data).
+    static func removeAll(storeURL: URL, fileManager: FileManager = .default) {
+        let folder = backupsFolder(for: storeURL)
+        guard fileManager.fileExists(atPath: folder.path(percentEncoded: false)) else { return }
+        do {
+            try fileManager.removeItem(at: folder)
+        } catch {
+            Logger.persistence.error("Removing store backups failed: \(error)")
+        }
+    }
+
+    static func backupsFolder(for storeURL: URL) -> URL {
+        storeURL.deletingLastPathComponent().appending(path: "Backups", directoryHint: .isDirectory)
     }
 }

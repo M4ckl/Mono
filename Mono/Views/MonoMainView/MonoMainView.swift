@@ -54,7 +54,7 @@ struct MonoMainView: View {
                 }
             }
         }
-        .sheet(item: $settingsViewModel) { SettingsView(viewModel: $0) }
+        .sheet(item: $settingsViewModel) { SettingsView(viewModel: $0).privacyCover() }
         .sensoryFeedback(.success, trigger: viewModel.savedCount)
         .errorAlert($viewModel.errorMessage)
         .onAppear { viewModel.syncSelection(blocks) }
@@ -83,7 +83,12 @@ extension MonoMainView {
     
     private func openSettings() {
         let widgetSync = dependencies.widgetSync
-        settingsViewModel = SettingsViewModel(store: dependencies.settings) { widgetSync?.scheduleRefresh() }
+        let eraser = dependencies.eraser
+        settingsViewModel = SettingsViewModel(
+            store: dependencies.settings,
+            refreshWidget: { widgetSync?.scheduleRefresh() },
+            eraseAllData: { try eraser.eraseAll() }
+        )
     }
 
     /// A widget tap: back to the expense entry, with the amount focused once other screens have closed.

@@ -5,7 +5,13 @@ import os
 @Observable
 final class EditBlockViewModel: Identifiable {
     let block: SpendingBlock
-    var newName: String
+    /// Cut to `BlockName.maxLength` as it's typed.
+    var newName: String {
+        didSet {
+            let limited = BlockName.limited(newName)
+            if limited != newName { newName = limited }
+        }
+    }
     /// Picking another currency pre-fills the default rate.
     var newCurrency: Currency {
         didSet { updateExchangeRate() }
@@ -30,7 +36,7 @@ final class EditBlockViewModel: Identifiable {
         self.repository = repository
         self.converter = converter
         self.history = TransactionHistoryViewModel(block: block, expenses: expenses)
-        self.newName = block.name
+        self.newName = BlockName.limited(block.name)
         let currency = block.currencyCode
         self.newCurrency = currency ?? .pln
         if currency == nil { exchangeRateString = "" }
@@ -52,8 +58,13 @@ final class EditBlockViewModel: Identifiable {
         return rate
     }
     
+    /// Compared in normalized form, so a name stored before the length limit doesn't count as edited.
+    private var storedName: String {
+        BlockName.normalized(block.name) ?? block.name
+    }
+
     var hasChanges: Bool {
-        (BlockName.normalized(newName) ?? "") != block.name || isCurrencyChanged
+        (BlockName.normalized(newName) ?? "") != storedName || isCurrencyChanged
     }
 
     var isValid: Bool {
@@ -80,7 +91,7 @@ final class EditBlockViewModel: Identifiable {
             if isCurrencyChanged, let rate = parsedRate {
                 try repository.changeCurrency(block, to: newCurrency, rate: rate)
             }
-            if let name = BlockName.normalized(newName), name != block.name {
+            if let name = BlockName.normalized(newName), name != storedName {
                 try repository.rename(block, to: name)
             }
             return true

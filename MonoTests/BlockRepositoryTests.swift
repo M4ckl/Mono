@@ -164,4 +164,19 @@ struct BlockRepositoryTests {
         #expect(totals.day == 7 && totals.previousDay == 5)
         #expect(nextDay.day == 0 && nextDay.previousDay == 7)
     }
+
+    @Test func refusesAConversionThatMakesAmountsTooLarge() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let repository = SwiftDataBlockRepository(context: context)
+        let block = try repository.create(name: "Big", currency: .pln)
+        try SwiftDataExpenseRepository(context: context, converter: FixedRateConverter(value: 1))
+            .add(amount: dec("2000000000000"), in: .pln, name: nil, to: block, at: date(2026, 1, 1))
+
+        #expect(throws: PersistenceError.conversionTooLarge) {
+            try repository.changeCurrency(block, to: .usd, rate: 1000)
+        }
+        #expect(block.currencyCode == .pln)
+        #expect(block.transactions.first?.amount == dec("2000000000000"))
+    }
 }

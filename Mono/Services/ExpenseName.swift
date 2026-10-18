@@ -1,11 +1,11 @@
 import Foundation
 
-/// The one rule for expense names: trimmed, at most `maxLength` characters, empty means no name.
+/// The one rule for expense names: cleaned (`UserText`), trimmed, at most `maxLength` characters, empty means no name.
 nonisolated enum ExpenseName {
     static let maxLength = 28
 
     static func limited(_ raw: String) -> String {
-        String(raw.prefix(maxLength))
+        UserText.limited(raw, to: maxLength)
     }
 
     static func normalized(_ raw: String) -> String? {

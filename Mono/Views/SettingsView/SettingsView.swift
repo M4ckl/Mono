@@ -12,6 +12,7 @@ struct SettingsView: View {
                     currenciesCard
                     languageCard
                     widgetCard
+                    dataCard
                     links
                 }
                 .padding(.horizontal, 20)
@@ -38,6 +39,15 @@ struct SettingsView: View {
             }
         }
         .sensoryFeedback(.selection, trigger: viewModel.mainCurrencies)
+        .sensoryFeedback(.success, trigger: viewModel.erasedCount)
+        .alert("Erase All Data?", isPresented: $viewModel.showEraseAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Erase", role: .destructive) { viewModel.eraseAll() }
+        } message: {
+            Text("This permanently deletes every block, expense and backup on this iPhone. Settings stay.")
+        }
+        .errorAlert($viewModel.errorMessage)
+        .onChange(of: viewModel.erasedCount) { dismiss() }
     }
 }
 
@@ -166,6 +176,26 @@ extension SettingsView {
 
     private func sectionHeader(_ title: LocalizedStringKey, detail: LocalizedStringKey?) -> some View {
         SettingsSectionHeader(title: title, detail: detail)
+    }
+
+    private var dataCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeader("Data", detail: "Everything is stored only on this iPhone.")
+
+            Button(role: .destructive) {
+                viewModel.askToEraseAllData()
+            } label: {
+                Text("Erase All Data")
+                    .scaledFont(size: 16, weight: .semibold)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .contentShape(.rect)
+                    .secondaryBlock()
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(20)
+        .glassCard()
     }
 
     private var links: some View {

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import os
 
 /// Ordered schema history. Append each new version and its stage; never remove old ones.
 enum MonoMigrationPlan: SchemaMigrationPlan {
@@ -37,6 +38,7 @@ extension ModelContainer {
         } else {
             let storeURL = try url ?? storeURL()
             if isAppStore {
+                protect(storeURL)
                 StoreBackup.backUpIfNeeded(storeURL: storeURL, currentVersion: schemaVersion)
             }
             configuration = ModelConfiguration(url: storeURL)
@@ -46,8 +48,9 @@ extension ModelContainer {
             migrationPlan: MonoMigrationPlan.self,
             configurations: configuration
         )
-        if isAppStore {
+        if isAppStore, let storeURL = try? storeURL() {
             StoreBackup.markOpened(version: schemaVersion)
+            StoreBackup.pruneAfterOpen(storeURL: storeURL)
         }
         return container
     }
@@ -59,9 +62,29 @@ extension ModelContainer {
 
     /// Pinned to SwiftData's default location, where every existing install keeps its data.
     /// Never change it without moving the file, or users lose everything.
+    static var defaultStoreURL: URL {
+        URL.applicationSupportDirectory.appending(path: "default.store")
+    }
+
     private static func storeURL() throws -> URL {
-        let directory = URL.applicationSupportDirectory
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return directory.appending(path: "default.store")
+        try FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
+        return defaultStoreURL
+    }
+
+    /// Financial data stays encrypted while the device is locked (`.complete`; the default only protects it
+    /// until the first unlock). The folder's class covers files SQLite creates later; existing ones are updated.
+    /// `MonoApp` waits for protected data before opening the store. Failures are logged, not fatal.
+    private static func protect(_ storeURL: URL) {
+        let fileManager = FileManager.default
+        let complete: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.complete]
+        let paths = [storeURL.deletingLastPathComponent().path(percentEncoded: false)]
+            + ["", "-wal", "-shm"].map { storeURL.path(percentEncoded: false) + $0 }
+        for path in paths where fileManager.fileExists(atPath: path) {
+            do {
+                try fileManager.setAttributes(complete, ofItemAtPath: path)
+            } catch {
+                Logger.persistence.error("Store protection failed: \(error)")
+            }
+        }
     }
 }

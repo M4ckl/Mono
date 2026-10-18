@@ -10,24 +10,27 @@ final class AppDependencies {
     let settings: any SettingsStore
     /// `nil` when the widget isn't fed (UI tests on an in-memory store).
     let widgetSync: WidgetSync?
+    let eraser: DataEraser
     
     init(
         blocks: any BlockRepository,
         expenses: any ExpenseRepository,
         converter: any CurrencyConverter,
         settings: any SettingsStore = UserDefaultsSettingsStore(),
-        widgetSync: WidgetSync? = nil
+        widgetSync: WidgetSync? = nil,
+        backupsStoreURL: URL? = nil
     ) {
         self.blocks = blocks
         self.expenses = expenses
         self.converter = converter
         self.settings = settings
         self.widgetSync = widgetSync
+        self.eraser = DataEraser(blocks: blocks, storeURL: backupsStoreURL)
     }
     
-    /// The app's SwiftData-backed setup with the static exchange rates. `syncsWidget` writes the
-    /// widget's snapshot after every save.
-    convenience init(context: ModelContext, syncsWidget: Bool = true) {
+    /// The app's SwiftData-backed setup with the static exchange rates. `isPersistent` (the real on-disk
+    /// store, not UI tests) feeds the widget and lets Erase All Data remove the store's backups.
+    convenience init(context: ModelContext, isPersistent: Bool = true) {
         let converter = StaticRatesConverter()
         let settings = UserDefaultsSettingsStore()
         self.init(
@@ -35,7 +38,8 @@ final class AppDependencies {
             expenses: SwiftDataExpenseRepository(context: context, converter: converter),
             converter: converter,
             settings: settings,
-            widgetSync: syncsWidget ? WidgetSync(context: context, settings: settings, converter: converter) : nil
+            widgetSync: isPersistent ? WidgetSync(context: context, settings: settings, converter: converter) : nil,
+            backupsStoreURL: isPersistent ? ModelContainer.defaultStoreURL : nil
         )
     }
 }

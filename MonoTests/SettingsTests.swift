@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import SwiftData
 @testable import Mono
 
 final class FakeSettingsStore: SettingsStore {
@@ -247,5 +248,47 @@ struct UserDefaultsWidgetSettingsTests {
         store.widget = WidgetSettings(currency: .eur)
         store.widget = WidgetSettings()
         #expect(store.widget.currency == nil)
+    }
+}
+
+@MainActor
+struct EraseAllDataTests {
+
+    @Test func erasingClosesSettingsAfterSuccess() {
+        var erased = 0
+        let viewModel = SettingsViewModel(store: FakeSettingsStore(), eraseAllData: { erased += 1 })
+
+        viewModel.askToEraseAllData()
+        #expect(viewModel.showEraseAlert)
+        viewModel.eraseAll()
+
+        #expect(erased == 1)
+        #expect(viewModel.erasedCount == 1)
+        #expect(viewModel.errorMessage == nil)
+    }
+
+    @Test func aFailedEraseShowsAnErrorAndStays() {
+        let viewModel = SettingsViewModel(store: FakeSettingsStore(), eraseAllData: { throw TestFailure() })
+
+        viewModel.eraseAll()
+
+        #expect(viewModel.erasedCount == 0)
+        #expect(viewModel.errorMessage != nil)
+    }
+
+    @Test func eraserDeletesEveryBlockAndTheBackups() throws {
+        let container = try makeContainer()
+        let blocks = SwiftDataBlockRepository(context: container.mainContext)
+        _ = try blocks.create(name: "Food", currency: .pln)
+        let folder = URL.temporaryDirectory.appending(path: "erase-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = folder.appending(path: "default.store")
+        let backups = StoreBackup.backupsFolder(for: store)
+        try FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
+
+        try DataEraser(blocks: blocks, storeURL: store).eraseAll()
+
+        #expect(try blocksByOrder(container.mainContext).isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: backups.path(percentEncoded: false)))
     }
 }

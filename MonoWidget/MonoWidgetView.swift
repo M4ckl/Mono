@@ -114,6 +114,7 @@ private struct WidgetAmountView: View {
                 .tracking(0.8)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .privacySensitive(panel.blockName != nil)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(verbatim: panel.total.amountText)
                     .widgetAccentable()
@@ -125,6 +126,7 @@ private struct WidgetAmountView: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.4)
+            .privacySensitive()
         }
     }
 
@@ -165,6 +167,7 @@ private struct WidgetPanelView<Header: View>: View {
                     .frame(maxHeight: .infinity)
                     .widgetAccentable()
                     .accessibilityHidden(true)
+                    .privacySensitive()
             }
             HStack(spacing: 6) {
                 AnalysisPill(label: "NEEDS", amount: panel.needs, fill: fill, isCompact: style == .compact)
@@ -202,6 +205,7 @@ private struct AnalysisPill: View {
                 .font(.system(size: isCompact ? amountSize - 1 : amountSize, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+                .privacySensitive()
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 4)

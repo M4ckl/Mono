@@ -6,6 +6,7 @@ nonisolated enum PersistenceError: LocalizedError, Equatable {
     case amountTooSmall(Currency)
     case rateOutOfRange
     case conversionZeroesAmounts
+    case conversionTooLarge
     case unknownCurrency(String)
     case emptyName
 
@@ -17,6 +18,8 @@ nonisolated enum PersistenceError: LocalizedError, Equatable {
             String(localized: "The rate must be between \(ExchangeRate.allowed.lowerBound.formatted()) and \(ExchangeRate.allowed.upperBound.formatted()).")
         case .conversionZeroesAmounts:
             String(localized: "This rate would turn some past amounts into 0.00. Use a larger rate.")
+        case .conversionTooLarge:
+            String(localized: "This rate would make some past amounts too large. Use a smaller rate.")
         case .unknownCurrency(let code):
             String(localized: "This block's currency (\(code)) isn't supported. Pick a currency on the block's edit screen first.")
         case .emptyName:
@@ -28,6 +31,8 @@ nonisolated enum PersistenceError: LocalizedError, Equatable {
 nonisolated enum ExchangeRate {
     /// Accepted range for a user-entered conversion rate.
     static let allowed: ClosedRange<Decimal> = Decimal(sign: .plus, exponent: -3, significand: 1)...1000
+    /// A converted amount above this (10¹⁵) is refused: repeated ×1000 conversions would otherwise overflow `Decimal`.
+    static let maxConvertedAmount = Decimal(sign: .plus, exponent: 15, significand: 1)
 }
 
 extension Error {

@@ -5,7 +5,13 @@ import os
 /// The one place that creates blocks: used by the inline form (no blocks yet) and the Blocks sheet.
 @Observable
 final class CreateBlockViewModel {
-    var name: String = ""
+    /// Cut to `BlockName.maxLength` as it's typed.
+    var name: String = "" {
+        didSet {
+            let limited = BlockName.limited(name)
+            if limited != name { name = limited }
+        }
+    }
     var selectedCurrency: Currency
     var errorMessage: String?
 

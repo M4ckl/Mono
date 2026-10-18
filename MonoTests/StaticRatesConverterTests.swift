@@ -28,4 +28,11 @@ struct StaticRatesConverterTests {
             }
         }
     }
+
+    /// A currency missing from the table would silently convert 1:1.
+    @Test func everyCurrencyHasARate() {
+        for currency in Currency.allCases where currency != .usd {
+            #expect(StaticRatesConverter().rate(from: .usd, to: currency) != 1, "\(currency.rawValue) has no rate")
+        }
+    }
 }

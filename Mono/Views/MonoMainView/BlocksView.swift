@@ -38,6 +38,7 @@ struct BlocksView: View {
             .sensoryFeedback(.success, trigger: viewModel.savedCount)
             .fullScreenCover(item: $viewModel.editor) { editor in
                 EditBlockView(viewModel: editor, onSaved: { viewModel.blockSaved() })
+                    .privacyCover()
             }
             .sheet(isPresented: $viewModel.showCreateBlock) {
                 CreateBlockView(viewModel: viewModel.makeCreateBlockViewModel())

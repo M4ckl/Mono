@@ -59,4 +59,44 @@ struct StoreBackupTests {
 
         #expect(StoreBackup.backUpIfNeeded(storeURL: store, currentVersion: version, defaults: defaults) == nil)
     }
+
+    @Test func backupsAreDeletedAfterEnoughOpensOnTheNewVersion() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try makeDefaults()
+        try writeStore("v1")
+        _ = try #require(StoreBackup.backUpIfNeeded(storeURL: store, currentVersion: version, defaults: defaults))
+        let backups = StoreBackup.backupsFolder(for: store).path(percentEncoded: false)
+
+        StoreBackup.markOpened(version: version, defaults: defaults)
+        for _ in 1..<StoreBackup.keptForOpens {
+            StoreBackup.pruneAfterOpen(storeURL: store, defaults: defaults)
+        }
+        #expect(FileManager.default.fileExists(atPath: backups))
+
+        StoreBackup.pruneAfterOpen(storeURL: store, defaults: defaults)
+        #expect(!FileManager.default.fileExists(atPath: backups))
+        #expect(FileManager.default.fileExists(atPath: store.path(percentEncoded: false)))
+    }
+
+    @Test func backupsAreExcludedFromDeviceBackups() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try makeDefaults()
+        try writeStore("v1")
+        _ = try #require(StoreBackup.backUpIfNeeded(storeURL: store, currentVersion: version, defaults: defaults))
+
+        let values = try StoreBackup.backupsFolder(for: store).resourceValues(forKeys: [.isExcludedFromBackupKey])
+        #expect(values.isExcludedFromBackup == true)
+    }
+
+    @Test func removeAllDeletesOnlyTheBackups() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try makeDefaults()
+        try writeStore("v1")
+        _ = try #require(StoreBackup.backUpIfNeeded(storeURL: store, currentVersion: version, defaults: defaults))
+
+        StoreBackup.removeAll(storeURL: store)
+
+        #expect(!FileManager.default.fileExists(atPath: StoreBackup.backupsFolder(for: store).path(percentEncoded: false)))
+        #expect(FileManager.default.fileExists(atPath: store.path(percentEncoded: false)))
+    }
 }

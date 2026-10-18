@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 @Observable
 final class SettingsViewModel: Identifiable {
@@ -20,12 +21,20 @@ final class SettingsViewModel: Identifiable {
         }
     }
 
+    /// Settable for the alert binding; open it with `askToEraseAllData()`.
+    var showEraseAlert = false
+    var errorMessage: String?
+    /// Bumped after Erase All Data succeeds, so the view closes Settings.
+    private(set) var erasedCount = 0
+
     private let store: any SettingsStore
+    private let eraseAllData: () throws -> Void
     /// Rebuilds the widget after a widget, language or main-currency change (`WidgetSync.scheduleRefresh`).
     private let refreshWidget: () -> Void
 
-    init(store: any SettingsStore, refreshWidget: @escaping () -> Void = {}) {
+    init(store: any SettingsStore, refreshWidget: @escaping () -> Void = {}, eraseAllData: @escaping () throws -> Void = {}) {
         self.store = store
+        self.eraseAllData = eraseAllData
         self.refreshWidget = refreshWidget
         self.mainCurrencies = store.mainCurrencies
         self.language = store.language
@@ -101,5 +110,20 @@ final class SettingsViewModel: Identifiable {
             chosen.append(blockID)
         }
         widget.largeBlockIDs = chosen
+    }
+
+    func askToEraseAllData() {
+        showEraseAlert = true
+    }
+
+    func eraseAll() {
+        do {
+            try eraseAllData()
+        } catch {
+            Logger.persistence.error("Erase all data failed: \(error)")
+            errorMessage = error.userMessage
+            return
+        }
+        erasedCount += 1
     }
 }

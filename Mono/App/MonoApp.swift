@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 import os
 
 @main
@@ -28,6 +29,7 @@ struct MonoApp: App {
                     DatabaseErrorView()
                 }
             }
+            .privacyCover()
             .task { await openStore() }
             .onOpenURL(perform: handle)
             .environment(\.locale, language.locale ?? .autoupdatingCurrent)
@@ -51,9 +53,10 @@ struct MonoApp: App {
     private func openStore() async {
         guard case .loading = store else { return }
         await Task.yield()
+        await waitForProtectedData()
         do {
             let container = try ModelContainer.mono(inMemory: LaunchArguments.isUITesting)
-            let dependencies = AppDependencies(context: container.mainContext, syncsWidget: !LaunchArguments.isUITesting)
+            let dependencies = AppDependencies(context: container.mainContext, isPersistent: !LaunchArguments.isUITesting)
             dependencies.widgetSync?.start()
             let settings = dependencies.settings
             let mainViewModel = MonoMainViewModel(
@@ -74,6 +77,14 @@ struct MonoApp: App {
 }
 
 extension MonoApp {
+    /// The store is `.complete`-protected, so it can't be opened while the device is locked (a prewarmed launch).
+    private func waitForProtectedData() async {
+        guard !UIApplication.shared.isProtectedDataAvailable else { return }
+        for await _ in NotificationCenter.default.notifications(named: UIApplication.protectedDataDidBecomeAvailableNotification) {
+            return
+        }
+    }
+
     /// The widget opens `WidgetSnapshot.addExpenseURL`: go to the expense entry. Ignored during onboarding,
     /// which already ends on the expense entry.
     private func handle(_ url: URL) {

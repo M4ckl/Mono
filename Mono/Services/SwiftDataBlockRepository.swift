@@ -28,7 +28,8 @@ final class SwiftDataBlockRepository: BlockRepository {
     }
 
     /// Rewrites every past amount at the user's `rate`. Refuses rates outside `ExchangeRate.allowed` and
-    /// rates that would round any non-zero amount down to 0.00; nothing is changed in that case.
+    /// rates that would round any non-zero amount down to 0.00 or push one above `ExchangeRate.maxConvertedAmount`;
+    /// nothing is changed in that case.
     /// Also the way out for a block whose stored currency is unknown, since no default rate is involved.
     func changeCurrency(_ block: SpendingBlock, to currency: Currency, rate: Decimal) throws {
         guard block.currencyCode != currency else { return }
@@ -37,6 +38,9 @@ final class SwiftDataBlockRepository: BlockRepository {
         let converted = block.transactions.map { ($0, ($0.amount * rate).roundedToCents()) }
         guard !converted.contains(where: { $0.0.amount > 0 && $0.1 <= 0 }) else {
             throw PersistenceError.conversionZeroesAmounts
+        }
+        guard !converted.contains(where: { $0.1.isNaN || $0.1 > ExchangeRate.maxConvertedAmount }) else {
+            throw PersistenceError.conversionTooLarge
         }
 
         for (transaction, amount) in converted {
