@@ -62,17 +62,23 @@ struct OnboardingView: View {
 
 extension OnboardingView {
     
+    /// One row, or a column when large Dynamic Type sizes don't fit.
     private var featuresSection: some View {
-        HStack(spacing: 10) {
-            ForEach(features.indices, id: \.self) { index in
-                Text(features[index])
-                    .scaledFont(size: 11, weight: .bold, design: .rounded)
-                    .tracking(1)
-                    .foregroundStyle(.primary)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .glassCard(cornerRadius: 17)
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { featurePills }
+            VStack(spacing: 10) { featurePills }
+        }
+    }
+
+    private var featurePills: some View {
+        ForEach(features.indices, id: \.self) { index in
+            Text(features[index])
+                .scaledFont(size: 11, weight: .bold, design: .rounded)
+                .tracking(1)
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .glassCard(cornerRadius: 17)
         }
     }
 

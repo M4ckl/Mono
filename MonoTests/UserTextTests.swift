@@ -7,6 +7,11 @@ struct UserTextTests {
         #expect(UserText.cleaned("Food\u{202E}tsil\u{200B}") == "Foodtsil")
     }
 
+    @Test func keepsTheZeroWidthNonJoiner() {
+        let persian = "می\u{200C}خواهم"
+        #expect(UserText.cleaned(persian) == persian)
+    }
+
     @Test func turnsLineBreaksIntoSpaces() {
         #expect(UserText.cleaned("Rent\nMarch\r\u{2028}") == "Rent March  ")
     }

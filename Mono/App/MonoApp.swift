@@ -53,7 +53,8 @@ struct MonoApp: App {
     private func openStore() async {
         guard case .loading = store else { return }
         await Task.yield()
-        await waitForProtectedData()
+        // Cancelled before the device was unlocked: stay on the launch screen; opening now would fail.
+        guard await waitForProtectedData() else { return }
         do {
             let container = try ModelContainer.mono(inMemory: LaunchArguments.isUITesting)
             let dependencies = AppDependencies(context: container.mainContext, isPersistent: !LaunchArguments.isUITesting)
@@ -78,11 +79,13 @@ struct MonoApp: App {
 
 extension MonoApp {
     /// The store is `.complete`-protected, so it can't be opened while the device is locked (a prewarmed launch).
-    private func waitForProtectedData() async {
-        guard !UIApplication.shared.isProtectedDataAvailable else { return }
+    /// `false` when the wait was cancelled first.
+    private func waitForProtectedData() async -> Bool {
+        guard !UIApplication.shared.isProtectedDataAvailable else { return true }
         for await _ in NotificationCenter.default.notifications(named: UIApplication.protectedDataDidBecomeAvailableNotification) {
-            return
+            return true
         }
+        return false
     }
 
     /// The widget opens `WidgetSnapshot.addExpenseURL`: go to the expense entry. Ignored during onboarding,

@@ -33,11 +33,7 @@ nonisolated enum StoreBackup {
         do {
             try fileManager.createDirectory(at: folder, withIntermediateDirectories: true,
                                             attributes: [.protectionKey: FileProtectionType.complete])
-            // A redundant copy of data the device backup already holds.
-            var root = backupsFolder(for: storeURL)
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            try root.setResourceValues(values)
+            excludeFromDeviceBackup(backupsFolder(for: storeURL))
             for suffix in suffixes {
                 let source = URL(filePath: storeURL.path(percentEncoded: false) + suffix)
                 guard fileManager.fileExists(atPath: source.path(percentEncoded: false)) else { continue }
@@ -61,6 +57,7 @@ nonisolated enum StoreBackup {
     /// Counts a successful open; on the `keptForOpens`-th since the last migration, deletes the backups.
     static func pruneAfterOpen(storeURL: URL, defaults: UserDefaults = .standard, fileManager: FileManager = .default) {
         let opens = defaults.integer(forKey: opensKey) + 1
+        guard opens <= keptForOpens else { return }
         defaults.set(opens, forKey: opensKey)
         if opens >= keptForOpens {
             removeAll(storeURL: storeURL, fileManager: fileManager)
@@ -75,6 +72,18 @@ nonisolated enum StoreBackup {
             try fileManager.removeItem(at: folder)
         } catch {
             Logger.persistence.error("Removing store backups failed: \(error)")
+        }
+    }
+
+    /// A redundant copy of data the device backup already holds. Only logged on failure: the copy itself is fine.
+    private static func excludeFromDeviceBackup(_ folder: URL) {
+        var folder = folder
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        do {
+            try folder.setResourceValues(values)
+        } catch {
+            Logger.persistence.error("Excluding store backups from device backup failed: \(error)")
         }
     }
 

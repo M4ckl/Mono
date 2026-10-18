@@ -56,6 +56,31 @@ final class ExpenseEntryUITests: XCTestCase {
         XCTAssertEqual(amount.value as? String, "7.12")
     }
 
+    /// Name and amount share one focus value: switching only changes the keyboard type, it never closes.
+    @MainActor
+    func testSwitchingBetweenNameAndAmountKeepsTheKeyboard() throws {
+        let name = app.textFields["expenseNameField"]
+        let amount = app.textFields["amountField"]
+
+        name.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "keyboard should open for the name")
+        XCTAssertTrue(hasFocus(name))
+
+        amount.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "keyboard should stay for the amount")
+        XCTAssertTrue(hasFocus(amount), "the amount should take the focus")
+
+        name.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "keyboard should stay for the name")
+        XCTAssertTrue(hasFocus(name), "the name should take the focus back")
+    }
+
+    @MainActor
+    private func hasFocus(_ field: XCUIElement) -> Bool {
+        let focused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+        return XCTWaiter().wait(for: [focused], timeout: 3) == .completed
+    }
+
     @MainActor
     private func createBlock(named name: String) {
         let field = app.textFields["blockNameField"]

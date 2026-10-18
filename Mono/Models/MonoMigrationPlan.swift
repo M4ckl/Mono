@@ -48,9 +48,9 @@ extension ModelContainer {
             migrationPlan: MonoMigrationPlan.self,
             configurations: configuration
         )
-        if isAppStore, let storeURL = try? storeURL() {
+        if isAppStore {
             StoreBackup.markOpened(version: schemaVersion)
-            StoreBackup.pruneAfterOpen(storeURL: storeURL)
+            StoreBackup.pruneAfterOpen(storeURL: defaultStoreURL)
         }
         return container
     }
@@ -71,17 +71,18 @@ extension ModelContainer {
         return defaultStoreURL
     }
 
-    /// Financial data stays encrypted while the device is locked (`.complete`; the default only protects it
-    /// until the first unlock). The folder's class covers files SQLite creates later; existing ones are updated.
-    /// `MonoApp` waits for protected data before opening the store. Failures are logged, not fatal.
+    /// `.completeUnlessOpen`: the store can only be opened while the device is unlocked (the default protects it
+    /// only until the first unlock), and the connection the app already holds keeps working after a lock, so a save
+    /// or a widget refresh just after locking doesn't fail. The folder's class covers files SQLite creates later;
+    /// existing ones are updated. `MonoApp` waits for protected data before opening. Failures are logged, not fatal.
     private static func protect(_ storeURL: URL) {
         let fileManager = FileManager.default
-        let complete: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.complete]
+        let protection: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.completeUnlessOpen]
         let paths = [storeURL.deletingLastPathComponent().path(percentEncoded: false)]
             + ["", "-wal", "-shm"].map { storeURL.path(percentEncoded: false) + $0 }
         for path in paths where fileManager.fileExists(atPath: path) {
             do {
-                try fileManager.setAttributes(complete, ofItemAtPath: path)
+                try fileManager.setAttributes(protection, ofItemAtPath: path)
             } catch {
                 Logger.persistence.error("Store protection failed: \(error)")
             }

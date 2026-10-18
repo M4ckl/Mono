@@ -7,6 +7,7 @@ struct SettingsSectionHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
+                .accessibilityAddTraits(.isHeader)
                 .scaledFont(size: 13, weight: .bold)
                 .textCase(.uppercase)
                 .tracking(1)

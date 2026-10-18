@@ -72,32 +72,6 @@ struct MonoMainViewModelTests {
         #expect(viewModel.showBlocks && !viewModel.showTrends)
     }
 
-    @Test func nameSuggestionsComeFromTheSelectedBlockOnly() throws {
-        let expenses = SwiftDataExpenseRepository(context: container.mainContext, converter: FixedRateConverter(value: 4))
-        try expenses.add(amount: 5, in: .pln, name: "Coffee", to: food, at: date(2026, 1, 1))
-        try expenses.add(amount: 5, in: .eur, name: "Hotel", to: travel, at: date(2026, 1, 1))
-        viewModel.selectBlock(food)
-
-        #expect(viewModel.nameSuggestions(matching: "", in: [food, travel]) == ["Coffee"])
-        #expect(viewModel.nameSuggestions(matching: "ho", in: [food, travel]).isEmpty)
-    }
-
-    @Test func nameSuggestionsIncludeAnExpenseJustAdded() throws {
-        viewModel.selectBlock(food)
-        #expect(viewModel.nameSuggestions(matching: "", in: [food, travel]).isEmpty)
-
-        viewModel.amountString = "5"
-        viewModel.expenseName = "Lunch"
-        #expect(viewModel.addExpense(in: [food, travel]))
-
-        #expect(viewModel.nameSuggestions(matching: "", in: [food, travel]) == ["Lunch"])
-    }
-
-    @Test func applySuggestionFillsTheName() {
-        viewModel.applySuggestion("Groceries")
-        #expect(viewModel.expenseName == "Groceries")
-    }
-
     @Test func eachWidgetEntryRequestIsTakenOnce() {
         #expect(!viewModel.takeEntryRequest())
         viewModel.requestExpenseEntry()

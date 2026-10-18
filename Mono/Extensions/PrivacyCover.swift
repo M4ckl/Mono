@@ -12,10 +12,13 @@ private struct PrivacyCoverModifier: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
-        content.overlay {
-            if scenePhase != .active {
-                LaunchView()
+        content
+            .overlay {
+                if scenePhase != .active {
+                    LaunchView().transition(.opacity)
+                }
             }
-        }
+            // A short fade softens the flash when Control Center or a call makes the app inactive.
+            .animation(.easeOut(duration: 0.15), value: scenePhase == .active)
     }
 }

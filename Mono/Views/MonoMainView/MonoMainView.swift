@@ -6,7 +6,7 @@ struct MonoMainView: View {
     @Query(sort: SpendingBlock.displayOrder) private var blocks: [SpendingBlock]
     
     @State private var viewModel: MonoMainViewModel
-    @FocusState private var isAmountFocused: Bool
+    @FocusState private var focusedField: ExpenseEntryCard.Field?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var today = Date.now
     /// Built once per open, not in `body`: every re-render would allocate (and discard) a new one.
@@ -54,7 +54,10 @@ struct MonoMainView: View {
                 }
             }
         }
-        .sheet(item: $settingsViewModel) { SettingsView(viewModel: $0).privacyCover() }
+        .sheet(item: $settingsViewModel, onDismiss: {
+            // After Erase All Data there's nothing left to show in Trends.
+            if blocks.isEmpty { closeTrends() }
+        }) { SettingsView(viewModel: $0).privacyCover() }
         .sensoryFeedback(.success, trigger: viewModel.savedCount)
         .errorAlert($viewModel.errorMessage)
         .onAppear { viewModel.syncSelection(blocks) }
@@ -72,7 +75,7 @@ struct MonoMainView: View {
 extension MonoMainView {
     
     private func openTrends() {
-        isAmountFocused = false
+        focusedField = nil
         trendsViewModel = TrendsViewModel(converter: dependencies.converter)
         withAnimation(.smooth(duration: 0.35)) { viewModel.openTrends() }
     }
@@ -105,7 +108,7 @@ extension MonoMainView {
             do { try await Task.sleep(for: Self.screenCloseDelay) } catch { return }
             isClosingScreens = false
         }
-        isAmountFocused = true
+        focusedField = .amount
     }
     
     private func defaultCurrency() -> Currency {
@@ -113,7 +116,7 @@ extension MonoMainView {
     }
     
     private func openBlocks() {
-        isAmountFocused = false
+        focusedField = nil
         blocksViewModel = BlocksViewModel(
             repository: dependencies.blocks,
             expenses: dependencies.expenses,
@@ -131,10 +134,8 @@ extension MonoMainView {
                 currency: $viewModel.currency,
                 selectedBlock: viewModel.selectedBlock(in: blocks),
                 blocks: blocks,
-                amountFocused: $isAmountFocused,
-                nameSuggestions: { viewModel.nameSuggestions(matching: $0, in: blocks) },
-                onSelectBlock: { viewModel.selectBlock($0) },
-                onSelectSuggestion: { viewModel.applySuggestion($0) }
+                focus: $focusedField,
+                onSelectBlock: { viewModel.selectBlock($0) }
             )
             .onHorizontalSwipe(left: openBlocks, right: openTrends)
             
@@ -143,14 +144,14 @@ extension MonoMainView {
                 isEnabled: viewModel.canSave,
                 isCompleted: viewModel.showAdded
             ) {
-                isAmountFocused = false
+                focusedField = nil
                 return viewModel.addExpense(in: blocks)
             }
         }
         .padding(.horizontal, 20)
         .padding(.top, 17)
         .padding(.bottom, 10)
-        .dismissKeyboardOnSwipeDown($isAmountFocused)
+        .dismissKeyboardOnSwipeDown($focusedField)
     }
     
     private var titleShift: CGFloat { 120 }

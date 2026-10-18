@@ -45,7 +45,7 @@ struct CreateBlockForm: View {
     }
     
     private var nameField: some View {
-        TextField("Name", text: $viewModel.name)
+        SanitizedTextField("Name", text: $viewModel.name)
             .focused($isNameFocused)
             .accessibilityIdentifier("blockNameField")
             .scaledFont(size: 20, weight: .medium)

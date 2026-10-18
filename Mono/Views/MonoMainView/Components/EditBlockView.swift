@@ -78,7 +78,7 @@ extension EditBlockView {
                 .scaledFont(size: 15)
                 .foregroundStyle(.secondary)
 
-            TextField("Name", text: $viewModel.newName)
+            SanitizedTextField("Name", text: $viewModel.newName)
                 .scaledFont(size: 20, weight: .medium)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)

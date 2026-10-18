@@ -7,7 +7,8 @@ nonisolated enum UserText {
     private static let scalarsPerCharacter = 8
 
     /// Line breaks become spaces; invisible control and format characters (bidi overrides, zero-width
-    /// spaces) are dropped. The zero-width joiner and tag characters stay, so emoji sequences and flags survive.
+    /// spaces) are dropped. The zero-width joiner / non-joiner (emoji, Indic and Persian text) and tag characters
+    /// (flags) stay.
     static func cleaned(_ raw: String) -> String {
         var scalars = String.UnicodeScalarView()
         for scalar in raw.unicodeScalars {
@@ -18,7 +19,7 @@ nonisolated enum UserText {
             switch scalar.properties.generalCategory {
             case .control:
                 continue
-            case .format where scalar.value != 0x200D && !(0xE0020...0xE007F).contains(scalar.value):
+            case .format where scalar.value != 0x200C && scalar.value != 0x200D && !(0xE0020...0xE007F).contains(scalar.value):
                 continue
             default:
                 scalars.append(scalar)

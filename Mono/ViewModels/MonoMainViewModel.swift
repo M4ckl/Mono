@@ -36,15 +36,6 @@ final class MonoMainViewModel {
     private let expenses: any ExpenseRepository
     private let defaultCurrency: () -> Currency
     private var addedResetTask: Task<Void, Never>?
-    @ObservationIgnored private var rankedNames: (key: RankingKey, names: [ExpenseNameSuggestions.Ranked])?
-
-    /// Changes whenever the names can: expenses are only added here (`savedCount`) or deleted (the count).
-    /// Editing a name or undoing a delete would need a new key part.
-    private struct RankingKey: Equatable {
-        let block: UUID
-        let expenseCount: Int
-        let savedCount: Int
-    }
     
     init(blocks: any BlockRepository, expenses: any ExpenseRepository, defaultCurrency: @escaping () -> Currency = { .pln }) {
         self.blocks = blocks
@@ -65,21 +56,6 @@ final class MonoMainViewModel {
         blocks.first { $0.id == selectedBlockID }
     }
     
-    /// The selected block's most used names starting with `typed`; the ranking is cached, so a keystroke only filters.
-    func nameSuggestions(matching typed: String, in blocks: [SpendingBlock]) -> [String] {
-        guard let block = selectedBlock(in: blocks), block.isAlive else { return [] }
-        let key = RankingKey(block: block.id, expenseCount: block.transactions.count, savedCount: savedCount)
-        if rankedNames?.key != key {
-            let uses = block.transactions.map { ExpenseNameSuggestions.Use(name: $0.name, date: $0.date) }
-            rankedNames = (key, ExpenseNameSuggestions.ranked(uses))
-        }
-        return ExpenseNameSuggestions.matching(typed, in: rankedNames?.names ?? [])
-    }
-
-    func applySuggestion(_ name: String) {
-        expenseName = name
-    }
-
     func requestExpenseEntry() {
         entryRequest += 1
     }

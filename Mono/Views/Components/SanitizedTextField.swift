@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A `TextField` for a view-model string that cleans itself in `didSet` (amount, exchange rate).
+/// A `TextField` for a view-model string that cleans itself in `didSet` (amount, exchange rate, names).
 /// A value rewritten inside the binding's own setter never reaches the on-screen field, so the field
 /// edits a local copy and writes the cleaned value back on the next update.
 struct SanitizedTextField: View {
