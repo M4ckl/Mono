@@ -53,6 +53,7 @@ struct OnboardingView: View {
                 .padding(.bottom, 10)
             }
             .padding(.horizontal, 20)
+            .readableColumn(maxWidth: 560)
         }
         .onAppear {
             showContent = true
@@ -78,7 +79,7 @@ extension OnboardingView {
                 .foregroundStyle(.primary)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
-                .glassCard(cornerRadius: 17)
+                .secondaryBlock(cornerRadius: 17)
         }
     }
 

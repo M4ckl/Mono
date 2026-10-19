@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 52pt interactive Liquid Glass circle used for every top-bar button. Pair with `.sharedBackgroundVisibility(.hidden)`.
+/// 52pt interactive Liquid Glass circle for non-toolbar uses only: a custom view in a `ToolbarItem` is never
+/// presented in iPhone Duo's vertical bars, so toolbar items use `Button(title, systemImage:)` instead (spec §8.4.3).
 struct GlassCircleButton: View {
     let systemName: String
     let label: LocalizedStringKey

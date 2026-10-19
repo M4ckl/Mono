@@ -15,52 +15,24 @@ struct ExpenseEntryCard: View {
     var focus: FocusState<Field?>.Binding
     var onSelectBlock: (SpendingBlock) -> Void
 
-    private var amountFontSize: CGFloat {
+    /// Roughly the full layout's natural height; scaled, so it follows Dynamic Type. The card goes compact when
+    /// the height it is offered (not its own, which can't drop below its content) is smaller: the keyboard is
+    /// open on a short screen (iPhone Duo outer display) or the text is very large.
+    @ScaledMetric private var fullHeight: CGFloat = 320
+
+    private func amountFontSize(availableHeight: CGFloat?) -> CGFloat {
         let extra = max(amountString.count - 4, 0)
-        return max(88 - CGFloat(extra) * 9, 44)
+        let byDigits = max(88 - CGFloat(extra) * 9, 44)
+        // Compact: the amount shrinks with the card so the pills stay on screen.
+        guard let availableHeight else { return byDigits }
+        let byHeight = max(88 * min(availableHeight / fullHeight, 1), 32)
+        return min(byDigits, byHeight)
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            nameField
-                .padding(.top, 20)
-            
-            Spacer()
-            
-            SanitizedTextField("0", text: $amountString)
-                .keyboardType(.decimalPad)
-                .focused(focus, equals: .amount)
-                .accessibilityLabel("Amount")
-                .accessibilityIdentifier("amountField")
-                // Not Dynamic Type: this is already display-sized and shrinks with the digit count.
-                .font(.system(size: amountFontSize, weight: .bold))
-                .multilineTextAlignment(.center)
-                .lineLimit(1)
-                .padding(.horizontal, 20)
-                .animation(.snappy(duration: 0.2), value: amountFontSize)
-            
-            currencyPill
-
-            if let block = selectedBlock, block.currencyCode != currency {
-                Text("Converted to \(block.currency) at fixed approximate rates")
-                    .scaledFont(size: 12)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-                    .transition(.opacity)
-            }
-
-            Spacer()
-            
-            HStack {
-                Text("BLOCK")
-                    .scaledFont(size: 16, weight: .semibold)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                blockPill
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
+        GeometryReader { proxy in
+            let isShort = proxy.size.height < fullHeight
+            content(isShort: isShort, fontSize: amountFontSize(availableHeight: isShort ? proxy.size.height : nil))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Behind the fields, not around them, so a tap on a field never also runs this: an empty spot opens the
@@ -73,6 +45,88 @@ struct ExpenseEntryCard: View {
                 }
         }
         .glassCard()
+    }
+
+    private func content(isShort: Bool, fontSize: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            nameField
+                .padding(.top, isShort ? 12 : 20)
+            
+            Spacer()
+            
+            amountField(fontSize: fontSize)
+            
+            if !isShort {
+                currencyPill
+            }
+
+            if let block = selectedBlock, block.currencyCode != currency {
+                Text("Converted to \(block.currency) at fixed approximate rates")
+                    .scaledFont(size: 12)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+                    .transition(.opacity)
+            }
+
+            Spacer()
+            
+            bottomRow(isShort: isShort)
+            .padding(.horizontal, 24)
+            .padding(.bottom, isShort ? 8 : 24)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func bottomRow(isShort: Bool) -> some View {
+        if isShort {
+            // Stacks when the compact row doesn't fit (accessibility text sizes).
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    currencyPill
+                    Spacer()
+                    blockLabel
+                    blockPill
+                }
+                VStack(spacing: 4) {
+                    currencyPill
+                    HStack {
+                        blockLabel
+                        Spacer()
+                        blockPill
+                    }
+                }
+            }
+        } else {
+            HStack {
+                blockLabel
+                Spacer()
+                blockPill
+            }
+        }
+    }
+
+    /// Hidden from VoiceOver: the Block menu already says "Block".
+    private var blockLabel: some View {
+        Text("BLOCK")
+            .scaledFont(size: 16, weight: .semibold)
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+
+    private func amountField(fontSize: CGFloat) -> some View {
+        SanitizedTextField("0", text: $amountString)
+            .keyboardType(.decimalPad)
+            .focused(focus, equals: .amount)
+            .accessibilityLabel("Amount")
+            .accessibilityIdentifier("amountField")
+            // Not Dynamic Type: this is already display-sized and shrinks with the digit count.
+            .font(.system(size: fontSize, weight: .bold))
+            .multilineTextAlignment(.center)
+            .lineLimit(1)
+            .padding(.horizontal, 20)
+            .animation(.snappy(duration: 0.2), value: fontSize)
     }
 
     private var nameField: some View {

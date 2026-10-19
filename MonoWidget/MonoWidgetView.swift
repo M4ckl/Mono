@@ -192,7 +192,7 @@ private struct AnalysisPill: View {
     let amount: Decimal
     let fill: Color
     let isCompact: Bool
-    @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 9.5
+    @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
     @ScaledMetric(relativeTo: .footnote) private var amountSize: CGFloat = 13
 
     var body: some View {

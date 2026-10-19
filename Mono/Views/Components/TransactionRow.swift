@@ -6,6 +6,8 @@ struct TransactionRow: View {
     /// `nil` for a block whose stored currency isn't known.
     let currency: Currency?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         if transaction.isAlive {
             content
@@ -15,11 +17,16 @@ struct TransactionRow: View {
     }
 
     private var content: some View {
-        HStack(spacing: 12) {
+        let isLargeText = dynamicTypeSize.isAccessibilitySize
+        let layout = isLargeText
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 12))
+
+        return layout {
             VStack(alignment: .leading, spacing: 2) {
                 name
                     .scaledFont(size: 17, weight: .semibold)
-                    .lineLimit(1)
+                    .lineLimit(isLargeText ? 3 : 1)
                     .truncationMode(.tail)
                 HStack(spacing: 6) {
                     Text(transaction.date, format: .dateTime.day().month(.abbreviated).year())
@@ -28,7 +35,7 @@ struct TransactionRow: View {
                 .scaledFont(size: 13)
                 .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 8)
+            if !isLargeText { Spacer(minLength: 8) }
             Text(verbatim: "\(transaction.amount.centsText) \(currency?.rawValue ?? "—")")
                 .scaledFont(size: 17, weight: .semibold)
                 .layoutPriority(1)

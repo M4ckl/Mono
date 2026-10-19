@@ -8,7 +8,13 @@ struct MonoMainView: View {
     @State private var viewModel: MonoMainViewModel
     @FocusState private var focusedField: ExpenseEntryCard.Field?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// The container's aspect and the width it was taken at (spec §8.4.1).
+    @State private var isWiderThanTall = false
+    @State private var measuredWidth: CGFloat = 0
     @State private var today = Date.now
+    /// A vertical bar (iPhone Duo outer display) has no title row, so the card starts higher.
+    @State private var isToolbarVertical = false
     /// Built once per open, not in `body`: every re-render would allocate (and discard) a new one.
     @State private var trendsViewModel: TrendsViewModel?
     @State private var blocksViewModel: BlocksViewModel?
@@ -22,39 +28,27 @@ struct MonoMainView: View {
     }
     
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.monoBackground
-                    .ignoresSafeArea(.all)
-                
-                Group {
-                    if blocks.isEmpty {
-                        CreateBlockForm(viewModel: viewModel.createBlockViewModel)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    } else {
-                        expenseScreen
-                            // Opacity only: Liquid Glass doesn't follow a scale transform.
-                            .transition(.opacity)
-                    }
-                }
-                .accessibilityHidden(viewModel.showTrends)
-                
-                if viewModel.showTrends, let trendsViewModel {
-                    TrendsView(viewModel: trendsViewModel, onClose: closeTrends)
-                        .transition(reduceMotion ? .opacity : .move(edge: .leading))
-                        .zIndex(1)
-                }
-            }
-            .animation(.spring(response: 0.6, dampingFraction: 0.85), value: blocks.isEmpty)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { mainToolbar }
-            .navigationDestination(isPresented: $viewModel.showBlocks) {
-                if let blocksViewModel {
-                    BlocksView(viewModel: blocksViewModel)
-                }
+        ZStack {
+            Color.monoBackground
+                .ignoresSafeArea(.all)
+            
+            if isTwoPane {
+                twoPaneScreen
+            } else {
+                singleScreen
             }
         }
-        .sheet(item: $settingsViewModel, onDismiss: {
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            // Only a width change re-decides the layout: rotating or folding always changes the width, while the
+            // keyboard only takes height, which would otherwise make a tall screen "wider", flip the layout and
+            // close the keyboard it measured.
+            guard size.width != measuredWidth else { return }
+            measuredWidth = size.width
+            isWiderThanTall = size.width > size.height
+        }
+        // Unfolding, folding or rotating cross-fades between the layouts.
+        .animation(.smooth(duration: 0.3), value: isTwoPane)
+        .sheet(item: settingsSheet, onDismiss: {
             // After Erase All Data there's nothing left to show in Trends.
             if blocks.isEmpty { closeTrends() }
         }) { SettingsView(viewModel: $0).privacyCover() }
@@ -68,11 +62,36 @@ struct MonoMainView: View {
         .onChange(of: blocks) { _, newBlocks in
             viewModel.syncSelection(newBlocks)
         }
+        .onChange(of: isTwoPane, initial: true) { _, twoPane in
+            // Settings open in the Blocks pane would otherwise pop up again as a sheet.
+            if twoPane { enterTwoPane() } else { settingsViewModel = nil }
+        }
         .task(id: viewModel.entryRequest) { await openExpenseEntry() }
     }
 }
 
 extension MonoMainView {
+    
+    private var layoutMode: LayoutMode {
+        .resolve(isRegularWidth: horizontalSizeClass == .regular, isWiderThanTall: isWiderThanTall, hasBlocks: !blocks.isEmpty)
+    }
+    
+    private var isTwoPane: Bool { layoutMode == .twoPane }
+    
+    /// The panes keep their view models while two-pane lasts; the overlay and push are closed.
+    private func enterTwoPane() {
+        focusedField = nil
+        if trendsViewModel == nil || viewModel.showTrends {
+            trendsViewModel = TrendsViewModel(converter: dependencies.converter)
+        } else {
+            // Kept from an earlier two-pane stretch; the day may have changed off screen.
+            trendsViewModel?.refreshToday()
+        }
+        if blocksViewModel == nil {
+            blocksViewModel = makeBlocksViewModel()
+        }
+        viewModel.enterTwoPane()
+    }
     
     private func openTrends() {
         focusedField = nil
@@ -87,21 +106,36 @@ extension MonoMainView {
     private func openSettings() {
         let widgetSync = dependencies.widgetSync
         let eraser = dependencies.eraser
-        settingsViewModel = SettingsViewModel(
+        let settings = SettingsViewModel(
             store: dependencies.settings,
             refreshWidget: { widgetSync?.scheduleRefresh() },
             eraseAllData: { try eraser.eraseAll() }
         )
+        withAnimation(.smooth(duration: 0.35)) { settingsViewModel = settings }
+    }
+    
+    /// Closes Settings shown in the Blocks pane (two-pane); the sheet closes itself.
+    private func closeSettings() {
+        withAnimation(.smooth(duration: 0.35)) { settingsViewModel = nil }
+    }
+    
+    /// A sheet only in single mode; two-pane shows Settings in the Blocks pane instead.
+    private var settingsSheet: Binding<SettingsViewModel?> {
+        Binding(
+            get: { isTwoPane ? nil : settingsViewModel },
+            set: { settingsViewModel = $0 }
+        )
     }
 
     /// A widget tap: back to the expense entry, with the amount focused once other screens have closed.
+    /// Two-pane has no expense entry, so there it only closes Settings.
     private func openExpenseEntry() async {
         guard viewModel.takeEntryRequest() else { return }
         let closesScreens = isClosingScreens || settingsViewModel != nil || viewModel.showBlocks || viewModel.showTrends
         settingsViewModel = nil
         viewModel.showBlocks = false
         if viewModel.showTrends { closeTrends() }
-        guard !blocks.isEmpty else { return }
+        guard !blocks.isEmpty, !isTwoPane else { return }
         if closesScreens {
             // Focus set while a sheet or push is still closing is lost. A newer tap cancels this wait and takes it over.
             isClosingScreens = true
@@ -117,15 +151,123 @@ extension MonoMainView {
     
     private func openBlocks() {
         focusedField = nil
-        blocksViewModel = BlocksViewModel(
+        blocksViewModel = makeBlocksViewModel()
+        viewModel.openBlocks()
+    }
+    
+    private func makeBlocksViewModel() -> BlocksViewModel {
+        BlocksViewModel(
             repository: dependencies.blocks,
             expenses: dependencies.expenses,
             converter: dependencies.converter,
             defaultCurrency: defaultCurrency
         )
-        viewModel.openBlocks()
+    }
+    
+    /// Portrait phone: the expense entry (or the create form), Trends as an overlay, Blocks as a push.
+    private var singleScreen: some View {
+        NavigationStack {
+            ZStack {
+                Color.monoBackground
+                    .ignoresSafeArea(.all)
+                
+                Group {
+                    if blocks.isEmpty {
+                        CreateBlockForm(viewModel: viewModel.createBlockViewModel)
+                            .readableColumn(maxWidth: 480)
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    } else {
+                        expenseScreen
+                            // Opacity only: Liquid Glass doesn't follow a scale transform.
+                            .transition(.opacity)
+                    }
+                }
+                .accessibilityHidden(viewModel.showTrends)
+                
+                if viewModel.showTrends, let trendsViewModel {
+                    TrendsView(viewModel: trendsViewModel, onClose: closeTrends)
+                        .transition(reduceMotion ? .opacity : .move(edge: .leading))
+                        .zIndex(1)
+                }
+            }
+            .readsVerticalToolbar($isToolbarVertical)
+            .animation(.spring(response: 0.6, dampingFraction: 0.85), value: blocks.isEmpty)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { mainToolbar }
+            .navigationDestination(isPresented: $viewModel.showBlocks) {
+                if let blocksViewModel {
+                    BlocksView(viewModel: blocksViewModel)
+                }
+            }
+        }
     }
 
+    /// Blocks and Trends, each with its own bar. `.split` puts them side by side in a wide container and
+    /// stacked in a tall one, so the fold always runs between the panes. Settings opens in the Blocks pane.
+    @ViewBuilder
+    private var twoPaneScreen: some View {
+        if #available(iOS 27.1, *) {
+            ArrangementView {
+                blocksPane
+            } secondary: {
+                trendsPane
+            }
+            .arrangementViewStyle(.split)
+            // Sheets and covers open inside their own pane.
+            .environment(\.presentsInPane, true)
+        } else {
+            HStack(spacing: 0) {
+                blocksPane
+                trendsPane
+            }
+            .environment(\.presentsInPane, true)
+        }
+    }
+    
+    private var blocksPane: some View {
+        ZStack {
+            if let blocksViewModel {
+                NavigationStack {
+                    BlocksView(viewModel: blocksViewModel)
+                        .toolbar {
+                            // Edit mode puts Delete All in the leading spot.
+                            if !blocksViewModel.isEditMode {
+                                ToolbarItem(placement: .topBarLeading) {
+                                    Button("Settings", systemImage: "gearshape", action: openSettings)
+                                }
+                            }
+                        }
+                }
+                .accessibilityHidden(settingsViewModel != nil)
+            }
+            
+            if let settingsViewModel {
+                SettingsView(viewModel: settingsViewModel, onClose: closeSettings)
+                    // Same edge as the in-pane block editor.
+                    .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+                    .zIndex(1)
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private var trendsPane: some View {
+        if let trendsViewModel {
+            // A bar of its own, like the Blocks pane: same title height and the same scroll edge effect.
+            NavigationStack {
+                TrendsView(viewModel: trendsViewModel)
+                    .navigationBarTitleDisplayMode(.inline)
+                    // Fixed at the top like the BLOCKS title, not in a vertical bar.
+                    .horizontalBars()
+                    .toolbar {
+                        ToolbarItem(placement: .principal) {
+                            ScreenTitle("TRENDS").accessibilityIdentifier("trendsPaneHeader")
+                        }
+                    }
+            }
+        }
+    }
+    
     private var expenseScreen: some View {
         VStack(spacing: 20) {
             ExpenseEntryCard(
@@ -149,7 +291,7 @@ extension MonoMainView {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 17)
+        .padding(.top, isToolbarVertical ? 4 : 17)
         .padding(.bottom, 10)
         .dismissKeyboardOnSwipeDown($focusedField)
     }
@@ -168,45 +310,50 @@ extension MonoMainView {
         }
     }
     
+    /// Icon + title buttons, so the system can present them in a vertical bar and in the overflow menu.
     @ToolbarContentBuilder
     private var mainToolbar: some ToolbarContent {
+        // A vertical bar (iPhone Duo outer display) has no TODAY title, so the card takes the height; Trends
+        // still gets its title.
+        if !isToolbarVertical {
+            ToolbarItem(placement: .principal) { morphingTitle }
+        } else if viewModel.showTrends {
+            ToolbarItem(placement: .principal) { ScreenTitle("TRENDS") }
+        }
+        
         ToolbarItem(placement: .topBarLeading) {
             if viewModel.showTrends {
-                GlassCircleButton(systemName: "gearshape", label: "Settings", action: openSettings)
+                Button("Settings", systemImage: "gearshape", action: openSettings)
             } else {
-                GlassCircleButton(systemName: "chart.line.uptrend.xyaxis", label: "Trends", action: openTrends)
+                Button("Trends", systemImage: "chart.line.uptrend.xyaxis", action: openTrends)
             }
-        }
-        .sharedBackgroundVisibility(.hidden)
-        
-        ToolbarItem(placement: .principal) {
-            ZStack {
-                todayTitle
-                    .offset(x: viewModel.showTrends && !reduceMotion ? titleShift : 0)
-                    .opacity(viewModel.showTrends ? 0 : 1)
-                
-                Text("TRENDS")
-                    .scaledFont(size: 16, weight: .bold)
-                    .tracking(2)
-                    .foregroundStyle(.primary)
-                    .offset(x: viewModel.showTrends || reduceMotion ? 0 : -titleShift)
-                    .opacity(viewModel.showTrends ? 1 : 0)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                viewModel.showTrends
-                    ? Text("Trends")
-                    : Text("Today, \(today.formatted(date: .long, time: .omitted))")
-            )
         }
         
         ToolbarItem(placement: .topBarTrailing) {
             if viewModel.showTrends {
-                GlassCircleButton(systemName: "chevron.right", label: "Back") { closeTrends() }
+                Button("Back", systemImage: "chevron.right") { closeTrends() }
             } else {
-                GlassCircleButton(systemName: "rectangle.grid.1x2", label: "Blocks", action: openBlocks)
+                Button("Blocks", systemImage: "rectangle.grid.1x2", action: openBlocks)
             }
         }
-        .sharedBackgroundVisibility(.hidden)
+    }
+    
+    private var morphingTitle: some View {
+        ZStack {
+            todayTitle
+                .offset(x: viewModel.showTrends && !reduceMotion ? titleShift : 0)
+                .opacity(viewModel.showTrends ? 0 : 1)
+            
+            ScreenTitle("TRENDS")
+                .offset(x: viewModel.showTrends || reduceMotion ? 0 : -titleShift)
+                .opacity(viewModel.showTrends ? 1 : 0)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            viewModel.showTrends
+                ? Text("Trends")
+                : Text("Today, \(today.formatted(date: .long, time: .omitted))")
+        )
+        .accessibilityAddTraits(.isHeader)
     }
 }

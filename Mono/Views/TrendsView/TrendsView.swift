@@ -6,12 +6,14 @@ struct TrendsView: View {
 
     @State private var viewModel: TrendsViewModel
     /// The month sheet's fixed detent grows with Dynamic Type so the wheels aren't clipped.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric private var monthSheetHeight: CGFloat = 340
     
     /// The top bar belongs to `MonoMainView`, so closing goes through the parent.
-    var onClose: () -> Void
+    /// `nil` when shown as the two-pane secondary pane, which is never closed.
+    private let onClose: (() -> Void)?
 
-    init(viewModel: TrendsViewModel, onClose: @escaping () -> Void) {
+    init(viewModel: TrendsViewModel, onClose: (() -> Void)? = nil) {
         _viewModel = State(initialValue: viewModel)
         self.onClose = onClose
     }
@@ -25,15 +27,12 @@ struct TrendsView: View {
                 emptyState
             } else {
                 cards
-                monthButton
             }
         }
-        .onHorizontalSwipe(isEnabled: viewModel.expandedBlocks.isEmpty, left: onClose)
+        .onHorizontalSwipe(isEnabled: onClose != nil && viewModel.expandedBlocks.isEmpty, left: onClose)
         .onDayChange { viewModel.refreshToday() }
-        .sheet(isPresented: $viewModel.showMonthPicker) {
+        .paneSheet(isPresented: $viewModel.showMonthPicker, detents: [.height(monthSheetHeight), .large]) {
             MonthYearPickerSheet(viewModel: viewModel)
-                .presentationDetents([.height(monthSheetHeight)])
-                .presentationDragIndicator(.visible)
         }
     }
 }
@@ -54,27 +53,31 @@ extension TrendsView {
                         summary: summary,
                         days: isExpanded ? viewModel.days(for: block) : []
                     ) {
-                        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
+                        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.45, dampingFraction: 0.85)) {
                             viewModel.toggleBlock(block.id)
                         }
                     }
+                    .readableColumn(maxWidth: 640)
                 }
             }
             .padding(.horizontal, 20)
             .padding(.top, 15)
-            .padding(.bottom, 110)
+            .padding(.bottom, 20)
         }
+        // An inset, not padding: it follows the pane (and the fold).
+        .safeAreaInset(edge: .bottom, spacing: 0) { monthButton }
     }
 
     private var monthButton: some View {
         CapsuleButton(verbatim: viewModel.currentMonth.monthYearString().uppercased()) {
             viewModel.openMonthPicker()
         }
+        .readableColumn(maxWidth: 640)
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
     }
 
     private var emptyState: some View {
-        EmptyStateLabel(subtitle: "Create a block on the main screen to see your trends here.")
+        EmptyStateLabel(subtitle: "Create a block to see your trends here.")
     }
 }

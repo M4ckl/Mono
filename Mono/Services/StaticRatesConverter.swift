@@ -28,6 +28,7 @@ nonisolated struct StaticRatesConverter: CurrencyConverter {
         guard source != target else { return 1 }
         if let direct = Self.directRates[source]?[target] { return direct }
         guard let from = Self.perUSD[source], let to = Self.perUSD[target], from > 0 else { return 1 }
-        return (to / from).rounded(scale: 4)
+        // 8 places: at 4, small cross rates (JPY → USD 0.006667 → 0.0067) over-converted by up to 0.6%.
+        return (to / from).rounded(scale: 8)
     }
 }

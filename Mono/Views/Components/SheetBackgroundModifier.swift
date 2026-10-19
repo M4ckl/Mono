@@ -5,7 +5,7 @@ private struct SheetBackgroundModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         if colorScheme == .dark {
-            content.presentationBackground(Color(white: 0.07))
+            content.presentationBackground(Color.monoDarkSheetFill)
         } else {
             content
         }
@@ -17,4 +17,9 @@ extension View {
     func monoSheetBackground() -> some View {
         modifier(SheetBackgroundModifier())
     }
+}
+
+extension Color {
+    /// Dark-mode fill of small sheets (also the in-pane sheet panel).
+    static let monoDarkSheetFill = Color(white: 0.07)
 }

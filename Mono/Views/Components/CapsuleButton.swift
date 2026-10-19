@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Full-width 70pt bottom action (design system style 1): solid white in dark mode, black in light mode, dimmed when disabled.
+/// Full-width 70pt (Dynamic Type scaled) bottom action (design system style 1): solid white in dark mode, black in light mode, dimmed when disabled.
 struct CapsuleButton: View {
     private let title: Text
     private let isEnabled: Bool
@@ -21,7 +21,7 @@ struct CapsuleButton: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    private let height: CGFloat = 70
+    @ScaledMetric private var height: CGFloat = 70
 
     var body: some View {
         Button(action: action) {
@@ -40,7 +40,7 @@ extension CapsuleButton {
         let text = title
             .scaledFont(size: 18, weight: .bold)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: height)
+            .frame(minHeight: min(height, 110))
             .contentShape(Capsule())
 
         if !isEnabled && colorScheme == .light {

@@ -3,6 +3,7 @@ import SwiftUI
 struct MonthYearPickerSheet: View {
     let viewModel: TrendsViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.paneClose) private var paneClose
 
     var body: some View {
         VStack(spacing: 16) {
@@ -17,10 +18,10 @@ struct MonthYearPickerSheet: View {
             }
             .pickerStyle(.wheel)
 
-            CapsuleButton(title: "DONE") { dismiss() }
+            CapsuleButton(title: "DONE") { if let paneClose { paneClose() } else { dismiss() } }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 24)
+        .padding(.top, paneClose == nil ? 24 : 0)
         .padding(.bottom, 10)
         .monoSheetBackground()
     }

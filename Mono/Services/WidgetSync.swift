@@ -70,9 +70,6 @@ final class WidgetSync {
 
     func refresh(now: Date = .now) {
         guard let snapshotURL else { return }
-        lastRefreshDay = now
-        generation += 1
-        let generation = generation
         let blocks: [WidgetSnapshotBuilder.Block]
         do {
             blocks = try context.fetch(FetchDescriptor<SpendingBlock>(sortBy: SpendingBlock.displayOrder)).map {
@@ -82,6 +79,10 @@ final class WidgetSync {
             Logger.persistence.error("Widget snapshot fetch failed: \(error)")
             return
         }
+        // Only after a successful fetch: a failed one must neither cancel the queued writes nor mark the day done.
+        lastRefreshDay = now
+        generation += 1
+        let generation = generation
         let widgetSettings = settings.widget
         let input = Input(
             blocks: blocks,

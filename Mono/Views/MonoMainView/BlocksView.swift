@@ -3,7 +3,9 @@ import SwiftData
 
 struct BlocksView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentsInPane) private var presentsInPane
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: SpendingBlock.displayOrder) private var blocks: [SpendingBlock]
     
     @State private var viewModel: BlocksViewModel
@@ -12,8 +14,14 @@ struct BlocksView: View {
     @State private var today = Date.now
     /// The create sheet's fixed detent grows with Dynamic Type so the form isn't clipped.
     @ScaledMetric private var createSheetHeight: CGFloat = 200
+    @State private var paneEditor: EditBlockViewModel?
+    /// Matches `CapsuleButton`'s scaled height (70, capped at 110), so the list and toast clear the ADD BLOCK button.
+    @ScaledMetric private var addButtonHeight: CGFloat = 70
     
     private let cardSpacing: CGFloat = 20
+    
+    /// Button height + its bottom padding (10) + the gap above it.
+    private var addButtonClearance: CGFloat { min(addButtonHeight, 110) + 10 }
     
     init(viewModel: BlocksViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -23,9 +31,10 @@ struct BlocksView: View {
         screen
             .navigationTitle("BLOCKS")
             .navigationBarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden(true)
+            .navigationBarBackButtonHidden(viewModel.isEditMode)
             .toolbar { editToolbar }
-            .onHorizontalSwipe(isEnabled: !viewModel.isEditMode, right: { dismiss() })
+            // A pane root has nothing to go back to.
+            .onHorizontalSwipe(isEnabled: !viewModel.isEditMode && !presentsInPane, right: { dismiss() })
             .alert("Delete All Blocks?", isPresented: $viewModel.showDeleteAllAlert) {
                 Button("Cancel", role: .cancel) { }
                 Button("Delete All", role: .destructive) {
@@ -36,14 +45,25 @@ struct BlocksView: View {
             }
             .errorAlert($viewModel.errorMessage)
             .sensoryFeedback(.success, trigger: viewModel.savedCount)
-            .fullScreenCover(item: $viewModel.editor) { editor in
+            // A cover over the whole screen in single mode; in a pane it's pushed, so it gets a back button and
+            // stays in the pane.
+            .fullScreenCover(item: presentsInPane ? .constant(nil) : $viewModel.editor) { editor in
                 EditBlockView(viewModel: editor, onSaved: { viewModel.blockSaved() })
                     .privacyCover()
             }
-            .sheet(isPresented: $viewModel.showCreateBlock) {
+            .navigationDestination(isPresented: paneEditorShown) {
+                // Falls back to the last editor: `viewModel.editor` is cleared as the pop starts, which would blank the
+                // screen while it slides out.
+                if let editor = viewModel.editor ?? paneEditor {
+                    EditBlockView(viewModel: editor, onSaved: { viewModel.blockSaved() })
+                }
+            }
+            .onChange(of: viewModel.editor?.id) {
+                if let editor = viewModel.editor { paneEditor = editor }
+            }
+            // One detent: with `.large` the sheet jumps to full height when the name field's keyboard opens.
+            .paneSheet(isPresented: $viewModel.showCreateBlock, detents: [.height(createSheetHeight)]) {
                 CreateBlockView(viewModel: viewModel.makeCreateBlockViewModel())
-                    .presentationDetents([.height(createSheetHeight)])
-                    .presentationDragIndicator(.visible)
             }
             .onAppear { viewModel.syncBlocks(blocks) }
             .onDayChange { today = .now }
@@ -78,7 +98,7 @@ extension BlocksView {
                 CapsuleButton(title: "ADD BLOCK") { viewModel.startCreatingBlock() }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 10)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.spring(), value: viewModel.showDeleteToast)
@@ -121,7 +141,8 @@ extension BlocksView {
             }
             .padding(.top, 15)
             .padding(.horizontal, 20)
-            .padding(.bottom, 150)
+            .padding(.bottom, addButtonClearance + 70)
+            .readableColumn(maxWidth: 600)
         }
         .scrollDisabled(viewModel.isEditMode)
         .sensoryFeedback(.impact(weight: .light), trigger: viewModel.draggingID) { (old: UUID?, new: UUID?) in
@@ -165,30 +186,33 @@ extension BlocksView {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .secondaryBlock(cornerRadius: 22)
-        .padding(.bottom, viewModel.isEditMode ? 40 : 130)
+        .padding(.bottom, viewModel.isEditMode ? 40 : addButtonClearance + 50)
         .zIndex(100)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
     }
     
+    /// Outside edit mode the system back button is used (first in a vertical bar, keeps the edge swipe).
     @ToolbarContentBuilder
     private var editToolbar: some ToolbarContent {
+        // Same title style as TRENDS and SETTINGS, so the two panes match.
+        ToolbarItem(placement: .principal) {
+            ScreenTitle("BLOCKS")
+        }
         if viewModel.isEditMode {
             ToolbarItem(placement: .topBarLeading) {
-                Button(action: { viewModel.requestDeleteAll() }) {
-                    Text("Delete All").foregroundStyle(.red).scaledFont(size: 16, weight: .semibold)
-                }
+                Button("Delete All", systemImage: "trash", role: .destructive) { viewModel.requestDeleteAll() }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(action: { withAnimation { viewModel.endEditMode(with: blocks) } }) {
-                    Text("Done").foregroundStyle(.primary).scaledFont(size: 16, weight: .bold)
-                }
+            ToolbarItem(placement: .pinnedTrailing) {
+                Button("Done", systemImage: "checkmark") { withAnimation { viewModel.endEditMode(with: blocks) } }
             }
-        } else {
-            ToolbarItem(placement: .topBarLeading) {
-                GlassCircleButton(systemName: "chevron.left", label: "Back") { dismiss() }
-            }
-            .sharedBackgroundVisibility(.hidden)
         }
+    }
+    
+    private var paneEditorShown: Binding<Bool> {
+        Binding(
+            get: { presentsInPane && viewModel.editor != nil },
+            set: { if !$0 { viewModel.editor = nil } }
+        )
     }
     
     /// `false` when another card is already being dragged.

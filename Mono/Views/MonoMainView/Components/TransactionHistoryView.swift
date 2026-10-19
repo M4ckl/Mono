@@ -1,9 +1,8 @@
 import SwiftUI
 
 struct TransactionHistoryView: View {
-    @Environment(\.dismiss) private var dismiss
-
     @State private var viewModel: TransactionHistoryViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(viewModel: TransactionHistoryViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -24,7 +23,7 @@ struct TransactionHistoryView: View {
                     } content: {
                         TransactionRow(transaction: transaction, currency: viewModel.block.currencyCode)
                     }
-                    .transition(.swipeDeleteRow)
+                    .transition(reduceMotion ? .opacity : .swipeDeleteRow)
                 }
 
                 if viewModel.transactions.isEmpty {
@@ -37,18 +36,11 @@ struct TransactionHistoryView: View {
         .background(Color.monoBackground.ignoresSafeArea())
         .animation(.snappy, value: viewModel.sortOrder)
         .errorAlert($viewModel.errorMessage)
-        .navigationBarBackButtonHidden(true)
+        .navigationTitle("HISTORY")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                GlassCircleButton(systemName: "chevron.left", label: "Back") { dismiss() }
-            }
-            .sharedBackgroundVisibility(.hidden)
-
             ToolbarItem(placement: .principal) {
-                Text("HISTORY")
-                    .scaledFont(size: 16, weight: .bold)
-                    .tracking(1)
+                ScreenTitle("HISTORY")
             }
         }
     }

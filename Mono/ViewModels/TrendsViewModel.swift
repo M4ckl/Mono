@@ -98,6 +98,8 @@ final class TrendsViewModel {
     }
     
     func days(for block: SpendingBlock) -> [DayPoint] {
+        // Read before the cache, so the view depends on `now` and redraws when `refreshToday` moves it.
+        let now = now
         let key = CacheKey(block, month: currentMonth)
         if let cached = dayPoints[key] { return cached }
         let days = SpendingAggregator.daysOfMonth(entries: summary(for: block).entries, month: currentMonth, now: now, calendar: calendar)

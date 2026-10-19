@@ -8,7 +8,7 @@ struct AnalysisBlock: View {
     var body: some View {
         VStack(spacing: 6) {
             Text(label)
-                .scaledFont(size: 10, weight: .bold)
+                .scaledFont(size: 11, weight: .bold)
                 .tracking(1)
                 .foregroundStyle(Color.mutedText(for: colorScheme))
 

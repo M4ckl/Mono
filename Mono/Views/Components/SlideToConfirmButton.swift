@@ -12,7 +12,9 @@ struct SlideToConfirmButton: View {
     @State private var dragX: CGFloat = 0
 
     private let completedTitle: LocalizedStringKey = "ADDED"
-    private let height: CGFloat = 70
+    @ScaledMetric private var scaledHeight: CGFloat = 70
+    /// Capped so AX sizes don't produce a 200pt+ bar.
+    private var height: CGFloat { min(scaledHeight, 110) }
     private let inset: CGFloat = 6
     private var knobSize: CGFloat { height - inset * 2 }
     private var isActive: Bool { isEnabled || isCompleted }

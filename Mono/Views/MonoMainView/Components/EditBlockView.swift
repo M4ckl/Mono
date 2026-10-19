@@ -2,6 +2,9 @@ import SwiftUI
 
 struct EditBlockView: View {
     @Environment(\.dismiss) private var dismiss
+    /// Pushed onto the Blocks pane's stack in two-pane mode; a full-screen cover with its own stack otherwise.
+    @Environment(\.presentsInPane) private var presentsInPane
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var viewModel: EditBlockViewModel
     @State private var showConvertConfirmation = false
@@ -14,44 +17,55 @@ struct EditBlockView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 12) {
-                    nameSection.padding(.top, 10)
-                    currencyRow
-                    ratioSection
-                    transactionsHeader.padding(.top, 10)
+        if presentsInPane {
+            // Its own Back button closes it; the system one would duplicate it.
+            content
+                .navigationBarBackButtonHidden(true)
+                // The system edge swipe goes with the hidden back button.
+                .onHorizontalSwipe(right: close)
+        } else {
+            NavigationStack { content }
+        }
+    }
 
-                    RecentTransactionsList(viewModel: viewModel.history)
-                }
-                .padding(.horizontal, 20)
-                .errorAlert(viewModel.showHistory ? .constant(nil) : Bindable(viewModel.history).errorMessage)
+    private var content: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                nameSection.padding(.top, 10)
+                currencyRow
+                ratioSection
+                transactionsHeader.padding(.top, 10)
+
+                RecentTransactionsList(viewModel: viewModel.history)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Color.monoBackground.ignoresSafeArea())
-            .contentMargins(.bottom, 20, for: .scrollContent)
-            .safeAreaInset(edge: .bottom) {
-                if viewModel.hasChanges {
-                    CapsuleButton(title: "SAVE CHANGES", isEnabled: viewModel.isValid, action: requestSave)
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 10)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+            .padding(.horizontal, 20)
+            .errorAlert(viewModel.showHistory ? .constant(nil) : Bindable(viewModel.history).errorMessage)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color.monoBackground.ignoresSafeArea())
+        .contentMargins(.bottom, 20, for: .scrollContent)
+        .safeAreaInset(edge: .bottom) {
+            if viewModel.hasChanges {
+                CapsuleButton(title: "SAVE CHANGES", isEnabled: viewModel.isValid, action: requestSave)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 10)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
-            .animation(.spring(response: 0.4, dampingFraction: 0.8), value: viewModel.isCurrencyChanged)
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: viewModel.hasChanges)
-            .errorAlert($viewModel.errorMessage)
-            .alert("Convert All Transactions?", isPresented: $showConvertConfirmation) {
-                Button("Cancel", role: .cancel) { }
-                Button("Convert", role: .destructive, action: save)
-            } message: {
-                Text("Every past amount in this block will be multiplied by \(viewModel.exchangeRateString) and shown in \(viewModel.newCurrency.rawValue). This can't be undone.")
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbar }
-            .navigationDestination(isPresented: $viewModel.showHistory) {
-                TransactionHistoryView(viewModel: viewModel.history)
-            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: viewModel.isCurrencyChanged)
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: viewModel.hasChanges)
+        .errorAlert($viewModel.errorMessage)
+        .alert("Convert All Transactions?", isPresented: $showConvertConfirmation) {
+            Button("Cancel", role: .cancel) { }
+            Button("Convert", role: .destructive, action: save)
+        } message: {
+            Text("Every past amount in this block will be multiplied by \(viewModel.exchangeRateString) and shown in \(viewModel.newCurrency.rawValue). This can't be undone.")
+        }
+        .navigationTitle(Text(verbatim: viewModel.block.name.uppercased()))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbar }
+        .navigationDestination(isPresented: $viewModel.showHistory) {
+            TransactionHistoryView(viewModel: viewModel.history)
         }
     }
 }
@@ -60,15 +74,12 @@ extension EditBlockView {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            GlassCircleButton(systemName: "chevron.left", label: "Back") { dismiss() }
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Back", systemImage: "chevron.left", action: close)
         }
-        .sharedBackgroundVisibility(.hidden)
 
         ToolbarItem(placement: .principal) {
-            Text(verbatim: viewModel.block.name.uppercased())
-                .scaledFont(size: 16, weight: .bold)
-                .tracking(1)
+            ScreenTitle(verbatim: viewModel.block.name.uppercased())
         }
     }
 
@@ -109,23 +120,19 @@ extension EditBlockView {
             Text("Write your ratio")
                 .scaledFont(size: 15, weight: .medium)
 
-            HStack(spacing: 12) {
-                ratioBox { Text(verbatim: "1 \(viewModel.currentCurrencyLabel)") }
-
-                Rectangle()
-                    .fill(Color.secondary.opacity(0.5))
-                    .frame(width: 18, height: 1)
-
-                ratioBox {
-                    HStack(spacing: 4) {
-                        SanitizedTextField("Rate", text: $viewModel.exchangeRateString)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .fixedSize()
-                        Text(verbatim: viewModel.newCurrency.rawValue)
-                    }
+            // Stacks when the row doesn't fit (accessibility text sizes).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    ratioFrom
+                    Rectangle()
+                        .fill(Color.secondary.opacity(0.5))
+                        .frame(width: 18, height: 1)
+                    ratioTo
                 }
-                .disabled(!viewModel.isCurrencyChanged)
+                VStack(spacing: 12) {
+                    ratioFrom
+                    ratioTo
+                }
             }
             .scaledFont(size: 15, weight: .medium)
             .opacity(viewModel.isCurrencyChanged ? 1 : 0.45)
@@ -139,6 +146,23 @@ extension EditBlockView {
         .padding(20)
         .frame(maxWidth: .infinity)
         .glassCard(cornerRadius: 28)
+    }
+
+    private var ratioFrom: some View {
+        ratioBox { Text(verbatim: "1 \(viewModel.currentCurrencyLabel)") }
+    }
+
+    private var ratioTo: some View {
+        ratioBox {
+            HStack(spacing: 4) {
+                SanitizedTextField("Rate", text: $viewModel.exchangeRateString)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize()
+                Text(verbatim: viewModel.newCurrency.rawValue)
+            }
+        }
+        .disabled(!viewModel.isCurrencyChanged)
     }
 
     private func ratioBox<Content: View>(@ViewBuilder content: () -> Content) -> some View {
@@ -183,6 +207,10 @@ extension EditBlockView {
     private func save() {
         guard viewModel.saveChanges() else { return }
         onSaved()
+        close()
+    }
+
+    private func close() {
         dismiss()
     }
 }

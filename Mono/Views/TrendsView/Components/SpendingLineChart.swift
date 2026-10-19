@@ -11,7 +11,7 @@ struct SpendingLineChart: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
     private let plotH: CGFloat = 180
-    private let labelH: CGFloat = 20
+    @ScaledMetric(relativeTo: .caption2) private var labelH: CGFloat = 20
     private let topInset: CGFloat = 24
     private let baseInset: CGFloat = 36
     private let unitW: CGFloat = 44
@@ -32,7 +32,7 @@ struct SpendingLineChart: View {
         if peak <= 0 {
             Text("No spending this month yet")
                 .scaledFont(size: 14, weight: .medium)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.mutedText(for: colorScheme))
                 .frame(maxWidth: .infinity, minHeight: plotH * 0.6)
                 .padding(.horizontal, 20)
         } else {
@@ -187,7 +187,7 @@ struct SpendingLineChart: View {
         HStack(spacing: 0) {
             ForEach(points.indices, id: \.self) { i in
                 Text(verbatim: "\(points[i].day)")
-                    .scaledFont(size: 10, weight: i == selected ? .bold : .medium)
+                    .scaledFont(size: 11, weight: i == selected ? .bold : .medium)
                     .foregroundStyle(labelColor(i, selected: selected))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)

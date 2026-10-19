@@ -4,7 +4,7 @@ import os
 
 @Observable
 final class SettingsViewModel: Identifiable {
-    /// Kept in library order (`Currency.allCases`), so the pickers list them the same way.
+    /// In the order the user added them; the first is the default currency (`MainCurrencies.primary`).
     private(set) var mainCurrencies: [Currency]
     /// Collapsed shows only the main currencies; expanded adds the rest of the library below them.
     private(set) var showsAllCurrencies = false
@@ -41,7 +41,7 @@ final class SettingsViewModel: Identifiable {
         self.widget = store.widget
     }
 
-    /// Main currencies first, then (when expanded) the others, each part in library order.
+    /// Main currencies first (in their own order), then (when expanded) the others in library order.
     var visibleCurrencies: [Currency] {
         guard showsAllCurrencies else { return mainCurrencies }
         return mainCurrencies + Currency.allCases.filter { !mainCurrencies.contains($0) }
@@ -68,7 +68,8 @@ final class SettingsViewModel: Identifiable {
         if isSelected(currency) {
             mainCurrencies.removeAll { $0 == currency }
         } else {
-            mainCurrencies = Currency.allCases.filter { $0 == currency || mainCurrencies.contains($0) }
+            // At the end: the first one is the default currency, so adding must not move it.
+            mainCurrencies.append(currency)
         }
         store.mainCurrencies = mainCurrencies
         // The widget's default currency follows the first main currency.

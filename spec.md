@@ -47,7 +47,9 @@ Core concepts:
 
 | Item | Value |
 |---|---|
-| Platform | iOS (iPhone; portrait). The app target has `TARGETED_DEVICE_FAMILY = 1` |
+| Platform | iOS, iPhone only (`TARGETED_DEVICE_FAMILY = 1`), **including iPhone Duo** (outer display, inner display, partially folded; every pose). Layout rules: §8.4 |
+| Orientations | **Portrait only** on iPhone (`INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait`, app target, Debug + Release; landscape was turned off by the user, T-101). The `_iPad` orientation key is still set but has no effect (`TARGETED_DEVICE_FAMILY = 1`). The iPhone Duo inner display still resizes and can be held wide, so the layout must still adapt (§8.4) |
+| SDK | Xcode 27.1 / iOS SDK 27.1 (needed for `ArrangementView` and `toolbarVerticalEdge`; runtime-gated with `#available(iOS 27.1, *)`, §8.4) |
 | Deployment target | **iOS 26.6**, set once at the project level ✅ (Liquid Glass `.glassEffect` needs iOS 26 or later) |
 | Xcode project | `Mono.xcodeproj` |
 | Targets | `Mono` (app), `MonoTests` (unit), `MonoUITests` (UI) |
@@ -97,7 +99,7 @@ Use any installed **iOS 27** simulator (`xcrun simctl list devices`) (the app ta
 | Observation | **Observation** (`@Observable`, `@Bindable`, `@State` ownership) | `ObservableObject`, `@Published`, `@StateObject`, `@ObservedObject`, Combine |
 | Persistence | **SwiftData** (`@Model`, `@Query`, `ModelContext`, `VersionedSchema`) | Core Data, `UserDefaults` for domain data, files |
 | Concurrency | **Swift Concurrency** (`async/await`, `Task`, `Task.sleep(for:)`, `.task {}` modifier), Swift 6 strict checking | `DispatchQueue.main.asyncAfter`, GCD, completion handlers |
-| Navigation | `NavigationStack` + `navigationDestination`, `sheet`, `fullScreenCover` | `NavigationView` |
+| Navigation | `NavigationStack` + `navigationDestination`, `sheet`, `fullScreenCover`; `paneSheet` where a screen can sit in a two-pane pane; the block editor is pushed in the Blocks pane (§8.4.2) | `NavigationView` |
 | Charts | **Swift Charts** for standard charts. Exception by decision: the Trends day chart is a custom `Canvas` monotone spline with edge overrun (`SpendingLineChart`), a look Swift Charts can't reproduce | custom drawing for standard charts |
 | Haptics | **`.sensoryFeedback(_:trigger:)`** in views | `UIImpactFeedbackGenerator` / `UINotificationFeedbackGenerator` |
 | Formatting | **`FormatStyle`** (`.formatted(...)`, `Decimal.FormatStyle.Currency`, `Date.FormatStyle`) | creating `DateFormatter` / `NumberFormatter` on the fly |
@@ -351,26 +353,38 @@ Navigation map:
 ```
 MonoApp
  ├─ OnboardingView                (until hasSeenOnboarding == true)
- └─ MonoMainView  [NavigationStack]
-     ├─ CreateBlockForm           (inline, when no blocks exist)
-     ├─ ExpenseEntryCard + SlideToConfirmButton
-     ├─ toolbar ◀ TrendsView      (content slides in from the left inside the main stack; the bar stays and morphs)
-     └─ toolbar ▶ BlocksView      (navigationDestination push)
-          ├─ CreateBlockView      (sheet, .height(200) detent, darker in dark mode)
-          └─ EditBlockView        (fullScreenCover(item:))
+ └─ MonoMainView
+     ├─ single / createOnly  [NavigationStack]   (portrait phone)
+     │   ├─ CreateBlockForm       (inline, when no blocks exist)
+     │   ├─ ExpenseEntryCard + SlideToConfirmButton
+     │   ├─ toolbar ◀ TrendsView  (content slides in from the left inside the stack; the bar stays and morphs)
+     │   │    ├─ SettingsView     (sheet, gear button)
+     │   │    └─ MonthYearPickerSheet (sheet)
+     │   └─ toolbar ▶ BlocksView  (navigationDestination push)
+     │        ├─ CreateBlockView  (sheet, [.height(scaled), .large])
+     │        └─ EditBlockView    (fullScreenCover(item:)) ▶ TransactionHistoryView (push)
+     └─ twoPane  (regular width ∧ wider than tall = Duo inner held wide; ArrangementView .split on 27.1+, HStack before)
+         ├─ Blocks pane  [own NavigationStack]
+         │   ├─ BlocksView        (pane root, principal ScreenTitle("BLOCKS"), leading Settings gear)
+         │   ├─ SettingsView      (in the pane, over BlocksView)
+         │   ├─ CreateBlockView   (paneSheet, inside the pane)
+         │   └─ EditBlockView     (pushed in the pane, own Back) ▶ TransactionHistoryView (push)
+         └─ Trends pane  [own NavigationStack]  TrendsView, principal ScreenTitle("TRENDS"); MonthYearPickerSheet (paneSheet, inside the pane)
 ```
+
+Layout modes (`createOnly` / `single` / `twoPane`) are defined in §8.4.1. Two-pane has no expense entry.
 
 | Screen | View files | ViewModel | Responsibilities |
 |---|---|---|---|
 | Onboarding | `Views/OnboardingView/OnboardingView.swift` | — (stateless) | Animated intro and "Get Started" → sets `hasSeenOnboarding` |
-| Main (expense entry) | `Views/MonoMainView/MonoMainView.swift`, `Components/ExpenseEntryCard.swift`, `Components/CreateBlockForm.swift` | `MonoMainViewModel` | Amount input (digits, `.` and `,` only), entry currency, selected block (kept valid as blocks change, defaults to the first; selecting a block resets the currency to the block's). Commit only via `SlideToConfirmButton`: drag the knob ≥85% of the track; the knob stays at the end with a checkmark and "ADDED" for 1.5 s, then springs back. With no blocks, `CreateBlockForm` (single name + currency row above the create button) is shown; creating the first block transitions to the expense card with a spring (form slides down, card scales in) |
-| Blocks | `Views/MonoMainView/BlocksView.swift`, `Components/SpendingCard.swift` | `BlocksViewModel` | List of blocks with today vs. yesterday. Custom glass back button (system back hidden). Edit mode (long-press 0.5 s → jiggle, delete badges, Delete All / Done replace the back button, scroll disabled), delete one (alert + 2 s "Deleted" toast), delete all (alert), drag to reorder |
+| Main (expense entry) | `Views/MonoMainView/MonoMainView.swift`, `Components/ExpenseEntryCard.swift`, `Components/CreateBlockForm.swift` | `MonoMainViewModel` | Amount input (digits, `.` and `,` only), entry currency, selected block (kept valid as blocks change, defaults to the first; selecting a block resets the currency to the block's). Commit only via `SlideToConfirmButton`: drag the knob ≥85% of the track; the knob stays at the end with a checkmark and "ADDED" for 1.5 s, then springs back. With no blocks, `CreateBlockForm` (single name + currency row above the create button) is shown; creating the first block transitions to the expense card with a spring (form slides down, card scales in). Every iPhone and the Duo inner display held tall (`single` / `createOnly`); two-pane (Duo inner held wide) shows Blocks + Trends instead (§8.4.2). Compacts when offered less than a scaled 320pt (§8.4.4) |
+| Blocks | `Views/MonoMainView/BlocksView.swift`, `Components/SpendingCard.swift` | `BlocksViewModel` | List of blocks with today vs. yesterday. Title: principal `ScreenTitle("BLOCKS")` (`navigationTitle("BLOCKS")` kept for the back label and the `navigationBars["BLOCKS"]` identifier). Pushed in `single` (system back, hidden only in edit mode; swipe right also goes back); the leading pane root in two-pane (no back, no swipe; leading Settings gear outside edit mode). Create = `paneSheet`, Edit block = pushed in the pane in two-pane, `fullScreenCover` otherwise; Create sheet has one `.height` detent (`.large` made it jump to full height with the keyboard). Edit mode (long-press 0.5 s → jiggle, delete badges, Delete All `trash` destructive `.topBarLeading` + Done `checkmark` `.pinnedTrailing`, scroll disabled), delete one (alert + 2 s "Deleted" toast), delete all (alert), drag to reorder |
 | Create block | `Components/CreateBlockView.swift` → `CreateBlockForm` (also inline on the main screen) | `CreateBlockViewModel(repository:defaultCurrency:)` | Name (required, `BlockName`) and currency (default: first main currency). The one place blocks are created: `create()` returns `false` and sets `errorMessage` on failure, so the form stays open. Parents build it with `makeCreateBlockViewModel()` |
-| Edit block | `Components/EditBlockView.swift` (`ScrollView` + `SwipeToDeleteRow`) | `EditBlockViewModel` | Rename. Currency menu; the ratio card is always shown and its rate field unlocks once a different currency is picked (pre-filled with the default rate). Save multiplies **every past transaction** by the rate. Latest 5 transactions (`TransactionRow` in `SwipeToDeleteRow`) and "more" → History. "SAVE CHANGES" only appears once the name or currency changed |
+| Edit block | `Components/EditBlockView.swift` (`ScrollView` + `SwipeToDeleteRow`) | `EditBlockViewModel` | Close = `chevron.left` "Back" at `.cancellationAction`, always `dismiss` (pops in the pane, where the system back is hidden; closes the cover in `single`). Rename. Currency menu; the ratio card is always shown and its rate field unlocks once a different currency is picked (pre-filled with the default rate). Save multiplies **every past transaction** by the rate. Latest 5 transactions (`TransactionRow` in `SwipeToDeleteRow`) and "more" → History. "SAVE CHANGES" only appears once the name or currency changed |
 | Transaction history | `Components/TransactionHistoryView.swift`, `Components/RecentTransactionsList.swift` | `TransactionHistoryViewModel` (owned by `EditBlockViewModel.history`) | Latest 5 (`recent`) on Edit block and all transactions here; segmented sort (date: newest first, ties largest first; amount: largest first, ties newest first; then by id); the one swipe-to-delete path for both lists |
-| Settings | `Views/SettingsView/SettingsView.swift` (sheet), `WidgetSettingsView.swift` (push) | `SettingsViewModel(store:refreshWidget:eraseAllData:)` | Opened by the leading gear button while Trends is shown. Main currencies (toggle 3–5 from the library), language menu (System + 8 languages, fixed order), Widget page (`WidgetSettings`: small and medium source = all blocks or one block, a deleted block falls back to all; large = 2–3 blocks in chosen order, topped up with the first blocks; total currency, default = first main currency; every widget, language or followed main-currency change calls `refreshWidget` → `WidgetSync.scheduleRefresh`), Data card with Erase All Data (confirmation alert, closes Settings on success), Privacy Policy and Support links at the bottom (`AppLinks`) |
+| Settings | `Views/SettingsView/SettingsView.swift` (sheet), `WidgetSettingsView.swift` (push) | `SettingsViewModel(store:refreshWidget:eraseAllData:)` | Opened by the leading gear button while Trends is shown (`single`, sheet), or by the Blocks pane's leading gear (two-pane, shown in place inside the Blocks pane, `SettingsView(onClose:)`). Close = `xmark` at `.cancellationAction`. Scroll views (Settings, Widget) hide indicators. Main currencies (toggle 3–5 from the library), language menu (System + 8 languages, fixed order), Widget page (`WidgetSettings`: small and medium source = all blocks or one block, a deleted block falls back to all; large = 2–3 blocks in chosen order, topped up with the first blocks; total currency, default = first main currency; every widget, language or followed main-currency change calls `refreshWidget` → `WidgetSync.scheduleRefresh`), Data card with Erase All Data (confirmation alert, closes Settings on success), Privacy Policy and Support links at the bottom (`AppLinks`) |
 | Widget | `MonoWidget/` extension (`MonoWidget`, `MonoTimelineProvider`, `MonoWidgetView`, `WidgetLineChart`, `WidgetSnapshot+Samples`, own `PrivacyInfo.xcprivacy`) | — | Reads only `WidgetSnapshot` (one `Panel` each for small and medium, 2–3 for large; JSON in the App Group `group.mikhailromaniuk.Mono`), never the SwiftData store. The app's `WidgetSync` (in `AppDependencies.widgetSync`, off for UI tests) reads the models on the main actor, builds with `WidgetSnapshotBuilder` (pure; parts are rounded so needs + extra + wants = total) and writes in the background, serialized; it runs after every `ModelContext.didSave` and setting change (debounced 0.3 s) on launch, and on activation only when the day changed (`refreshIfNewDay` from `onDayChange`), skipping a rebuild superseded by a newer one, then reloads the timeline. The file is written with `.completeFileProtectionUntilFirstUserAuthentication` so the widget can read it while the device is locked. A widget tap is handled once (`takeEntryRequest`) and ignored during onboarding. The timeline has an entry now and at midnight; `WidgetSnapshot.current(at:)` zeroes a past month's snapshot. The widget has its own `Localizable.xcstrings` |
-| Trends | `Views/TrendsView/TrendsView.swift`, `Components/TrendBlockCard.swift`, `Components/SpendingLineChart.swift`, `Components/AnalysisBlock.swift`, `Components/MonthYearPickerSheet.swift` | `TrendsViewModel` | Opened by the top-left button or a right swipe on the expense card; only the content slides in from the left while the main top bar stays: TODAY slides out right as TRENDS arrives from the left, and the trailing Blocks button becomes a `chevron.right` back button (closes; so does a left swipe while no chart is expanded). Bottom `CapsuleButton` shows the month/year and opens a wheel picker sheet (selection clamped to −24 months … December 2100). One collapsible glass card per block (expanded set lives in `TrendsViewModel`): collapsed shows name + month total; expanded moves the total to the leading edge and adds bordered needs/extra/wants pills and a scrollable per-day spline chart centred on today |
+| Trends | `Views/TrendsView/TrendsView.swift`, `Components/TrendBlockCard.swift`, `Components/SpendingLineChart.swift`, `Components/AnalysisBlock.swift`, `Components/MonthYearPickerSheet.swift` | `TrendsViewModel` | `TrendsView(viewModel:onClose:)` (no header of its own). Two-pane: the trailing pane (`onClose: nil`, no close / swipe-to-close), in its own `NavigationStack` with a principal `ScreenTitle("TRENDS")` (identifier `trendsPaneHeader`): same bar height and scroll edge effect as the Blocks pane. With a vertical bar (Duo outer display) the `single` overlay's title is the main bar's principal `ScreenTitle("TRENDS")`. Month button is always a bottom `safeAreaInset`; the picker opens with `paneSheet`. `single`: opened by the top-left button or a right swipe on the expense card; only the content slides in from the left while the main top bar stays: TODAY slides out right as TRENDS arrives from the left, and the trailing Blocks button becomes a `chevron.right` back button (closes; so does a left swipe while no chart is expanded). Bottom `CapsuleButton` shows the month/year and opens a wheel picker sheet (selection clamped to −24 months … December 2100). One collapsible glass card per block (expanded set lives in `TrendsViewModel`): collapsed shows name + month total; expanded moves the total to the leading edge and adds bordered needs/extra/wants pills and a scrollable per-day spline chart centred on today |
 
 ### 7.1 Reordering contract (Blocks)
 - `BlocksViewModel.localBlocks` mirrors the `@Query` result. `syncBlocks` updates it **only when not dragging and not in edit mode**, so live store updates can't fight the gesture. `endEditMode(with:)` re-syncs when edit mode ends.
@@ -400,9 +414,9 @@ Shared UI lives in `Views/Components/`. **Always prefer these over new ad-hoc st
 |---|---|---|
 | `glassCard()` | `.glassCard(cornerRadius: CGFloat = 30, isStatic: Bool = false)` | Liquid Glass surface with a gradient hairline border (`ExpenseEntryCard`, `TrendBlockCard`, `SpendingCard`, ratio card). `isStatic: true` cross-fades the glass to a solid look-alike for views that rotate (Liquid Glass doesn't follow transforms); used for the edit-mode jiggle |
 | `secondaryBlock()` | `.secondaryBlock(cornerRadius: CGFloat = 16)` | Solid dark gray / light gray surface for pills, fields, `AnalysisBlock`, transaction rows |
-| `CapsuleButton` | `CapsuleButton(title: LocalizedStringKey, isEnabled:action:)` / `CapsuleButton(verbatim:…)` for data | Full-width 70pt bottom action: solid white (dark) / black (light). Disabled: dimmed solid in dark mode, the disabled-slider glass look (no live glass) in light mode |
-| `GlassCircleButton` | `GlassCircleButton(systemName:label:action:)` | 52pt single-layer interactive glass circle for every top-bar button (use with `.sharedBackgroundVisibility(.hidden)`) |
-| `SlideToConfirmButton` | `SlideToConfirmButton(title:isEnabled:isCompleted:onConfirm:)` | 70pt track with a draggable knob; glass when idle, solid when enabled/completed; checkmark + "ADDED" while `isCompleted`; `onConfirm` returns success; VoiceOver action gated on `isEnabled` |
+| `CapsuleButton` | `CapsuleButton(title: LocalizedStringKey, isEnabled:action:)` / `CapsuleButton(verbatim:…)` for data | Full-width bottom action (70pt `@ScaledMetric`, same as `SlideToConfirmButton`): solid white (dark) / black (light). Disabled: dimmed solid in dark mode, the disabled-slider glass look (no live glass) in light mode |
+| `GlassCircleButton` | `GlassCircleButton(systemName:label:action:)` | 52pt single-layer interactive glass circle, **non-toolbar uses only** (a custom view in a `ToolbarItem` is never presented in a vertical bar, §8.4.3). Currently has **no callers**; removal needs approval (T-122) |
+| `SlideToConfirmButton` | `SlideToConfirmButton(title:isEnabled:isCompleted:onConfirm:)` | 70pt `@ScaledMetric` track with a draggable knob; glass when idle, solid when enabled/completed; checkmark + "ADDED" while `isCompleted`; `onConfirm` returns success; VoiceOver action gated on `isEnabled` |
 | `AmountLabel` | `AmountLabel(amount: Decimal, currency: Currency?, size:weight:alignment:)` (amounts via `Decimal.amountText`; `—` for an unknown currency) | Amount + currency on one baseline; steps the font down 3pt (4 sizes), then wraps the currency to a second line |
 | `TransactionRow` | `TransactionRow(transaction:currency: Currency?)` | Date, time and amount of one transaction (no background; drawn by `SwipeToDeleteRow`) |
 | `CurrencyPicker` | `CurrencyPicker(selection:size:)` or `CurrencyPicker(selection:) { label }` | The one currency menu (create form, Edit block, expense card) |
@@ -413,7 +427,12 @@ Shared UI lives in `Views/Components/`. **Always prefer these over new ad-hoc st
 | `onDayChange(perform:)` | `.onDayChange { today = .now }` | Midnight (`NSCalendarDayChanged`) and app-became-active refresh for "today" state (main title, block cards) |
 | `dismissKeyboardOnSwipeDown(_:)` | `.dismissKeyboardOnSwipeDown($focus)` | Clears focus on a mostly vertical downward swipe |
 | `onHorizontalSwipe(isEnabled:left:right:)` | `.onHorizontalSwipe(left:right:)` | Screen navigation by a clearly horizontal swipe (main card ↔ Blocks / Trends, swipe back) |
-| `monoSheetBackground()` | `.monoSheetBackground()` | Small bottom sheets (month picker, new block): darker background in dark mode |
+| `monoSheetBackground()` | `.monoSheetBackground()` | Small bottom sheets (month picker, new block): darker background in dark mode. Detents: Create block `[.height(scaled)]` only; month picker `[.height(scaled), .large]` (§8.4.4) |
+| `readableColumn(maxWidth:)` | `.readableColumn(maxWidth: 600)` | Caps and centres content width **only in regular width**; no-op in compact. Widths: §8.4.4 |
+| `paneSheet(isPresented:detents:content:)` | `.paneSheet(isPresented: $show, detents: [.height(h)]) { … }` | Sheet that stays **inside its pane** when `\.presentsInPane` is true (two-pane): a panel at the content's natural height (no `ViewThatFits`: it bounced with the keyboard), drag handle, modal dim. Otherwise the system `sheet` with `detents`. Presented views close via `@Environment(\.paneClose)` when set, else `dismiss`. `paneClose` is `PaneCloseAction?` (`Equatable` wrapper, `callAsFunction`): a bare closure in an `@Entry` would invalidate every reader on each update |
+| `ScreenTitle` | `ScreenTitle("TRENDS")` | The tracked all-caps top-bar title (16 bold, tracking 2, header trait): BLOCKS (`BlocksView` principal), TRENDS (Trends pane principal, morphing title, vertical-bar principal) |
+| `readsVerticalToolbar(_:)` | `.readsVerticalToolbar($isToolbarVertical)` | Writes whether bars are vertical (`toolbarVerticalEdge != nil`, iOS 27.1+; `false` before) |
+| `ToolbarItemPlacement.pinnedTrailing` | `ToolbarItem(placement: .pinnedTrailing)` | Prominent trailing item (Done): `.topBarPinnedTrailing` on iOS 27+, `.topBarTrailing` before |
 | `SanitizedTextField` | `SanitizedTextField(_ placeholder:text:)` | Text field for a view-model string cleaned in `didSet` (amount, exchange rate): edits a local copy so the cleaned value reaches the screen |
 
 **Known exceptions to the three surface styles** (deliberate; revisit with F10 themes):
@@ -432,13 +451,84 @@ Shared UI lives in `Views/Components/`. **Always prefer these over new ad-hoc st
 ✅ Screen background is the `monoBackground` asset color; secondary blocks use `Color.secondaryBlockFill(for:)`.
 Colors are currently repeated per view by branching on `@Environment(\.colorScheme)`. Replace this with a single `Theme` / color tokens (`Color.monoBackground`, `.monoCard`, `.monoAccent`, …) defined once (asset catalog colors with light and dark variants, or a `ShapeStyle` extension). This is also the foundation for F10 (multiple themes).
 
-### 8.3 Accessibility (✅ labels, slide-to-add action, Move up/down, chart adjustable action with currency and scroll-to-day, Reduce Motion for jiggle and Trends, Dynamic Type via `scaledFont` (small sheet detents scale with `@ScaledMetric`; the widget uses `@ScaledMetric` labels capped at `.xxLarge`), 44 pt minimum tap targets (currency menus, links), accessibility identifiers for UI tests (`amountField`, `blockNameField`, `createBlockButton`), VoiceOver announcements for "ADDED" and "Deleted"; translations ✅)
-- Every icon-only button has an `accessibilityLabel` (toolbar Trends/Blocks, close, delete badge).
+### 8.3 Accessibility (✅ labels, slide-to-add action, Move up/down, chart adjustable action with currency and scroll-to-day, Reduce Motion for jiggle and Trends, Dynamic Type via `scaledFont` (small sheet detents scale with `@ScaledMetric`; the widget uses `@ScaledMetric` labels capped at `.xxLarge`), 44 pt minimum tap targets (currency menus, links), accessibility identifiers for UI tests (`amountField`, `blockNameField`, `createBlockButton`, `trendsPaneHeader`), VoiceOver announcements for "ADDED" and "Deleted"; translations ✅)
+- Every icon-only button has a label: toolbar items are `Button(title, systemImage:)` (title = VoiceOver label, also shown in vertical bars / overflow); delete badge has an `accessibilityLabel`.
 - Amounts are read with their currency.
-- ✅ Dynamic Type: `scaledFont` everywhere. Exceptions on purpose: the 88pt amount field (display-sized, shrinks with digit count) and the top-bar icon, capped at `.xxxLarge` inside its fixed 52pt circle.
+- ✅ Dynamic Type: `scaledFont` everywhere. Exception on purpose: the 88pt amount field (display-sized, shrinks with digit count and on short heights, §8.4.4). Top-bar buttons are system toolbar items (system Dynamic Type and Large Content Viewer).
 - The "Today" title reads the full date; menus (currency, block) have labels and values; secondary text uses `.secondary` (not `.gray`) for contrast.
 - Every gesture-only action has a button alternative (slide-to-add has an `accessibilityAction`; reorder needs `accessibilityAction`s or a Move button).
-- Respect Reduce Motion for the jiggle, the Trends slide and the onboarding slide-ins (fade only).
+- Respect Reduce Motion for the jiggle, the Trends slide, the onboarding slide-ins and in-pane sheets / covers (fade only).
+- In-pane sheets / covers are modal for VoiceOver.
+
+### 8.4 iPhone Duo & adaptive layout ✅ (open-pose Duo check pending, T-120)
+
+Mono resizes to any container: every iPhone in portrait (the app is portrait only, §2), the iPhone Duo outer display, and the inner display (held tall or wide, flat or partially folded; it resizes and rotates despite the portrait-only key). Rules:
+- Lay out from **size classes** and the measured container, never from the screen. No `UIScreen`, `userInterfaceIdiom` or interface-orientation checks (none exist in `Mono/`; keep it that way).
+- Prefer system containers (`NavigationStack`, `ArrangementView`, system bars) over hand-made geometry. Never animate offsets on fold or size changes.
+
+#### 8.4.1 Layout modes
+
+`LayoutMode` (`Services/LayoutMode.swift`, `nonisolated` enum, pure, no SwiftUI import): `resolve(isRegularWidth:isWiderThanTall:hasBlocks:)`. `MonoMainView` passes `horizontalSizeClass == .regular` and `isWiderThanTall` from its container (`onGeometryChange`).
+
+| Mode | When | Main screen |
+|---|---|---|
+| `twoPane` | regular width **and** wider than tall (Duo inner display held wide); blocks or not | Blocks pane + Trends pane, **no expense entry** (§8.4.2) |
+| `single` | otherwise (every iPhone, Duo outer display, Duo inner display held tall) ∧ blocks exist | Expense entry; Trends overlay + morphing top bar; Blocks push; horizontal swipes |
+| `createOnly` | as `single`, no blocks | `CreateBlockForm` only |
+
+`isWiderThanTall` is re-decided **only when the measured width changes** (stored `measuredWidth`): rotating or folding always changes the width, while the keyboard only takes height. Re-measuring on height made a tall screen "wider" when the keyboard opened, which flipped the layout and closed the keyboard.
+
+#### 8.4.2 Two-pane main screen
+
+- iOS 27.1+: `ArrangementView { blocksPane } secondary: { trendsPane }` + `.arrangementViewStyle(.split)`: two-pane only runs wide, so the panes sit side by side and the fold runs between them. Earlier: `HStack` (no foldable before 27.1; in practice unreachable, iPhones are portrait only). Never inside a `ScrollView` / `List`.
+- The arrangement sets `\.presentsInPane = true`.
+- **Blocks pane**: its own `NavigationStack` with `BlocksView` as root (principal `ScreenTitle("BLOCKS")`; no back button, no swipe-back) and a leading Settings gear (`gearshape`; hidden in edit mode, where Delete All takes the spot). Settings opens **in this pane**, over Blocks (`SettingsView(viewModel:onClose:)`); Trends stays visible.
+- **Trends pane**: its own `NavigationStack` with `TrendsView(viewModel:)` (inline title mode) and a principal `ScreenTitle("TRENDS")` (identifier `trendsPaneHeader`): same bar height and scroll edge effect as the Blocks pane; no close / swipe-to-close; month button in `safeAreaInset(edge: .bottom)`.
+- In-pane presentations: `CreateBlockView` (`paneSheet`), `EditBlockView` (pushed onto the Blocks pane's stack via `navigationDestination(isPresented:)`, its own Back button, system back hidden; its own stack only as a `fullScreenCover` in `single`; there is no `paneCover`), `MonthYearPickerSheet` (`paneSheet`) and Settings each open inside their own pane. Outside panes they are the system sheet / `fullScreenCover` as before.
+- Entering two-pane (`onChange(of: isTwoPane, initial: true)`): clears focus, builds `trendsViewModel` (if missing or the overlay was open) and `blocksViewModel` (if missing), then `MonoMainViewModel.enterTwoPane()` clears `showTrends` and `showBlocks`. The view models are kept while the mode lasts.
+- Leaving two-pane clears in-pane Settings (it would pop up again as a sheet) and lands on the entry with Trends closed.
+- Widget tap (`openExpenseEntry`) in two-pane only closes Settings (no entry to focus).
+- Mode switches cross-fade (`.smooth(duration: 0.3)` on `isTwoPane`). One `@FocusState` (`ExpenseEntryCard.Field?`), owned by `MonoMainView`.
+
+#### 8.4.3 Bars and toolbar items
+
+- Every toolbar item is `Button(title, systemImage:, action:)` written directly in the `ToolbarItem` (system Liquid Glass, no custom view): only icon + title items appear in vertical bars, and as icon + title in the overflow menu. `GlassCircleButton` is never used in a toolbar.
+- `single` toolbar: principal TODAY / TRENDS morphing title (custom view, `titleShift` 120); leading Trends (`chart.line.uptrend.xyaxis`) / Settings (`gearshape`) while Trends shows; trailing Blocks (`rectangle.grid.1x2`) / Back (`chevron.right`) while Trends shows.
+- **Vertical bar** (Duo outer display): `MonoMainView` reads it with `readsVerticalToolbar($isToolbarVertical)` (`toolbarVerticalEdge`, 27.1+). Then there is no TODAY / date title, the card starts higher (top padding 4 instead of 17), and while the Trends overlay is open the principal shows `ScreenTitle("TRENDS")`.
+- Push screens (Blocks in `single`, Transaction history, Widget settings): **system back** (Liquid Glass chevron, first in a vertical bar, edge swipe-to-pop; the custom right swipe stays). Blocks hides it only in edit mode.
+- Modal closes: `.cancellationAction` (Settings `xmark` "Close", Edit block `chevron.left` "Back").
+- Blocks edit mode: Delete All (`trash`, destructive, `.topBarLeading`); Done (`checkmark`, `.pinnedTrailing` = `.topBarPinnedTrailing` on 27+).
+- Sheets keep vertical bars on the outer display (default); `toolbarVerticalBehavior(.disabled)` only if a sheet breaks, with the reason in a `///` doc.
+- Every toolbar title is a `LocalizedStringKey` in `Localizable.xcstrings` (all 7 translations).
+
+#### 8.4.4 Sizing
+
+| Content | `readableColumn` max width (regular width only) |
+|---|---|
+| `CreateBlockForm` (inline) | 480 (no-op today: `createOnly` is compact width only) |
+| Onboarding | 560 |
+| `BlocksView` cards | 600 (single column: the reorder math in §7.1 assumes one column) |
+| `TrendBlockCard`s + month button | 640 |
+| Settings, Widget settings | 560 |
+
+- `ExpenseEntryCard` compacts when the height it is offered is below its full layout's natural height (a `@ScaledMetric` 320pt, so it follows Dynamic Type): the currency pill joins the BLOCK row, paddings tighten, and the amount font shrinks with the offered height (88pt at 320pt, min 32pt). Triggers: keyboard open on the short outer display, AX sizes. `AdaptiveLayoutUITests` checks the slider stays above the keyboard.
+- `SlideToConfirmButton` / `CapsuleButton` height: 70pt `@ScaledMetric`.
+- Small sheets: `CreateBlockView` `[.height(scaled)]` only (with `.large` the sheet jumped to full height when the name field's keyboard opened); `MonthYearPickerSheet` `[.height(scaled), .large]`. In a pane both use the `paneSheet` panel at natural height.
+- Settings and Widget settings scroll views hide indicators.
+
+#### 8.4.5 Fold and reserved regions
+
+- The fold (division) and camera handling in two-pane are left to `ArrangementView` and the system containers; no `reservedRegions` code, no per-view fold code (pane-level occlusion padding, T-113, was dropped).
+- The inner display is two-pane when held wide and `single` when held tall, assuming it reports regular width in every wide pose, flat or folded (to confirm, T-120). Held tall, `single` spans the fold.
+
+#### 8.4.6 Test matrix
+
+Outer display (vertical bar, keyboard open) · inner held tall (`single`) · inner held wide (panes side by side) · partially folded, tall + wide · a non-Duo iPhone (portrait only, `single`) · AX5 Dynamic Type · Reduce Motion · keyboard open in each. Check every screen, sheet and cover, in and out of panes; the root `privacyCover()` still hides both panes.
+
+Done: the accessibility and guidelines audits (2026-10-19, T-117 / T-118). Open: the open-pose (partially folded) Duo check needs Device Hub (T-120).
+
+Open questions:
+- Does the inner display stay regular width in every wide partially folded pose? If not, it falls back to `single` across the fold (T-120).
 
 ---
 
@@ -463,14 +553,15 @@ Colors are currently repeated per view by branching on `@Environment(\.colorSche
 | Services (pure) | Swift Testing | Value inputs, no SwiftData. Table-driven (`@Test(arguments:)`) where cases share a shape (conversion, input sanitising); `TrendAnalysis` / aggregation use worked scenarios |
 | Repositories | Swift Testing | Real SwiftData with `ModelConfiguration(isStoredInMemoryOnly: true)` |
 | ViewModels | Swift Testing | Inject repositories through `init`: in-memory SwiftData ones for the happy path, failing fakes for error paths (`SaveFailureTests`), `FixedRateConverter`. Assert state transitions and intents (`canSave`, selection sync, reorder indices, delete flows) |
-| UI | XCTest (`MonoUITests`) | Launch with `-uiTesting -hasSeenOnboarding YES` (in-memory store, see `LaunchArguments`). `MonoUITests`: an empty store shows the create-block form. `ExpenseEntryUITests`: the pill menus close the keyboard; a tap in edit mode doesn't open the editor |
+| UI | XCTest (`MonoUITests`) | Launch with `-uiTesting -hasSeenOnboarding YES` (in-memory store, see `LaunchArguments`). `MonoUITests`: an empty store shows the create-block form. `ExpenseEntryUITests`: the pill menus close the keyboard; a tap in edit mode doesn't open the editor. `AdaptiveLayoutUITests`: landscape shows Blocks + Trends panes and no entry, Settings opens in the leading pane with Trends still visible, portrait returns to the entry; Add block opens in the Blocks pane and keeps the keyboard (both skipped unless the window turns wide, so they skip on iPhones, portrait only, and run where the window rotates, e.g. the Duo inner display); the keyboard leaves the slider visible |
+| Adaptive layout | Swift Testing + manual matrix | `LayoutModeTests`: all 8 combinations (`@Test(arguments:)`): regular ∧ wide × blocks or not → `twoPane` (2); the other 3 size combos with blocks → `single` (3), without → `createOnly` (3). `MonoMainViewModelTests`: `enterTwoPane()` closes Trends, closes Blocks, and changes nothing when nothing is open. Pose matrix §8.4.6 by hand (T-120) |
 
 Conventions:
 - Test module: `@testable import Mono`. One suite per file in `MonoTests/`; shared helpers (`calendar`, `date`, `makeContainer`, `FixedRateConverter`) live in `TestSupport.swift`.
 - One test `struct` per unit (`TrendAnalysisTests`, `MonoMainViewModelTests`, …). Mark it `@MainActor` when it touches main-actor types.
 - Inject the date and calendar into anything that depends on "today", so tests are deterministic (`SpendingAggregator`, `TrendsViewModel(now:calendar:)`, `SpendingBlock.total(onDayOf:calendar:)`).
 
-Current coverage: `TrendAnalysisTests`, `SpendingAggregatorTests`, `StaticRatesConverterTests`, `AmountInputTests`, `TransactionSortingTests` (pure services, fixed UTC calendar); `BlockRepositoryTests`, `ExpenseRepositoryTests` (in-memory SwiftData, no manual saves: order compaction, tie-breaker, reorder, cascade, deleteAll, name trimming/empty, currency rounding/limits, unknown currency, entry time zone); `MonoMainViewModelTests` (sanitising, `canSave`, selection, add, Trends/Blocks exclusivity); `BlocksViewModelTests` (drag shift, reorder, sync in edit mode, delete, delete all, intents); `CreateBlockViewModelTests`; `DayComparisonTests`; `PersistenceTests` (on-disk reopen, V1 → V2 migration); `SaveFailureTests` (failing fake repositories: reorder restore, create keeps form, add error, currency-before-rename); `DecimalTests`; `EditBlockViewModelTests` (`hasChanges`, `isValid`, `parsedRate`, one-separator rate input, `saveChanges`); `TransactionHistoryViewModelTests` (`recent`, sort, delete + failed delete); `StoreBackupTests` (pre-migration backup); `TrendsViewModelTests`, `TrendsViewModelExpansionTests`. `BlocksViewModelTests` also covers `move(_:by:)` and `isAlive` after delete. Missing: a full UI smoke flow (add expense → see it on Blocks).
+Current coverage: `TrendAnalysisTests`, `SpendingAggregatorTests`, `StaticRatesConverterTests`, `AmountInputTests`, `TransactionSortingTests` (pure services, fixed UTC calendar); `BlockRepositoryTests`, `ExpenseRepositoryTests` (in-memory SwiftData, no manual saves: order compaction, tie-breaker, reorder, cascade, deleteAll, name trimming/empty, currency rounding/limits, unknown currency, entry time zone); `MonoMainViewModelTests` (sanitising, `canSave`, selection, add, Trends/Blocks exclusivity, `enterTwoPane`, widget entry request taken once); `LayoutModeTests`; `BlocksViewModelTests` (drag shift, reorder, sync in edit mode, delete, delete all, intents); `CreateBlockViewModelTests`; `DayComparisonTests`; `PersistenceTests` (on-disk reopen, V1 → V2 migration); `SaveFailureTests` (failing fake repositories: reorder restore, create keeps form, add error, currency-before-rename); `DecimalTests`; `EditBlockViewModelTests` (`hasChanges`, `isValid`, `parsedRate`, one-separator rate input, `saveChanges`); `TransactionHistoryViewModelTests` (`recent`, sort, delete + failed delete); `StoreBackupTests` (pre-migration backup); `TrendsViewModelTests`, `TrendsViewModelExpansionTests`. `BlocksViewModelTests` also covers `move(_:by:)` and `isAlive` after delete. Missing: a full UI smoke flow (add expense → see it on Blocks).
 
 ---
 
@@ -486,20 +577,22 @@ Mono/
 │                   CurrencyConverter + StaticRatesConverter, TransactionSorting, TrendAnalysis, SpendingAggregator, AmountInput,
 │                   BlockName, ExpenseName, DayComparison, PersistenceError (+ ExchangeRate, Error.userMessage), StoreBackup,
 │                   SettingsStore (+ MainCurrencies, UserDefaultsSettingsStore), UserText, DataEraser,
-│                   WidgetSnapshotBuilder, WidgetSync
+│                   WidgetSnapshotBuilder, WidgetSync, LayoutMode
 ├── ViewModels/     One @Observable per screen/feature
 ├── Views/
 │   ├── LaunchView.swift         (shown while the store opens)
 │   ├── DatabaseErrorView.swift  (store can't be opened)
 │   ├── Components/     Shared design system (GlassCardModifier, SecondaryBlockModifier, SheetBackgroundModifier,
-│   │                   CapsuleButton, SlideToConfirmButton, GlassCircleButton, AmountLabel, TransactionRow, SwipeToDeleteRow,
+│   │                   CapsuleButton, SlideToConfirmButton, GlassCircleButton (no callers), ScreenTitle, AmountLabel, TransactionRow, SwipeToDeleteRow,
 │   │                   CurrencyPicker, NoTransactionsLabel, EmptyStateLabel, SanitizedTextField, SettingsSectionHeader)
 │   ├── OnboardingView/
 │   ├── MonoMainView/   Main + Blocks screens, Components/ (incl. SpendingCardContent, RecentTransactionsList)
 │   └── TrendsView/     Trends screen, Components/ (TrendBlockCard, SpendingLineChart, AnalysisBlock, MonthYearPickerSheet)
 ├── Extensions/     Date.monthYearString, Logger.persistence, Color+Mono tokens,
 │                   AnyTransition.swipeDeleteRow, dismissKeyboardOnSwipeDown, HorizontalSwipe (onHorizontalSwipe),
-│                   ScaledFont, DayChange (onDayChange), ErrorAlert
+│                   ScaledFont, DayChange (onDayChange), ErrorAlert, ReadableColumn (readableColumn(maxWidth:)),
+│                   PanePresentation (presentsInPane, paneClose, paneSheet),
+│                   ToolbarVertical (readsVerticalToolbar), ToolbarItemPlacement+Pinned (pinnedTrailing)
 ├── Resources/      Assets.xcassets (AppIcon, MonoBackground, LaunchLogo)
 └── Localizable.xcstrings (String Catalog, English source + 7 translations; Xcode fills it on build)
 Shared/             Compiled into both the app and the widget: WidgetSnapshot, WidgetSnapshotStore, MonotonePath
@@ -525,7 +618,7 @@ Conventions:
 
 ## 12. Migration roadmap (current → target MVVM)
 
-Run these phases in order. Each one leaves the app shippable. Phases 1–6 and 8 are done ✅; 7 and 9 are partly done.
+Run these phases in order. Each one leaves the app shippable. Phases 1–6 and 8 are done ✅; 7, 9 and 10 are partly done (10: only T-120 open).
 
 1. ✅ **Cleanup.** Delete the legacy files (§7.3). Unify the deployment target. Unify block sort order. Rename the mismatched files.
 2. ✅ **Concurrency.** Replace every `DispatchQueue.main.asyncAfter` with `Task { try? await Task.sleep(for:) }` (stored and cancellable). Switch to **Swift 6** language mode and fix the diagnostics.
@@ -536,3 +629,98 @@ Run these phases in order. Each one leaves the app shippable. Phases 1–6 and 8
 7. 🟡 **Theme tokens and accessibility.** Accessibility ✅; central color tokens still in progress (§8.2).
 8. ✅ **Tests.** ViewModel and repository test suites (§10).
 9. 🟡 **New features.** F11 localization ✅, F9 partly (no transaction edit yet), F10 themes 🔲.
+10. 🟡 **iPhone Duo & adaptive layout** (§8.4). Checklist below; open: T-120 (open-pose Duo check, needs Device Hub) and T-122 (needs approval).
+
+### 12.1 Phase 10 checklist
+
+- [x] ~~**T-101** Add landscape orientations to the app target~~ — reverted by the user (2026-10-19): portrait only on iPhone (`UIInterfaceOrientationPortrait`); the dead `_iPad` key stays (not required to remove)
+  - Owner: `swift-reviewer` (modify)
+  - Files: `Mono.xcodeproj/project.pbxproj` (app target build settings only, Debug + Release)
+  - Done when (original, reverted): `INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"` in both configs; widget and test targets untouched; app rotates on the iPhone Air simulator; launch screen OK in landscape; build green
+- [x] **T-102** `LayoutMode` resolver
+  - Owner: `swift-reviewer` (modify)
+  - Files: `Mono/Services/LayoutMode.swift`
+  - Done when: `nonisolated enum LayoutMode { createOnly, single, twoPane }` with `resolve(isRegularWidth:isWiderThanTall:hasBlocks:)` per §8.4.1 (two-pane = regular width ∧ wide); no SwiftUI import
+- [x] **T-103** `LayoutModeTests`
+  - Owner: `xctest-engineer` (modify) · Depends on: T-102
+  - Files: `MonoTests/LayoutModeTests.swift`
+  - Done when: all 8 combinations (2 `twoPane`, 3 `single`, 3 `createOnly`) match §8.4.1; passes
+- [x] **T-104** `MonoMainViewModel.enterTwoPane()` + widget entry in two-pane
+  - Owner: `swiftui-state-inspector` (modify) · Review: `xctest-engineer` · Depends on: T-102
+  - Files: `Mono/ViewModels/MonoMainViewModel.swift`, `MonoTests/MonoMainViewModelTests.swift`
+  - Done when: `enterTwoPane()` clears `showTrends` and `showBlocks` (3 tests); `takeEntryRequest` still fires once; in two-pane the widget path only closes Settings (§8.4.2)
+- [x] **T-105** `readableColumn(maxWidth:)` modifier
+  - Owner: `ui-ux-hig-designer` (modify)
+  - Files: `Mono/Extensions/ReadableColumn.swift`
+  - Done when: caps + centres width only when `horizontalSizeClass == .regular`; pixel-identical in compact; previews in compact and regular
+- [x] **T-106** Apply readable widths
+  - Owner: `ui-ux-hig-designer` (modify) · Depends on: T-105
+  - Files: `MonoMainView.swift`, `OnboardingView.swift`, `BlocksView.swift`, `TrendsView.swift`, `SettingsView.swift`, `WidgetSettingsView.swift`
+  - Done when: widths match §8.4.4; Blocks stays one column and drag-to-reorder still works in regular width; no change in compact
+- [x] **T-107** Main toolbar → system `Label` buttons
+  - Owner: `swiftui-state-inspector` (modify) · Review: `ui-ux-hig-designer` (read-only)
+  - Files: `Mono/Views/MonoMainView/MonoMainView.swift`, `Localizable.xcstrings`
+  - Done when: Trends / Settings / Blocks / Back are `Button(title, systemImage:)` directly in `ToolbarItem`, no `.sharedBackgroundVisibility(.hidden)`; with a vertical bar (`readsVerticalToolbar`) there is no TODAY / date title, the card's top padding is 4 and the open Trends overlay shows a principal `ScreenTitle("TRENDS")`; overflow shows icon + title; titles translated
+- [x] **T-108** System back on push screens
+  - Owner: `swiftui-state-inspector` (modify)
+  - Files: `BlocksView.swift`, `Components/TransactionHistoryView.swift`, `SettingsView/WidgetSettingsView.swift`
+  - Done when: custom `GlassCircleButton` backs removed; `navigationBarBackButtonHidden` only in Blocks edit mode; edge swipe-to-pop and the custom right swipe both work; back is first in a vertical bar
+- [x] **T-109** Blocks edit-mode toolbar
+  - Owner: `swiftui-state-inspector` (modify) · Depends on: T-108
+  - Files: `Mono/Views/MonoMainView/BlocksView.swift`
+  - Done when: Delete All = `Button("Delete All", systemImage: "trash", role: .destructive)`, `.topBarLeading`; Done = `checkmark`, `.pinnedTrailing` (`Extensions/ToolbarItemPlacement+Pinned`); both visible vertically on the outer display
+- [x] **T-110** Modal close buttons → `.cancellationAction`
+  - Owner: `swiftui-state-inspector` (modify)
+  - Files: `SettingsView/SettingsView.swift`, `Components/EditBlockView.swift`, `Components/GlassCircleButton.swift` (doc comment)
+  - Done when: Settings `xmark` and Edit block `chevron.left` are `Button(title, systemImage:)` at `.cancellationAction`; `GlassCircleButton` doc says non-toolbar only; it has no callers left, so removal is proposed as T-122
+- [x] **T-111** Embedded `TrendsView`
+  - Owner: `swiftui-state-inspector` (modify)
+  - Files: `Mono/Views/TrendsView/TrendsView.swift`
+  - Done when: `TrendsView(viewModel:onClose:)` (the pane title lives in the Trends pane's own bar, §8.4.2); `onClose == nil` drops swipe-to-close; month `CapsuleButton` in `.safeAreaInset(edge: .bottom)`; picker via `paneSheet`
+- [x] **T-112** Two-pane `MonoMainView`
+  - Owner: `swiftui-state-inspector` (modify) · Review: `memory-concurrency-detective` (read-only) · Depends on: T-102, T-104, T-107, T-111
+  - Files: `Mono/Views/MonoMainView/MonoMainView.swift` (split out a `MonoTwoPaneView` if `body` grows past ~80 lines)
+  - Done when: §8.4.2 holds: Blocks pane (own `NavigationStack`, leading Settings gear, Settings in the pane) + Trends pane (own `NavigationStack`, principal `ScreenTitle("TRENDS")`); `ArrangementView` `.split` under `#available(iOS 27.1, *)`, `HStack` fallback; `presentsInPane` set; no expense entry; pane view models built on entry and kept; in-pane Settings cleared on leaving; mode switches cross-fade
+- [x] ~~**T-113** Pane-level occlusion padding~~ — dropped (2026-10-19), superseded: the panes rely on `ArrangementView` and system containers for the fold and camera (§8.4.5); no `reservedRegions` code
+- [x] **T-114** Short-height expense entry
+  - Owner: `ui-ux-hig-designer` (modify)
+  - Files: `Components/ExpenseEntryCard.swift`, `MonoMainView.swift`
+  - Done when: the card compacts when the offered height is below its measured natural height (currency pill joins the BLOCK row, amount font shrinks, min 32pt); with the keyboard open on the outer display the amount, pickers and slider stay reachable; focus never jumps between fields
+- [x] **T-115** Scaled bottom-button height
+  - Owner: `ui-ux-hig-designer` (modify)
+  - Files: `Components/SlideToConfirmButton.swift`, `Components/CapsuleButton.swift`
+  - Done when: 70pt via one shared `@ScaledMetric`; identical at default size; knob drag threshold (85%) still works at AX5
+- [x] **T-116** Sheet detents
+  - Owner: `swiftui-state-inspector` (modify)
+  - Files: `TrendsView.swift`, `BlocksView.swift`
+  - Done when: `MonthYearPickerSheet` uses `[.height(scaled), .large]`, `CreateBlockView` `[.height(scaled)]` only (keyboard jump); nothing clipped on the outer display at AX5
+- [x] **T-117** Accessibility pass for adaptive layout (audit done 2026-10-19)
+  - Owner: `ui-ux-hig-designer` (read-only) · Depends on: T-112–T-116
+  - Done when: report covers VoiceOver order across panes (Blocks before Trends), modal in-pane sheets, AX5 in both panes, Reduce Motion on mode switch, toolbar labels in vertical bars and overflow
+- [x] **T-118** `privacyCover` and guidelines check (audit done 2026-10-19)
+  - Owner: `apple-guidelines-auditor` (read-only) · Depends on: T-101, T-112
+  - Done when: app-switcher snapshot hides both panes; orientation keys and launch screen valid; no new permissions or privacy-manifest changes needed
+- [x] **T-119** `AdaptiveLayoutUITests`
+  - Owner: `xctest-engineer` (modify) · Depends on: T-112
+  - Files: `MonoUITests/AdaptiveLayoutUITests.swift`
+  - Done when: with `-uiTesting -hasSeenOnboarding YES` and one block (landscape tests skip unless the window turns wide, i.e. on iPhones): landscape shows Blocks + Trends and no entry; Settings opens in the leading pane next to Trends and closes back to Blocks; portrait returns to the entry; the keyboard leaves the slider visible
+- [ ] **T-120** Device / pose matrix run
+  - Owner: `ui-ux-hig-designer` (read-only) · Depends on: T-101–T-116
+  - Done when: every cell of §8.4.6 checked, including the open (partially folded) poses, which need Device Hub; issues filed as new tasks; the §8.4.6 open question answered
+  - Status: open (2026-10-19); waiting for Device Hub
+- [x] **T-121** Sync CLAUDE.md with §8.4
+  - Owner: `swift-reviewer` (modify) · Depends on: T-107–T-112
+  - Files: `CLAUDE.md`
+  - Done when: main screen, adaptive layout, Blocks, Settings and design-system lines match the code (re-synced 2026-10-19)
+- [ ] **T-122** Remove `GlassCircleButton` (**needs approval**)
+  - Owner: `swift-reviewer` (modify)
+  - Files: `Mono/Views/Components/GlassCircleButton.swift`, spec §8 / §11, CLAUDE.md
+  - Done when: approved; file deleted (no callers since T-108 / T-110); build green
+
+---
+
+## 13. Changelog
+
+- **2026-10-19** — iPhone landscape turned off by the user (portrait only; T-101 reverted; the `_iPad` key is dead with `TARGETED_DEVICE_FAMILY = 1`). Two-pane = regular width ∧ wider than tall (`resolve(isRegularWidth:isWiderThanTall:hasBlocks:)`, Duo inner held wide; held tall = `single`), re-decided only on width change so the keyboard can't flip it; `LayoutModeTests` 8 combinations. Trends pane has its own `NavigationStack` + principal `ScreenTitle("TRENDS")` (`showsHeader` removed); new `ScreenTitle` for BLOCKS / TRENDS; vertical bar shows `ScreenTitle("TRENDS")` while Trends is open. Edit block pushed in the Blocks pane (no `paneCover`); `paneSheet` panel at natural height; Create block detent `[.height]` only; `paneClose` is `PaneCloseAction?`. Landscape UI tests skip on iPhones. §2, §7, §8, §8.4, §10, §11, §12 updated.
+- **2026-10-19** — Synced docs with the shipped adaptive layout: two-pane is now Blocks pane + Trends pane with no expense entry, decided by size classes only (`resolve(isRegularWidth:isCompactHeight:hasBlocks:)`; regular width or compact height) so the keyboard can't flip the layout; `ArrangementView` `.split`; Settings / Edit block / Create block / month picker open inside their pane (`presentsInPane`, `paneSheet`; the editor is pushed in the pane); vertical bar handling on the Duo outer display; `ExpenseEntryCard` compacts below a scaled 320pt offered height; BLOCKS title uses the TRENDS style; §7 nav map, §8 components, §8.4, §10, §11, §12 updated. T-113 dropped, T-117 / T-118 done, T-120 open (Device Hub), T-122 proposed (needs approval).
+- **2026-10-19** — Added §8.4 iPhone Duo & adaptive layout (layout modes, two-pane `ArrangementView`, system toolbar `Label` buttons, readable widths, fold / occlusion, test matrix), §2 platform + orientations, §12 phase 10 checklist (T-101–T-121). Marked `GlassCircleButton` as non-toolbar in the target design; push screens move to the system back button.

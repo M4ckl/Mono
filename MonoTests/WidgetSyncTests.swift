@@ -49,6 +49,8 @@ struct WidgetSyncTests {
         let sync = makeSync(url: url)
 
         sync.refresh(now: date(2026, 3, 10))
+        // Wait in between: otherwise the second refresh supersedes the first and the test passes without dedupe.
+        await sync.waitForWrites()
         sync.refresh(now: date(2026, 3, 10))
         await sync.waitForWrites()
 
@@ -112,9 +114,12 @@ struct WidgetSyncTests {
         #expect(WidgetSnapshotStore.load(from: url)?.blockCount == 0)
 
         _ = try SwiftDataBlockRepository(context: container.mainContext).create(name: "Food", currency: .pln)
-        // The save notification is delivered on the main queue; let it schedule the debounced refresh.
-        await Task.yield()
-        await sync.waitForWrites()
+        // The save notification arrives on the main queue at some later turn; poll (bounded) until its
+        // debounced refresh has been written.
+        for _ in 0..<100 where WidgetSnapshotStore.load(from: url)?.blockCount != 1 {
+            await Task.yield()
+            await sync.waitForWrites()
+        }
 
         #expect(WidgetSnapshotStore.load(from: url)?.blockCount == 1)
     }

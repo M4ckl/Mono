@@ -78,7 +78,7 @@ struct MonoApp: App {
 }
 
 extension MonoApp {
-    /// The store is `.complete`-protected, so it can't be opened while the device is locked (a prewarmed launch).
+    /// The store is `.completeUnlessOpen`-protected, so it can't be opened while the device is locked (a prewarmed launch).
     /// `false` when the wait was cancelled first.
     private func waitForProtectedData() async -> Bool {
         guard !UIApplication.shared.isProtectedDataAvailable else { return true }

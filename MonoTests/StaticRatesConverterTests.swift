@@ -13,7 +13,8 @@ struct StaticRatesConverterTests {
         (.pln, .eur, Decimal(23) / 100),
         (.pln, .pln, Decimal(1)),
         (.usd, .jpy, Decimal(150)),
-        (.gbp, .usd, Decimal(string: "1.2658")!),
+        (.gbp, .usd, Decimal(string: "1.26582278")!),
+        (.jpy, .usd, Decimal(string: "0.00666667")!),
         (.pln, .uah, Decimal(string: "10.375")!)
     ])
     func rates(from: Currency, to: Currency, expected: Decimal) {

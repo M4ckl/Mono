@@ -72,6 +72,23 @@ struct MonoMainViewModelTests {
         #expect(viewModel.showBlocks && !viewModel.showTrends)
     }
 
+    @Test func enteringTwoPaneClosesTrends() {
+        viewModel.openTrends()
+        viewModel.enterTwoPane()
+        #expect(!viewModel.showTrends && !viewModel.showBlocks)
+    }
+
+    @Test func enteringTwoPaneClosesBlocks() {
+        viewModel.openBlocks()
+        viewModel.enterTwoPane()
+        #expect(!viewModel.showTrends && !viewModel.showBlocks)
+    }
+
+    @Test func enteringTwoPaneWithNothingOpenChangesNothing() {
+        viewModel.enterTwoPane()
+        #expect(!viewModel.showTrends && !viewModel.showBlocks)
+    }
+
     @Test func eachWidgetEntryRequestIsTakenOnce() {
         #expect(!viewModel.takeEntryRequest())
         viewModel.requestExpenseEntry()

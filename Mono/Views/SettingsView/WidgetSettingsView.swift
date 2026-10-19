@@ -11,7 +11,7 @@ struct WidgetSettingsView: View {
     private var blockIDs: [UUID] { blocks.map(\.id) }
 
     var body: some View {
-        ScrollView {
+        ScrollView(showsIndicators: false) {
             VStack(spacing: 20) {
                 sourceCard(.small, title: "Small widget", detail: "Spent this month: all blocks or one block.")
                 sourceCard(.medium, title: "Medium widget", detail: "Adds a chart and needs, extra, wants.")
@@ -20,21 +20,15 @@ struct WidgetSettingsView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
+            .readableColumn(maxWidth: 560)
         }
         .background(Color.monoBackground.ignoresSafeArea())
+        .navigationTitle("WIDGET")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
         .onHorizontalSwipe(right: { dismiss() })
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                GlassCircleButton(systemName: "chevron.left", label: "Back") { dismiss() }
-            }
-            .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .principal) {
-                Text("WIDGET")
-                    .scaledFont(size: 16, weight: .bold)
-                    .tracking(2)
-                    .accessibilityAddTraits(.isHeader)
+                ScreenTitle("WIDGET")
             }
         }
         .sensoryFeedback(.selection, trigger: viewModel.widget)

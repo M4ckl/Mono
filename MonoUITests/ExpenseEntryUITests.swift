@@ -44,6 +44,22 @@ final class ExpenseEntryUITests: XCTestCase {
         XCTAssertFalse(app.textFields["Name"].waitForExistence(timeout: 1.5), "edit screen must not open in edit mode")
     }
 
+    /// The core flow: an amount, a drag of the knob to the end, then "ADDED" and a cleared field.
+    @MainActor
+    func testSlideToConfirmAddsTheExpense() throws {
+        let amount = app.textFields["amountField"]
+        amount.tap()
+        amount.typeText("12")
+
+        let slider = app.buttons["SWIPE TO ADD"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 3))
+        let knob = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5))
+        knob.press(forDuration: 0.1, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)))
+
+        XCTAssertTrue(app.buttons["ADDED"].waitForExistence(timeout: 3), "the slider confirms the expense")
+        XCTAssertNotEqual(amount.value as? String, "12", "the amount is cleared for the next expense")
+    }
+
     @MainActor
     func testAmountFieldShowsTheSanitisedValue() throws {
         let amount = app.textFields["amountField"]

@@ -11,6 +11,8 @@ struct TrendBlockCard: View {
     let onToggle: () -> Void
 
     @State private var selectedDay: Int?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 20) {
@@ -34,6 +36,8 @@ struct TrendBlockCard: View {
             Text(verbatim: block.name.uppercased())
                 .scaledFont(size: 16, weight: .semibold)
                 .tracking(2)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) {
                     Image(systemName: "chevron.down")
@@ -73,7 +77,9 @@ struct TrendBlockCard: View {
             .map { $0.amountText.count }
             .max() ?? 0
 
-        if longest > 8 {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 10) { needs; extra; wants }
+        } else if longest > 8 {
             VStack(spacing: 10) {
                 HStack(spacing: 10) { needs; extra }
                 wants
@@ -91,7 +97,8 @@ struct TrendBlockCard: View {
             title(for: selected)
                 .scaledFont(size: 12, weight: .bold)
                 .tracking(1)
-                .foregroundStyle(.secondary)
+                // Small text: `.secondary` is too faint on the light card.
+                .foregroundStyle(Color.mutedText(for: colorScheme))
 
             AmountLabel(
                 amount: amount,

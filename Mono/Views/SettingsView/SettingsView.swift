@@ -1,13 +1,18 @@
 import SwiftUI
 
-/// Opened from the Trends top bar: main currencies, language, the widget, and the Privacy / Support links.
+/// Opened from the Trends top bar (a sheet) or the Blocks pane in two-pane mode (in place):
+/// main currencies, language, the widget, and the Privacy / Support links.
 struct SettingsView: View {
     @Bindable var viewModel: SettingsViewModel
+    /// In place of the sheet's `dismiss` when shown inside a pane.
+    var onClose: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            ScrollView(showsIndicators: false) {
                 VStack(spacing: 20) {
                     currenciesCard
                     languageCard
@@ -17,8 +22,10 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
+                .readableColumn(maxWidth: 560)
             }
             .background(Color.monoBackground.ignoresSafeArea())
+            .navigationTitle("SETTINGS")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: SettingsPage.self) { page in
                 switch page {
@@ -27,15 +34,11 @@ struct SettingsView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text("SETTINGS")
-                        .scaledFont(size: 16, weight: .bold)
-                        .tracking(2)
-                        .accessibilityAddTraits(.isHeader)
+                    ScreenTitle("SETTINGS")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    GlassCircleButton(systemName: "xmark", label: "Close") { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark", action: close)
                 }
-                .sharedBackgroundVisibility(.hidden)
             }
         }
         .sensoryFeedback(.selection, trigger: viewModel.mainCurrencies)
@@ -47,7 +50,11 @@ struct SettingsView: View {
             Text("This permanently deletes every block, expense and backup on this iPhone. Settings stay.")
         }
         .errorAlert($viewModel.errorMessage)
-        .onChange(of: viewModel.erasedCount) { dismiss() }
+        .onChange(of: viewModel.erasedCount) { close() }
+    }
+
+    private func close() {
+        if let onClose { onClose() } else { dismiss() }
     }
 }
 
@@ -64,7 +71,7 @@ extension SettingsView {
             VStack(spacing: 8) {
                 ForEach(viewModel.visibleCurrencies, id: \.self) { currency in
                     currencyRow(currency)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                 }
             }
             .clipped()
@@ -199,7 +206,8 @@ extension SettingsView {
     }
 
     private var links: some View {
-        HStack(spacing: 24) {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 24))
+        return layout {
             if let url = AppLinks.privacyPolicy {
                 Link("Privacy Policy", destination: url)
                     .frame(minHeight: 44)

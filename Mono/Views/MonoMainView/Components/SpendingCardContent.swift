@@ -52,10 +52,11 @@ struct SpendingCardContent: View, Equatable {
                 .padding(.vertical, 16)
             
             Text(verbatim: block.name.uppercased())
-                .scaledFont(size: 10, weight: .medium)
+                .scaledFont(size: 11, weight: .medium)
                 .foregroundStyle(subtitleColor)
                 .tracking(2)
-                .lineLimit(1)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
@@ -65,9 +66,9 @@ struct SpendingCardContent: View, Equatable {
     private func comparisonLabel(_ comparison: DayComparison) -> some View {
         let (icon, text, color): (String, LocalizedStringKey, Color) =
             switch comparison {
-            case .less: ("arrow.down", "less than yesterday", .green)
-            case .more: ("arrow.up", "more than yesterday", .red)
-            case .same: ("equal", "same as yesterday", .secondary)
+            case .less: ("arrow.down", "less than yesterday", Color.statusGreen(for: colorScheme))
+            case .more: ("arrow.up", "more than yesterday", Color.statusRed(for: colorScheme))
+            case .same: ("equal", "same as yesterday", colorScheme == .dark ? .secondary : Color.mutedText(for: colorScheme))
             }
 
         return HStack(spacing: 4) {

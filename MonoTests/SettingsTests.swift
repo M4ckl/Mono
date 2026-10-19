@@ -29,13 +29,15 @@ struct MainCurrenciesTests {
 @MainActor
 struct SettingsViewModelTests {
 
-    @Test func addsCurrencyInLibraryOrderAndSaves() {
+    @Test func addsCurrencyAtTheEndKeepingTheDefaultAndSaves() {
         let store = FakeSettingsStore()
         let viewModel = SettingsViewModel(store: store)
+        let before = viewModel.mainCurrencies
 
         viewModel.toggle(.gbp)
 
-        #expect(viewModel.mainCurrencies == [.usd, .eur, .pln, .gbp])
+        #expect(viewModel.mainCurrencies == before + [.gbp])
+        #expect(store.defaultCurrency == before.first)
         #expect(store.mainCurrencies == viewModel.mainCurrencies)
     }
 

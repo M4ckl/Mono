@@ -94,6 +94,12 @@ final class MonoMainViewModel {
         showTrends = false
     }
     
+    /// Blocks and Trends are panes of their own in two-pane mode, so the overlay and push are cleared.
+    func enterTwoPane() {
+        showTrends = false
+        showBlocks = false
+    }
+    
     func openBlocks() {
         guard !showTrends else { return }
         showBlocks = true
