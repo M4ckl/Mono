@@ -15,6 +15,8 @@ struct BlocksView: View {
     /// The create sheet's fixed detent grows with Dynamic Type so the form isn't clipped.
     @ScaledMetric private var createSheetHeight: CGFloat = 200
     @State private var paneEditor: EditBlockViewModel?
+    /// iPhone Duo's vertical bar shows only system buttons.
+    @State private var isToolbarVertical = false
     /// Matches `CapsuleButton`'s scaled height (70, capped at 110), so the list and toast clear the ADD BLOCK button.
     @ScaledMetric private var addButtonHeight: CGFloat = 70
     
@@ -31,7 +33,9 @@ struct BlocksView: View {
         screen
             .navigationTitle("BLOCKS")
             .navigationBarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden(viewModel.isEditMode)
+            // Its own glass Back on a horizontal bar; the system one in a vertical bar or a pane.
+            .navigationBarBackButtonHidden(viewModel.isEditMode || !usesSystemBar)
+            .readsVerticalToolbar($isToolbarVertical)
             .toolbar { editToolbar }
             // A pane root has nothing to go back to.
             .onHorizontalSwipe(isEnabled: !viewModel.isEditMode && !presentsInPane, right: { dismiss() })
@@ -191,7 +195,9 @@ extension BlocksView {
         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
     }
     
-    /// Outside edit mode the system back button is used (first in a vertical bar, keeps the edge swipe).
+    private var usesSystemBar: Bool { isToolbarVertical || presentsInPane }
+    
+    /// Outside edit mode: the glass Back, or the system one (first in a vertical bar, keeps the edge swipe).
     @ToolbarContentBuilder
     private var editToolbar: some ToolbarContent {
         // Same title style as TRENDS and SETTINGS, so the two panes match.
@@ -205,6 +211,8 @@ extension BlocksView {
             ToolbarItem(placement: .pinnedTrailing) {
                 Button("Done", systemImage: "checkmark") { withAnimation { viewModel.endEditMode(with: blocks) } }
             }
+        } else if !usesSystemBar {
+            TopBarButton("Back", systemImage: "chevron.left", placement: .topBarLeading, usesSystemStyle: false) { dismiss() }
         }
     }
     

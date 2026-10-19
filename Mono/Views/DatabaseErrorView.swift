@@ -9,6 +9,7 @@ struct DatabaseErrorView: View {
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
         .background(Color.monoBackground.ignoresSafeArea())
     }
 

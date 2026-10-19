@@ -277,7 +277,8 @@ extension MonoMainView {
                 selectedBlock: viewModel.selectedBlock(in: blocks),
                 blocks: blocks,
                 focus: $focusedField,
-                onSelectBlock: { viewModel.selectBlock($0) }
+                onSelectBlock: { viewModel.selectBlock($0) },
+                allowsCompact: isToolbarVertical
             )
             .onHorizontalSwipe(left: openBlocks, right: openTrends)
             
@@ -310,7 +311,7 @@ extension MonoMainView {
         }
     }
     
-    /// Icon + title buttons, so the system can present them in a vertical bar and in the overflow menu.
+    /// Glass circles in a horizontal bar; system buttons in a vertical bar, which shows only those.
     @ToolbarContentBuilder
     private var mainToolbar: some ToolbarContent {
         // A vertical bar (iPhone Duo outer display) has no TODAY title, so the card takes the height; Trends
@@ -321,20 +322,12 @@ extension MonoMainView {
             ToolbarItem(placement: .principal) { ScreenTitle("TRENDS") }
         }
         
-        ToolbarItem(placement: .topBarLeading) {
-            if viewModel.showTrends {
-                Button("Settings", systemImage: "gearshape", action: openSettings)
-            } else {
-                Button("Trends", systemImage: "chart.line.uptrend.xyaxis", action: openTrends)
-            }
-        }
-        
-        ToolbarItem(placement: .topBarTrailing) {
-            if viewModel.showTrends {
-                Button("Back", systemImage: "chevron.right") { closeTrends() }
-            } else {
-                Button("Blocks", systemImage: "rectangle.grid.1x2", action: openBlocks)
-            }
+        if viewModel.showTrends {
+            TopBarButton("Settings", systemImage: "gearshape", placement: .topBarLeading, usesSystemStyle: isToolbarVertical, action: openSettings)
+            TopBarButton("Back", systemImage: "chevron.right", placement: .topBarTrailing, usesSystemStyle: isToolbarVertical) { closeTrends() }
+        } else {
+            TopBarButton("Trends", systemImage: "chart.line.uptrend.xyaxis", placement: .topBarLeading, usesSystemStyle: isToolbarVertical, action: openTrends)
+            TopBarButton("Blocks", systemImage: "rectangle.grid.1x2", placement: .topBarTrailing, usesSystemStyle: isToolbarVertical, action: openBlocks)
         }
     }
     

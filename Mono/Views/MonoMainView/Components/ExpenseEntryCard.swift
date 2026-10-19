@@ -14,10 +14,11 @@ struct ExpenseEntryCard: View {
     let blocks: [SpendingBlock]
     var focus: FocusState<Field?>.Binding
     var onSelectBlock: (SpendingBlock) -> Void
+    /// iPhone Duo outer display only: on other iPhones the keyboard would flip the layout and move the currency pill.
+    var allowsCompact = false
 
-    /// Roughly the full layout's natural height; scaled, so it follows Dynamic Type. The card goes compact when
-    /// the height it is offered (not its own, which can't drop below its content) is smaller: the keyboard is
-    /// open on a short screen (iPhone Duo outer display) or the text is very large.
+    /// Roughly the full layout's natural height; scaled, so it follows Dynamic Type. When `allowsCompact`, the card
+    /// goes compact when the height it is offered (not its own, which can't drop below its content) is smaller.
     @ScaledMetric private var fullHeight: CGFloat = 320
 
     private func amountFontSize(availableHeight: CGFloat?) -> CGFloat {
@@ -31,7 +32,7 @@ struct ExpenseEntryCard: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let isShort = proxy.size.height < fullHeight
+            let isShort = allowsCompact && proxy.size.height < fullHeight
             content(isShort: isShort, fontSize: amountFontSize(availableHeight: isShort ? proxy.size.height : nil))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

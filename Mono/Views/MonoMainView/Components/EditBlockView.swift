@@ -8,6 +8,8 @@ struct EditBlockView: View {
 
     @State private var viewModel: EditBlockViewModel
     @State private var showConvertConfirmation = false
+    /// iPhone Duo's vertical bar shows only system buttons.
+    @State private var isToolbarVertical = false
     /// The parent plays the success haptic: this screen is dismissing by then.
     private let onSaved: () -> Void
 
@@ -42,6 +44,7 @@ struct EditBlockView: View {
             .errorAlert(viewModel.showHistory ? .constant(nil) : Bindable(viewModel.history).errorMessage)
         }
         .scrollDismissesKeyboard(.interactively)
+        .scrollIndicators(.hidden)
         .background(Color.monoBackground.ignoresSafeArea())
         .contentMargins(.bottom, 20, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {
@@ -64,6 +67,7 @@ struct EditBlockView: View {
         .navigationTitle(Text(verbatim: viewModel.block.name.uppercased()))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
+        .readsVerticalToolbar($isToolbarVertical)
         .navigationDestination(isPresented: $viewModel.showHistory) {
             TransactionHistoryView(viewModel: viewModel.history)
         }
@@ -74,9 +78,13 @@ extension EditBlockView {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button("Back", systemImage: "chevron.left", action: close)
-        }
+        TopBarButton(
+            "Back",
+            systemImage: "chevron.left",
+            placement: .cancellationAction,
+            usesSystemStyle: isToolbarVertical || presentsInPane,
+            action: close
+        )
 
         ToolbarItem(placement: .principal) {
             ScreenTitle(verbatim: viewModel.block.name.uppercased())

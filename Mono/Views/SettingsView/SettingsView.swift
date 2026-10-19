@@ -9,6 +9,9 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.presentsInPane) private var presentsInPane
+    /// iPhone Duo's vertical bar shows only system buttons.
+    @State private var isToolbarVertical = false
 
     var body: some View {
         NavigationStack {
@@ -25,6 +28,7 @@ struct SettingsView: View {
                 .readableColumn(maxWidth: 560)
             }
             .background(Color.monoBackground.ignoresSafeArea())
+            .readsVerticalToolbar($isToolbarVertical)
             .navigationTitle("SETTINGS")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: SettingsPage.self) { page in
@@ -36,9 +40,13 @@ struct SettingsView: View {
                 ToolbarItem(placement: .principal) {
                     ScreenTitle("SETTINGS")
                 }
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark", action: close)
-                }
+                TopBarButton(
+                    "Close",
+                    systemImage: "xmark",
+                    placement: .cancellationAction,
+                    usesSystemStyle: isToolbarVertical || presentsInPane,
+                    action: close
+                )
             }
         }
         .sensoryFeedback(.selection, trigger: viewModel.mainCurrencies)

@@ -7,8 +7,12 @@ struct WidgetSettingsView: View {
     @Bindable var viewModel: SettingsViewModel
     @Query(sort: SpendingBlock.displayOrder) private var blocks: [SpendingBlock]
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentsInPane) private var presentsInPane
+    /// iPhone Duo's vertical bar shows only system buttons.
+    @State private var isToolbarVertical = false
 
     private var blockIDs: [UUID] { blocks.map(\.id) }
+    private var usesSystemBar: Bool { isToolbarVertical || presentsInPane }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -26,9 +30,15 @@ struct WidgetSettingsView: View {
         .navigationTitle("WIDGET")
         .navigationBarTitleDisplayMode(.inline)
         .onHorizontalSwipe(right: { dismiss() })
+        // Its own glass Back on a horizontal bar; the system one in a vertical bar or a pane.
+        .navigationBarBackButtonHidden(!usesSystemBar)
+        .readsVerticalToolbar($isToolbarVertical)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 ScreenTitle("WIDGET")
+            }
+            if !usesSystemBar {
+                TopBarButton("Back", systemImage: "chevron.left", placement: .topBarLeading, usesSystemStyle: false) { dismiss() }
             }
         }
         .sensoryFeedback(.selection, trigger: viewModel.widget)
