@@ -14,6 +14,8 @@ final class CreateBlockViewModel {
     }
     var selectedCurrency: Currency
     var errorMessage: String?
+    /// Set when the name matches an existing block; the form asks before `create(allowingDuplicate: true)`.
+    var showDuplicateAlert = false
 
     private let repository: any BlockRepository
     /// The first main currency from Settings, read each time the form resets.
@@ -29,10 +31,15 @@ final class CreateBlockViewModel {
         BlockName.normalized(name) != nil
     }
 
-    /// Returns `false` on failure, so the form stays open. Resets the form on success: the inline form keeps its view model.
+    /// Returns `false` on failure or when a duplicate name needs confirming, so the form stays open.
+    /// Resets the form on success: the inline form keeps its view model.
     @discardableResult
-    func create() -> Bool {
+    func create(allowingDuplicate: Bool = false) -> Bool {
         guard isValid else { return false }
+        if !allowingDuplicate && isDuplicateName {
+            showDuplicateAlert = true
+            return false
+        }
         do {
             try repository.create(name: name, currency: selectedCurrency)
             name = ""
@@ -41,6 +48,16 @@ final class CreateBlockViewModel {
         } catch {
             Logger.persistence.error("Create block failed: \(error)")
             errorMessage = error.userMessage
+            return false
+        }
+    }
+
+    /// A failed lookup doesn't block creating: `create` reports its own errors.
+    private var isDuplicateName: Bool {
+        do {
+            return try repository.containsBlock(named: name)
+        } catch {
+            Logger.persistence.error("Duplicate name check failed: \(error)")
             return false
         }
     }

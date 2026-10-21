@@ -179,4 +179,37 @@ struct BlockRepositoryTests {
         #expect(block.currencyCode == .pln)
         #expect(block.transactions.first?.amount == dec("2000000000000"))
     }
+
+    @Test(arguments: ["food", " FOOD ", "Food"])
+    func containsBlockMatchesNormalizedCaseInsensitive(query: String) throws {
+        let container = try makeContainer()
+        let repository = SwiftDataBlockRepository(context: container.mainContext)
+        try repository.create(name: "Food", currency: .pln)
+
+        #expect(try repository.containsBlock(named: query))
+    }
+
+    @Test func containsBlockIgnoresDiacritics() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataBlockRepository(context: container.mainContext)
+        try repository.create(name: "Café", currency: .pln)
+
+        #expect(try repository.containsBlock(named: "cafe"))
+    }
+
+    @Test(arguments: ["", "   ", "Fo", "Food2"])
+    func containsBlockIsFalseForEmptyOrDifferentNames(query: String) throws {
+        let container = try makeContainer()
+        let repository = SwiftDataBlockRepository(context: container.mainContext)
+        try repository.create(name: "Food", currency: .pln)
+
+        #expect(try !repository.containsBlock(named: query))
+    }
+
+    @Test func containsBlockIsFalseWithNoBlocks() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataBlockRepository(context: container.mainContext)
+
+        #expect(try !repository.containsBlock(named: "Food"))
+    }
 }

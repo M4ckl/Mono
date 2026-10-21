@@ -10,6 +10,9 @@ struct AnalysisBlock: View {
             Text(label)
                 .scaledFont(size: 11, weight: .bold)
                 .tracking(1)
+                // Long translations (pl "ZACHCIANKI") shrink instead of wrapping a letter.
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(Color.mutedText(for: colorScheme))
 
             Text(verbatim: amount.amountText)

@@ -52,4 +52,30 @@ struct SpendingAggregatorTests {
         #expect(days.first { $0.day == 15 }?.amount == 5)
         #expect(summary.total == 5)
     }
+
+    @Test func westernTimeZoneShiftsEarlyMorningToThePreviousDay() throws {
+        let la = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let travel = [SpendingEntry(amount: 5, date: date(2026, 10, 1, hour: 3), timeZone: la)]
+
+        let september = SpendingAggregator.monthSummary(entries: travel, month: month, calendar: calendar)
+        let october = SpendingAggregator.monthSummary(entries: travel, month: date(2026, 10, 1), calendar: calendar)
+
+        #expect(september.total == 5)
+        #expect(october.total == 0)
+    }
+
+    @Test func monthSummaryOfEmptyEntriesIsZero() {
+        let summary = SpendingAggregator.monthSummary(entries: [], month: month, calendar: calendar)
+        #expect(summary.total == 0 && summary.entries.isEmpty)
+    }
+
+    @Test func daysOfMonthPastMonthHasNoFutureDays() {
+        let days = SpendingAggregator.daysOfMonth(entries: [], month: month, now: date(2026, 11, 5), calendar: calendar)
+        #expect(days.allSatisfy { !$0.isFuture })
+    }
+
+    @Test func daysOfMonthFutureMonthIsAllFuture() {
+        let days = SpendingAggregator.daysOfMonth(entries: [], month: month, now: date(2026, 8, 20), calendar: calendar)
+        #expect(days.allSatisfy { $0.isFuture })
+    }
 }

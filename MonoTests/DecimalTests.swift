@@ -4,7 +4,7 @@ import Foundation
 
 struct DecimalTests {
 
-    @Test(arguments: [("1.005", "1.01"), ("1.004", "1"), ("0.0025", "0"), ("-1.005", "-1.01")])
+    @Test(arguments: [("1.005", "1.01"), ("1.004", "1"), ("0.0025", "0"), ("-1.005", "-1.01"), ("0.005", "0.01"), ("0.004", "0"), ("0", "0"), ("2000000000000.005", "2000000000000.01"), ("19.999", "20")])
     func roundsHalfAwayFromZeroToCents(input: String, expected: String) {
         #expect(dec(input).roundedToCents() == dec(expected))
     }

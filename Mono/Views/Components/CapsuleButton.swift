@@ -4,11 +4,19 @@ import SwiftUI
 struct CapsuleButton: View {
     private let title: Text
     private let isEnabled: Bool
+    /// Keeps the solid fill at full opacity when disabled (only the label dims), for buttons over scrolling content.
+    private let staysSolidWhenDisabled: Bool
     private let action: () -> Void
 
-    init(title: LocalizedStringKey, isEnabled: Bool = true, action: @escaping () -> Void) {
+    init(
+        title: LocalizedStringKey,
+        isEnabled: Bool = true,
+        staysSolidWhenDisabled: Bool = false,
+        action: @escaping () -> Void
+    ) {
         self.title = Text(title)
         self.isEnabled = isEnabled
+        self.staysSolidWhenDisabled = staysSolidWhenDisabled
         self.action = action
     }
 
@@ -16,6 +24,7 @@ struct CapsuleButton: View {
     init(verbatim title: String, isEnabled: Bool = true, action: @escaping () -> Void) {
         self.title = Text(verbatim: title)
         self.isEnabled = isEnabled
+        self.staysSolidWhenDisabled = false
         self.action = action
     }
 
@@ -43,7 +52,12 @@ extension CapsuleButton {
             .frame(minHeight: min(height, 110))
             .contentShape(Capsule())
 
-        if !isEnabled && colorScheme == .light {
+        if !isEnabled && staysSolidWhenDisabled {
+            let solid: Color = colorScheme == .dark ? .white : .black
+            text
+                .foregroundStyle((colorScheme == .dark ? Color.black : Color.white).opacity(0.45))
+                .background(Capsule().fill(solid))
+        } else if !isEnabled && colorScheme == .light {
             text
                 .foregroundStyle(Color.primary.opacity(0.7))
                 .background {

@@ -49,7 +49,8 @@ struct EditBlockView: View {
         .contentMargins(.bottom, 20, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {
             if viewModel.hasChanges {
-                CapsuleButton(title: "SAVE CHANGES", isEnabled: viewModel.isValid, action: requestSave)
+                // Solid even when disabled (empty name): a dimmed fill let the list show through.
+                CapsuleButton(title: "SAVE CHANGES", isEnabled: viewModel.isValid, staysSolidWhenDisabled: true, action: requestSave)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 10)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

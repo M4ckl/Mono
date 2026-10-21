@@ -9,4 +9,6 @@ protocol BlockRepository {
     func reorder(_ blocks: [SpendingBlock]) throws
     func delete(_ block: SpendingBlock) throws
     func deleteAll() throws
+    /// Whether a block already has this name (normalized, case-insensitive).
+    func containsBlock(named name: String) throws -> Bool
 }

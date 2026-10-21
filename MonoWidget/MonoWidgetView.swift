@@ -105,7 +105,7 @@ private struct WidgetAmountView: View {
     let panel: WidgetSnapshot.Panel
     /// Display-sized and fixed; it shrinks to fit instead of following Dynamic Type.
     let amountSize: CGFloat
-    @ScaledMetric(relativeTo: .caption2) private var titleSize: CGFloat = 10
+    @ScaledMetric(relativeTo: .caption2) private var titleSize: CGFloat = 11
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -200,6 +200,8 @@ private struct AnalysisPill: View {
             Text(label)
                 .font(.system(size: labelSize, weight: .bold))
                 .tracking(0.8)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(.secondary)
             Text(verbatim: amount.amountText)
                 .font(.system(size: isCompact ? amountSize - 1 : amountSize, weight: .semibold))

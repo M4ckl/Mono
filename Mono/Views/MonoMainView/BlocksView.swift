@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import SwiftData
 
 struct BlocksView: View {
@@ -20,7 +21,15 @@ struct BlocksView: View {
     /// Matches `CapsuleButton`'s scaled height (70, capped at 110), so the list and toast clear the ADD BLOCK button.
     @ScaledMetric private var addButtonHeight: CGFloat = 70
     
+    @State private var scrollPosition = ScrollPosition()
+    /// Not observed: updated every scroll frame without re-rendering the list.
+    @State private var scrollMetrics = ScrollMetrics()
+    /// How far the list auto-scrolled since the drag began; the dragged card moves with it to stay under the finger.
+    @State private var dragScrollOffset: CGFloat = 0
+    @State private var autoScrollTask: Task<Void, Never>?
+    
     private let cardSpacing: CGFloat = 20
+    private static let scrollSpace = "blocksScroll"
     
     /// Button height + its bottom padding (10) + the gap above it.
     private var addButtonClearance: CGFloat { min(addButtonHeight, 110) + 10 }
@@ -118,8 +127,9 @@ extension BlocksView {
                     DraggableRow(
                         isDragged: viewModel.draggingID == id,
                         restingOffset: CGFloat(viewModel.shift(at: index)) * draggedStride,
-                        isDragEnabled: viewModel.isEditMode,
-                        onDragChanged: { dragChanged(block, offset: $0) },
+                        scrollOffset: viewModel.draggingID == id ? dragScrollOffset : 0,
+                        coordinateSpace: .named(Self.scrollSpace),
+                        onDragChanged: { dragChanged(block, translation: $0, fingerY: $1) },
                         onDragEnded: { dragEnded(block) }
                     ) {
                         SpendingCard(
@@ -148,7 +158,21 @@ extension BlocksView {
             .padding(.bottom, addButtonClearance + 70)
             .readableColumn(maxWidth: 600)
         }
-        .scrollDisabled(viewModel.isEditMode)
+        .coordinateSpace(.named(Self.scrollSpace))
+        .scrollPosition($scrollPosition)
+        // The dragged card drives the list (auto-scroll at the edges), so the finger doesn't scroll it too.
+        .scrollDisabled(viewModel.draggingID != nil)
+        .onScrollGeometryChange(for: ScrollMetrics.Geometry.self) { geometry in
+            ScrollMetrics.Geometry(
+                offset: geometry.contentOffset.y + geometry.contentInsets.top,
+                maxOffset: max(0, geometry.contentSize.height + geometry.contentInsets.top
+                    + geometry.contentInsets.bottom - geometry.containerSize.height),
+                visibleTop: geometry.contentInsets.top,
+                visibleBottom: geometry.containerSize.height - geometry.contentInsets.bottom
+            )
+        } action: { _, geometry in
+            scrollGeometryChanged(geometry)
+        }
         .sensoryFeedback(.impact(weight: .light), trigger: viewModel.draggingID) { (old: UUID?, new: UUID?) in
             old == nil && new != nil
         }
@@ -168,6 +192,7 @@ extension BlocksView {
     
     /// A drag interrupted by the system never gets `onEnded`; dropping it lets syncing resume.
     private func cancelDrag() {
+        stopAutoScroll()
         withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { viewModel.cancelDrag() }
     }
     
@@ -223,21 +248,67 @@ extension BlocksView {
         )
     }
     
-    /// `false` when another card is already being dragged.
-    private func dragChanged(_ block: SpendingBlock, offset: CGFloat) -> Bool {
+    /// Called once the long press lands (zero translation) and on every move. `false` when another card is
+    /// already being dragged. A long press outside edit mode enters it and keeps dragging.
+    private func dragChanged(_ block: SpendingBlock, translation: CGFloat, fingerY: CGFloat) -> Bool {
         guard viewModel.draggingID == nil || viewModel.draggingID == block.id else { return false }
-        viewModel.beginDrag(block)
-        guard let original = viewModel.draggedOriginalIndex else { return false }
-        let target = targetIndex(from: original, offset: offset)
-        if target != viewModel.draggedCurrentIndex {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { viewModel.updateDrag(toIndex: target) }
+        if viewModel.draggingID == nil {
+            dragScrollOffset = 0
+            scrollMetrics.dragStartOffset = scrollMetrics.geometry.offset
+            if !viewModel.isEditMode {
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { viewModel.enterEditMode() }
+            }
         }
+        viewModel.beginDrag(block)
+        guard viewModel.draggingID == block.id else { return false }
+        scrollMetrics.translation = translation
+        scrollMetrics.fingerY = fingerY
+        retarget()
+        startAutoScrollIfNeeded()
         return true
     }
     
     private func dragEnded(_ block: SpendingBlock) {
         guard viewModel.draggingID == block.id else { return }
+        stopAutoScroll()
         withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { viewModel.endDrag() }
+    }
+    
+    /// Moves the drop slot to where the card is now: finger travel + how far the list scrolled under it.
+    private func retarget() {
+        guard let original = viewModel.draggedOriginalIndex else { return }
+        let target = targetIndex(from: original, offset: scrollMetrics.translation + dragScrollOffset)
+        if target != viewModel.draggedCurrentIndex {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { viewModel.updateDrag(toIndex: target) }
+        }
+    }
+    
+    private func scrollGeometryChanged(_ geometry: ScrollMetrics.Geometry) {
+        scrollMetrics.geometry = geometry
+        guard viewModel.draggingID != nil, let start = scrollMetrics.dragStartOffset else { return }
+        dragScrollOffset = geometry.offset - start
+        retarget()
+    }
+    
+    /// Scrolls while the finger holds the card near the top or bottom edge, faster the closer it gets.
+    private func startAutoScrollIfNeeded() {
+        guard autoScrollTask == nil, scrollMetrics.autoScrollStep != 0 else { return }
+        autoScrollTask = Task {
+            while viewModel.draggingID != nil {
+                let geometry = scrollMetrics.geometry
+                let target = min(max(geometry.offset + scrollMetrics.autoScrollStep, 0), geometry.maxOffset)
+                guard target != geometry.offset else { break }
+                scrollPosition.scrollTo(y: target)
+                do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+            }
+            autoScrollTask = nil
+        }
+    }
+    
+    private func stopAutoScroll() {
+        autoScrollTask?.cancel()
+        autoScrollTask = nil
+        scrollMetrics.dragStartOffset = nil
     }
     
     /// Walks past each neighbour once the drag covers half of it, using the measured heights.
@@ -256,12 +327,46 @@ extension BlocksView {
     }
 }
 
+/// Where the list is scrolled and where the finger is during a drag. A plain class: written every scroll frame
+/// without invalidating `BlocksView`.
+private final class ScrollMetrics {
+    struct Geometry: Equatable {
+        /// 0 at the top of the content, in `ScrollPosition.scrollTo(y:)` terms.
+        var offset: CGFloat = 0
+        var maxOffset: CGFloat = 0
+        var visibleTop: CGFloat = 0
+        var visibleBottom: CGFloat = 0
+    }
+    
+    var geometry = Geometry()
+    var dragStartOffset: CGFloat?
+    var translation: CGFloat = 0
+    /// In the scroll view's coordinate space.
+    var fingerY: CGFloat = 0
+    
+    private let edgeZone: CGFloat = 80
+    private let maxStep: CGFloat = 14
+    
+    /// Points per frame: negative near the top edge, positive near the bottom, 0 elsewhere.
+    var autoScrollStep: CGFloat {
+        let fromTop = fingerY - geometry.visibleTop
+        let fromBottom = geometry.visibleBottom - fingerY
+        if fromTop < edgeZone { return -maxStep * min(1, (edgeZone - fromTop) / edgeZone) }
+        if fromBottom < edgeZone { return maxStep * min(1, (edgeZone - fromBottom) / edgeZone) }
+        return 0
+    }
+}
+
 /// Owns the drag offset, so a drag frame re-renders only the dragged row, not the whole list.
+/// The drag starts after a long press, so a plain swipe still scrolls the list.
 private struct DraggableRow<Content: View>: View {
     let isDragged: Bool
     let restingOffset: CGFloat
-    let isDragEnabled: Bool
-    let onDragChanged: (CGFloat) -> Bool
+    /// Auto-scroll since the drag began, added so the card stays under the finger.
+    let scrollOffset: CGFloat
+    let coordinateSpace: NamedCoordinateSpace
+    /// Translation and finger y in `coordinateSpace`.
+    let onDragChanged: (CGFloat, CGFloat) -> Bool
     let onDragEnded: () -> Void
     @ViewBuilder let content: Content
     
@@ -271,18 +376,65 @@ private struct DraggableRow<Content: View>: View {
         content
             .scaleEffect(isDragged ? 1.05 : 1.0)
             .shadow(color: isDragged ? .black.opacity(0.4) : .clear, radius: 15, y: 10)
-            .offset(y: isDragged ? dragOffset : restingOffset)
-            .simultaneousGesture(isDragEnabled ? drag : nil)
+            .offset(y: isDragged ? dragOffset + scrollOffset : restingOffset)
+            .gesture(
+                LongPressDrag(
+                    coordinateSpace: coordinateSpace,
+                    onChanged: { translation, fingerY in
+                        if onDragChanged(translation, fingerY) { dragOffset = translation }
+                    },
+                    onEnded: onDragEnded
+                )
+            )
             .onChange(of: isDragged) { _, dragged in
                 if !dragged { withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { dragOffset = 0 } }
             }
     }
+}
+
+/// A UIKit long press that keeps tracking the finger. A SwiftUI long press + drag on every row blocked the
+/// scroll view's pan; this one fails on movement before 0.5 s, so the list scrolls, and recognizes alongside
+/// other gestures (`SpendingCard`'s long press, the pan, which `scrollDisabled` then cancels).
+private struct LongPressDrag: UIGestureRecognizerRepresentable {
+    let coordinateSpace: NamedCoordinateSpace
+    let onChanged: (CGFloat, CGFloat) -> Void
+    let onEnded: () -> Void
     
-    private var drag: some Gesture {
-        DragGesture()
-            .onChanged { value in
-                if onDragChanged(value.translation.height) { dragOffset = value.translation.height }
-            }
-            .onEnded { _ in onDragEnded() }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator()
+    }
+    
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        // Matches `SpendingCard`'s long press, which enters edit mode at the same moment.
+        let recognizer = UILongPressGestureRecognizer()
+        recognizer.minimumPressDuration = 0.5
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+    
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        let y = context.converter.location(in: coordinateSpace).y
+        switch recognizer.state {
+        case .began:
+            context.coordinator.startY = y
+            onChanged(0, y)
+        case .changed:
+            onChanged(y - context.coordinator.startY, y)
+        case .ended, .cancelled:
+            onEnded()
+        default:
+            break
+        }
+    }
+    
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var startY: CGFloat = 0
+        
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            true
+        }
     }
 }

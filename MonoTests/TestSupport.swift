@@ -47,6 +47,7 @@ struct FailingBlockRepository: BlockRepository {
     func reorder(_ blocks: [SpendingBlock]) throws { throw TestFailure() }
     func delete(_ block: SpendingBlock) throws { throw TestFailure() }
     func deleteAll() throws { throw TestFailure() }
+    func containsBlock(named name: String) throws -> Bool { throw TestFailure() }
 }
 
 struct FailingExpenseRepository: ExpenseRepository {

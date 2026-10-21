@@ -27,6 +27,14 @@ struct CreateBlockForm: View {
         .contentShape(Rectangle())
         .dismissKeyboardOnSwipeDown($isNameFocused)
         .errorAlert($viewModel.errorMessage)
+        .alert("Block Already Exists", isPresented: $viewModel.showDuplicateAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Create Anyway") {
+                if viewModel.create(allowingDuplicate: true) { onCreated() }
+            }
+        } message: {
+            Text("You already have a block named '\(viewModel.name)'. Do you want to create another one?")
+        }
         .task {
             guard autofocus else { return }
             do { try await Task.sleep(for: .milliseconds(100)) } catch { return }

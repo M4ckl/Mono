@@ -71,6 +71,12 @@ final class SwiftDataBlockRepository: BlockRepository {
         try context.saveOrRollback()
     }
 
+    func containsBlock(named name: String) throws -> Bool {
+        guard let name = BlockName.normalized(name) else { return false }
+        return try context.fetch(FetchDescriptor<SpendingBlock>())
+            .contains { $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+    }
+
     private func renumber(_ blocks: [SpendingBlock]) {
         for (index, block) in blocks.enumerated() where block.order != index {
             block.order = index
