@@ -7,6 +7,7 @@ final class FakeSettingsStore: SettingsStore {
     var mainCurrencies: [Currency] = MainCurrencies.defaults
     var language: AppLanguage = .system
     var widget = WidgetSettings()
+    var cloudBackup = CloudBackupSettings()
 }
 
 struct MainCurrenciesTests {

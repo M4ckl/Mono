@@ -13,6 +13,7 @@ struct TrendBlockCard: View {
     @State private var selectedDay: Int?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(spacing: 20) {
@@ -112,6 +113,6 @@ struct TrendBlockCard: View {
 
     private func title(for day: DayPoint?) -> Text {
         guard let day else { return Text("TOTAL SPENT") }
-        return Text(verbatim: day.date.formatted(.dateTime.day().month(.abbreviated)).uppercased())
+        return Text(verbatim: day.date.formatted(.dateTime.day().month(.abbreviated).locale(locale)).uppercased(with: locale))
     }
 }

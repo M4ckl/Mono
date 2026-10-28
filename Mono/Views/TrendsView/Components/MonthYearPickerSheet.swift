@@ -4,12 +4,13 @@ struct MonthYearPickerSheet: View {
     let viewModel: TrendsViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.paneClose) private var paneClose
+    @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 0) {
                 Picker("Month", selection: monthBinding) {
-                    ForEach(1...12, id: \.self) { Text(verbatim: viewModel.monthName($0)).tag($0) }
+                    ForEach(1...12, id: \.self) { Text(verbatim: viewModel.monthName($0, locale: locale)).tag($0) }
                 }
                 Picker("Year", selection: yearBinding) {
                     ForEach(viewModel.years, id: \.self) { Text(verbatim: String($0)).tag($0) }

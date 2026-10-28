@@ -106,13 +106,11 @@ extension MonoMainView {
     private func openSettings() {
         let widgetSync = dependencies.widgetSync
         let eraser = dependencies.eraser
-        let backup = dependencies.backup
         let settings = SettingsViewModel(
             store: dependencies.settings,
             refreshWidget: { widgetSync?.scheduleRefresh() },
             eraseAllData: { try eraser.eraseAll() },
-            makeBackup: { try backup.makeArchive() },
-            restoreBackup: { try backup.restore($0) }
+            cloudBackup: dependencies.cloudBackup
         )
         withAnimation(.smooth(duration: 0.35)) { settingsViewModel = settings }
     }
@@ -348,7 +346,7 @@ extension MonoMainView {
         .accessibilityLabel(
             viewModel.showTrends
                 ? Text("Trends")
-                : Text("Today, \(today.formatted(date: .long, time: .omitted))")
+                : Text("Today, \(today, format: .dateTime.day().month(.wide).year())")
         )
         .accessibilityAddTraits(.isHeader)
     }

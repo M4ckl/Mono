@@ -1,10 +1,17 @@
 import Foundation
 
-/// User settings: the main currencies (shown in every currency picker), the app language and the widget.
+/// User settings: the main currencies (shown in every currency picker), the app language, the widget and iCloud Backup.
 protocol SettingsStore: AnyObject {
     var mainCurrencies: [Currency] { get set }
     var language: AppLanguage { get set }
     var widget: WidgetSettings { get set }
+    var cloudBackup: CloudBackupSettings { get set }
+}
+
+/// iCloud Backup: the daily automatic backup (off until the user turns it on) and when this iPhone last backed up.
+nonisolated struct CloudBackupSettings: Equatable, Sendable {
+    var isAutomatic = false
+    var lastBackupAt: Date?
 }
 
 /// Bounds and the stored format of the main-currency selection.
@@ -84,6 +91,19 @@ final class UserDefaultsSettingsStore: SettingsStore {
             defaults.set(newValue.medium.storageValue, forKey: AppStorageKeys.widgetMediumSource)
             defaults.set(newValue.largeBlockIDs.map(\.uuidString).joined(separator: ","), forKey: AppStorageKeys.widgetLargeBlocks)
             defaults.set(newValue.currency?.rawValue, forKey: AppStorageKeys.widgetCurrency)
+        }
+    }
+
+    var cloudBackup: CloudBackupSettings {
+        get {
+            CloudBackupSettings(
+                isAutomatic: defaults.bool(forKey: AppStorageKeys.cloudBackupAutomatic),
+                lastBackupAt: defaults.object(forKey: AppStorageKeys.cloudBackupLastDate) as? Date
+            )
+        }
+        set {
+            defaults.set(newValue.isAutomatic, forKey: AppStorageKeys.cloudBackupAutomatic)
+            defaults.set(newValue.lastBackupAt, forKey: AppStorageKeys.cloudBackupLastDate)
         }
     }
 }

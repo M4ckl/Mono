@@ -66,30 +66,135 @@ struct BackupTests {
         #expect(throws: BackupError.invalidContent) { try BackupArchive.decode(negative.encoded()) }
     }
 
-    @Test func viewModelAsksBeforeRestoringAndClosesAfter() throws {
-        let archive = BackupArchive(createdAt: .now, blocks: [])
-        let file = URL.temporaryDirectory.appending(path: "backup-\(UUID()).json")
-        defer { try? FileManager.default.removeItem(at: file) }
-        try archive.encoded().write(to: file)
-        var restored = 0
-        let viewModel = SettingsViewModel(store: FakeSettingsStore(), restoreBackup: { _ in restored += 1 })
+    @Test func backUpThenRestoreGoesThroughTheCloudStore() async throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let blocks = SwiftDataBlockRepository(context: context)
+        let food = try blocks.create(name: "Food", currency: .pln)
+        let settings = FakeSettingsStore()
+        let cloud = FakeCloudBackupStore()
+        let backup = CloudBackup(data: DataBackup(context: context), store: cloud, settings: settings)
 
-        viewModel.backupPicked(.success(file))
-        #expect(viewModel.showRestoreAlert)
-        #expect(restored == 0)
-        viewModel.restore()
+        let info = try await backup.backUp(now: date(2026, 10, 28))
+        try blocks.deleteAll()
+        try await backup.restoreLatest()
 
-        #expect(restored == 1)
-        #expect(viewModel.restoredCount == 1)
-        #expect(viewModel.pendingRestore == nil)
+        #expect(info == CloudBackupInfo(createdAt: date(2026, 10, 28), blockCount: 1, expenseCount: 0))
+        #expect(try await backup.latestBackup() == info)
+        #expect(settings.cloudBackup.lastBackupAt == date(2026, 10, 28))
+        #expect(try blocksByOrder(context).map(\.id) == [food.id])
     }
 
-    @Test func aFailedExportShowsAnError() {
-        let viewModel = SettingsViewModel(store: FakeSettingsStore(), makeBackup: { throw TestFailure() })
+    /// A fresh install must not replace the user's iCloud backup with nothing.
+    @Test func neverBacksUpAnEmptyStore() async throws {
+        let container = try makeContainer()
+        let cloud = FakeCloudBackupStore()
+        let backup = CloudBackup(data: DataBackup(context: container.mainContext), store: cloud, settings: FakeSettingsStore())
 
-        viewModel.exportBackup()
+        await #expect(throws: BackupError.nothingToBackUp) { try await backup.backUp(now: .now) }
+        await #expect(throws: BackupError.noBackup) { try await backup.restoreLatest() }
+        #expect(cloud.data == nil)
+    }
 
-        #expect(!viewModel.showBackupExporter)
-        #expect(viewModel.errorMessage != nil)
+    @Test func automaticBackupRunsOnlyWhenOnAndADayHasPassed() async throws {
+        let container = try makeContainer()
+        _ = try SwiftDataBlockRepository(context: container.mainContext).create(name: "Food", currency: .pln)
+        let settings = FakeSettingsStore()
+        let cloud = FakeCloudBackupStore()
+        let backup = CloudBackup(data: DataBackup(context: container.mainContext), store: cloud, settings: settings)
+
+        await backup.backUpIfDue(now: date(2026, 10, 28))
+        #expect(cloud.saves == 0)
+
+        settings.cloudBackup.isAutomatic = true
+        await backup.backUpIfDue(now: date(2026, 10, 28))
+        await backup.backUpIfDue(now: date(2026, 10, 28, hour: 20))
+        #expect(cloud.saves == 1)
+
+        await backup.backUpIfDue(now: date(2026, 10, 29, hour: 13))
+        #expect(cloud.saves == 2)
+    }
+
+    @Test func viewModelAsksBeforeRestoringAndClosesAfter() async {
+        let service = FakeCloudBackupService()
+        service.info = CloudBackupInfo(createdAt: date(2026, 10, 1), blockCount: 2, expenseCount: 5)
+        let viewModel = SettingsViewModel(store: FakeSettingsStore(), cloudBackup: service)
+
+        await viewModel.loadCloudBackup()
+        viewModel.askToRestoreBackup()
+        #expect(viewModel.showRestoreAlert)
+        #expect(service.restores == 0)
+        await viewModel.restore()
+
+        #expect(service.restores == 1)
+        #expect(viewModel.restoredCount == 1)
+        #expect(viewModel.cloudBackupState == .idle)
+    }
+
+    @Test func restoreWithoutABackupShowsAnError() async {
+        let viewModel = SettingsViewModel(store: FakeSettingsStore(), cloudBackup: FakeCloudBackupService())
+
+        await viewModel.loadCloudBackup()
+        viewModel.askToRestoreBackup()
+
+        #expect(!viewModel.showRestoreAlert)
+        #expect(viewModel.errorMessage == BackupError.noBackup.errorDescription)
+    }
+
+    @Test func aFailedBackupShowsTheICloudError() async {
+        let service = FakeCloudBackupService()
+        service.error = BackupError.iCloudUnavailable
+        let viewModel = SettingsViewModel(store: FakeSettingsStore(), cloudBackup: service)
+
+        await viewModel.backUpNow()
+
+        #expect(viewModel.backedUpCount == 0)
+        #expect(viewModel.errorMessage == BackupError.iCloudUnavailable.errorDescription)
+    }
+
+    @Test func automaticToggleWritesThrough() {
+        let store = FakeSettingsStore()
+        let viewModel = SettingsViewModel(store: store, cloudBackup: FakeCloudBackupService())
+
+        viewModel.isAutomaticBackup = true
+
+        #expect(store.cloudBackup.isAutomatic)
+        #expect(SettingsViewModel(store: FakeSettingsStore()).hasCloudBackup == false)
+    }
+}
+
+nonisolated final class FakeCloudBackupStore: CloudBackupStore, @unchecked Sendable {
+    private(set) var data: Data?
+    private(set) var info: CloudBackupInfo?
+    private(set) var saves = 0
+
+    func save(_ data: Data, info: CloudBackupInfo) async throws {
+        self.data = data
+        self.info = info
+        saves += 1
+    }
+
+    func latestInfo() async throws -> CloudBackupInfo? { info }
+    func latestData() async throws -> Data? { data }
+}
+
+final class FakeCloudBackupService: CloudBackupService {
+    var info: CloudBackupInfo?
+    var error: (any Error)?
+    private(set) var restores = 0
+
+    func latestBackup() async throws -> CloudBackupInfo? { info }
+
+    func backUp(now: Date) async throws -> CloudBackupInfo {
+        if let error { throw error }
+        let info = CloudBackupInfo(createdAt: now, blockCount: 1, expenseCount: 0)
+        self.info = info
+        return info
+    }
+
+    func restoreLatest() async throws -> Int {
+        if let error { throw error }
+        restores += 1
+        return 0
     }
 }

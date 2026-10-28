@@ -11,14 +11,15 @@ final class AppDependencies {
     /// `nil` when the widget isn't fed (UI tests on an in-memory store).
     let widgetSync: WidgetSync?
     let eraser: DataEraser
-    let backup: DataBackup
+    /// `nil` in UI tests (no iCloud): Settings hides iCloud Backup.
+    let cloudBackup: CloudBackup?
     
     init(
         blocks: any BlockRepository,
         expenses: any ExpenseRepository,
         converter: any CurrencyConverter,
         settings: any SettingsStore = UserDefaultsSettingsStore(),
-        backup: DataBackup,
+        cloudBackup: CloudBackup? = nil,
         widgetSync: WidgetSync? = nil,
         backupsStoreURL: URL? = nil
     ) {
@@ -26,7 +27,7 @@ final class AppDependencies {
         self.expenses = expenses
         self.converter = converter
         self.settings = settings
-        self.backup = backup
+        self.cloudBackup = cloudBackup
         self.widgetSync = widgetSync
         self.eraser = DataEraser(blocks: blocks, storeURL: backupsStoreURL)
     }
@@ -41,7 +42,9 @@ final class AppDependencies {
             expenses: SwiftDataExpenseRepository(context: context, converter: converter),
             converter: converter,
             settings: settings,
-            backup: DataBackup(context: context),
+            cloudBackup: isPersistent
+                ? CloudBackup(data: DataBackup(context: context), store: CloudKitBackupStore(), settings: settings)
+                : nil,
             widgetSync: isPersistent ? WidgetSync(context: context, settings: settings, converter: converter) : nil,
             backupsStoreURL: isPersistent ? ModelContainer.defaultStoreURL : nil
         )

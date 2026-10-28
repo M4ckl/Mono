@@ -7,6 +7,7 @@ struct TrendsView: View {
     @State private var viewModel: TrendsViewModel
     /// The month sheet's fixed detent grows with Dynamic Type so the wheels aren't clipped.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
     @ScaledMetric private var monthSheetHeight: CGFloat = 340
     
     /// The top bar belongs to `MonoMainView`, so closing goes through the parent.
@@ -69,7 +70,7 @@ extension TrendsView {
     }
 
     private var monthButton: some View {
-        CapsuleButton(verbatim: viewModel.currentMonth.monthYearString().uppercased()) {
+        CapsuleButton(verbatim: viewModel.currentMonth.monthYearString(locale: locale).uppercased(with: locale)) {
             viewModel.openMonthPicker()
         }
         .readableColumn(maxWidth: 640)

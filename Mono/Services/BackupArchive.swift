@@ -1,10 +1,10 @@
 import Foundation
 
-/// The Settings → Backup file: every block with its full expense history, as JSON. Amounts are strings, so
-/// `Decimal` round-trips exactly. Pure value type: `DataBackup` reads and writes the models.
+/// The iCloud backup (Settings → iCloud Backup): every block with its full expense history, as JSON. Amounts
+/// are strings, so `Decimal` round-trips exactly. Pure value type: `DataBackup` reads and writes the models.
 nonisolated struct BackupArchive: Codable, Equatable, Sendable {
     static let currentVersion = 1
-    /// A larger file is refused before it is decoded.
+    /// A larger backup is refused before it is decoded.
     static let maxFileSize = 50 * 1024 * 1024
 
     var version = BackupArchive.currentVersion
@@ -80,11 +80,6 @@ nonisolated struct BackupArchive: Codable, Equatable, Sendable {
         NSDecimalNumber(decimal: amount).description(withLocale: Locale(identifier: "en_US_POSIX"))
     }
 
-    /// The suggested file name, e.g. "Mono Backup 2026-10-28".
-    static func fileName(on date: Date) -> String {
-        "Mono Backup \(date.formatted(.iso8601.year().month().day()))"
-    }
-
     private static let dateStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
 }
 
@@ -92,15 +87,28 @@ nonisolated enum BackupError: LocalizedError, Equatable {
     case unreadableFile
     case newerVersion
     case invalidContent
+    case nothingToBackUp
+    case noBackup
+    case iCloudUnavailable
+    case iCloudFull
+    case offline
 
     var errorDescription: String? {
         switch self {
-        case .unreadableFile:
-            String(localized: "This file isn't a Mono backup.")
+        case .unreadableFile, .invalidContent:
+            String(localized: "This backup is damaged. Nothing was changed.")
         case .newerVersion:
             String(localized: "This backup was made by a newer version of Mono. Update the app first.")
-        case .invalidContent:
-            String(localized: "This backup is damaged. Nothing was changed.")
+        case .nothingToBackUp:
+            String(localized: "There's nothing to back up yet. Add a block first.")
+        case .noBackup:
+            String(localized: "There's no Mono backup in your iCloud yet.")
+        case .iCloudUnavailable:
+            String(localized: "Sign in to iCloud in the Settings app to use iCloud Backup.")
+        case .iCloudFull:
+            String(localized: "Your iCloud storage is full.")
+        case .offline:
+            String(localized: "iCloud can't be reached. Check your connection and try again.")
         }
     }
 }

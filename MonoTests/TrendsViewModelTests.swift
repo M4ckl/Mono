@@ -46,6 +46,15 @@ struct TrendsViewModelTests {
         #expect(viewModel.monthName(1) == calendar.standaloneMonthSymbols[0])
     }
 
+    /// The app language comes in as the view's `\.locale`, not the system locale.
+    @Test func monthNamesFollowTheAppLanguage() {
+        let viewModel = TrendsViewModel(now: now, calendar: calendar, converter: StaticRatesConverter())
+        let polish = Locale(identifier: "pl")
+        #expect(viewModel.monthName(9, locale: polish) == "wrzesień")
+        #expect(date(2026, 9, 15).monthYearString(locale: polish).lowercased().hasPrefix("wrzesień"))
+        #expect(date(2026, 9, 15).monthYearString(locale: Locale(identifier: "de")).hasPrefix("September"))
+    }
+
     @Test func summaryAndDaysUseTheInjectedClockAndCalendar() throws {
         let container = try makeContainer()
         let block = SpendingBlock(name: "A", currency: .pln)

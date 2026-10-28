@@ -27,21 +27,24 @@ final class SettingsViewModel: Identifiable {
     /// Bumped after Erase All Data succeeds, so the view closes Settings.
     private(set) var erasedCount = 0
 
-    /// The file to save; set by `exportBackup()`, which opens the exporter.
-    private(set) var exportedBackup: Data?
-    var showBackupExporter = false
-    /// Settable for the file importer binding; open it with `askToRestoreBackup()`.
-    var showBackupImporter = false
-    /// Settable for the alert binding; set after a backup file was read and checked.
+    /// `nil` hides iCloud Backup (UI tests).
+    var hasCloudBackup: Bool { cloudBackup != nil }
+    private(set) var cloudBackupState: CloudBackupState = .idle
+    /// The backup in iCloud; `nil` before it's loaded or when there's none.
+    private(set) var latestCloudBackup: CloudBackupInfo?
+    var isAutomaticBackup: Bool {
+        didSet { store.cloudBackup.isAutomatic = isAutomaticBackup }
+    }
+    /// Settable for the alert binding; open it with `askToRestoreBackup()`.
     var showRestoreAlert = false
-    private(set) var pendingRestore: BackupArchive?
+    /// Bumped after a backup succeeds (haptic).
+    private(set) var backedUpCount = 0
     /// Bumped after a restore succeeds, so the view closes Settings.
     private(set) var restoredCount = 0
 
     private let store: any SettingsStore
     private let eraseAllData: () throws -> Void
-    private let makeBackup: () throws -> BackupArchive
-    private let restoreBackup: (BackupArchive) throws -> Void
+    private let cloudBackup: (any CloudBackupService)?
     /// Rebuilds the widget after a widget, language or main-currency change (`WidgetSync.scheduleRefresh`).
     private let refreshWidget: () -> Void
 
@@ -49,13 +52,12 @@ final class SettingsViewModel: Identifiable {
         store: any SettingsStore,
         refreshWidget: @escaping () -> Void = {},
         eraseAllData: @escaping () throws -> Void = {},
-        makeBackup: @escaping () throws -> BackupArchive = { BackupArchive(createdAt: .now, blocks: []) },
-        restoreBackup: @escaping (BackupArchive) throws -> Void = { _ in }
+        cloudBackup: (any CloudBackupService)? = nil
     ) {
         self.store = store
         self.eraseAllData = eraseAllData
-        self.makeBackup = makeBackup
-        self.restoreBackup = restoreBackup
+        self.cloudBackup = cloudBackup
+        self.isAutomaticBackup = store.cloudBackup.isAutomatic
         self.refreshWidget = refreshWidget
         self.mainCurrencies = store.mainCurrencies
         self.language = store.language
@@ -149,61 +151,60 @@ final class SettingsViewModel: Identifiable {
         erasedCount += 1
     }
 
-    // MARK: Backup
+    // MARK: iCloud Backup
 
-    var backupFileName: String {
-        BackupArchive.fileName(on: .now)
+    enum CloudBackupState: Equatable {
+        case idle, loading, backingUp, restoring
+
+        var isBusy: Bool { self != .idle }
     }
 
-    func exportBackup() {
+    /// When this iPhone last backed up, for when iCloud can't be reached.
+    var lastBackupAt: Date? {
+        latestCloudBackup?.createdAt ?? store.cloudBackup.lastBackupAt
+    }
+
+    func loadCloudBackup() async {
+        guard let cloudBackup, !cloudBackupState.isBusy else { return }
+        cloudBackupState = .loading
+        defer { cloudBackupState = .idle }
         do {
-            exportedBackup = try makeBackup().encoded()
-            showBackupExporter = true
+            latestCloudBackup = try await cloudBackup.latestBackup()
         } catch {
-            Logger.persistence.error("Backup export failed: \(error)")
+            // Shown only when the user acts; the card falls back to `lastBackupAt`.
+            Logger.persistence.error("Loading the iCloud backup failed: \(error)")
+        }
+    }
+
+    func backUpNow(now: Date = .now) async {
+        guard let cloudBackup, !cloudBackupState.isBusy else { return }
+        cloudBackupState = .backingUp
+        defer { cloudBackupState = .idle }
+        do {
+            latestCloudBackup = try await cloudBackup.backUp(now: now)
+            backedUpCount += 1
+        } catch {
+            Logger.persistence.error("iCloud backup failed: \(error)")
             errorMessage = error.userMessage
         }
     }
 
-    func finishExport(_ result: Result<URL, any Error>) {
-        exportedBackup = nil
-        if case .failure(let error) = result {
-            Logger.persistence.error("Backup save failed: \(error)")
-            errorMessage = String(localized: "Mono couldn't save the backup file. Please try again.")
-        }
-    }
-
     func askToRestoreBackup() {
-        showBackupImporter = true
-    }
-
-    /// Reads and checks the picked file, then asks before replacing everything.
-    func backupPicked(_ result: Result<URL, any Error>) {
-        do {
-            let url = try result.get()
-            let isScoped = url.startAccessingSecurityScopedResource()
-            defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
-            let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-            guard size <= BackupArchive.maxFileSize else { throw BackupError.unreadableFile }
-            pendingRestore = try BackupArchive.decode(Data(contentsOf: url))
-            showRestoreAlert = true
-        } catch {
-            Logger.persistence.error("Backup read failed: \(error)")
-            errorMessage = (error as? BackupError)?.errorDescription ?? BackupError.unreadableFile.errorDescription
+        guard latestCloudBackup != nil else {
+            errorMessage = BackupError.noBackup.errorDescription
+            return
         }
+        showRestoreAlert = true
     }
 
-    func cancelRestore() {
-        pendingRestore = nil
-    }
-
-    func restore() {
-        guard let archive = pendingRestore else { return }
-        pendingRestore = nil
+    func restore() async {
+        guard let cloudBackup, !cloudBackupState.isBusy else { return }
+        cloudBackupState = .restoring
+        defer { cloudBackupState = .idle }
         do {
-            try restoreBackup(archive)
+            try await cloudBackup.restoreLatest()
         } catch {
-            Logger.persistence.error("Backup restore failed: \(error)")
+            Logger.persistence.error("iCloud restore failed: \(error)")
             errorMessage = error.userMessage
             return
         }

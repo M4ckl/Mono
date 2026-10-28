@@ -7,6 +7,7 @@ import os
 struct MonoApp: App {
     @AppStorage(AppStorageKeys.hasSeenOnboarding) private var hasSeenOnboarding: Bool = false
     @AppStorage(AppStorageKeys.appLanguage) private var language: AppLanguage = .system
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Opened after the first frame, not in `init`: a backup or migration would otherwise hold the
     /// system launch screen. `.failed` shows `DatabaseErrorView` and never falls back to a fresh store,
@@ -32,6 +33,9 @@ struct MonoApp: App {
             .privacyCover()
             .task { await openStore() }
             .onOpenURL(perform: handle)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { backUpIfDue() }
+            }
             .environment(\.locale, language.locale ?? .autoupdatingCurrent)
         }
     }
@@ -70,6 +74,7 @@ struct MonoApp: App {
                 mainViewModel.requestExpenseEntry()
             }
             store = .ready(container, dependencies, mainViewModel)
+            backUpIfDue()
         } catch {
             Logger.persistence.fault("Failed to create ModelContainer: \(error)")
             store = .failed
@@ -86,6 +91,12 @@ extension MonoApp {
             return true
         }
         return false
+    }
+
+    /// The daily automatic iCloud backup (when turned on in Settings).
+    private func backUpIfDue() {
+        guard case let .ready(_, dependencies, _) = store, let cloudBackup = dependencies.cloudBackup else { return }
+        Task { await cloudBackup.backUpIfDue() }
     }
 
     /// The widget opens `WidgetSnapshot.addExpenseURL`: go to the expense entry. Ignored during onboarding,

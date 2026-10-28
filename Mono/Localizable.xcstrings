@@ -480,49 +480,96 @@
         }
       }
     },
-    "Backup" : {
-      "comment" : "A settings section title for saving and restoring data.",
+    "Back Up Daily" : {
+      "comment" : "A toggle that turns on the automatic daily iCloud backup.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup"
+            "value" : "Täglich sichern"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copia de seguridad"
+            "value" : "Copia diaria"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बैकअप"
+            "value" : "रोज़ बैकअप लें"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopia zapasowa"
+            "value" : "Kopia codziennie"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Резервная копия"
+            "value" : "Ежедневная копия"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Резервна копія"
+            "value" : "Щоденна копія"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "备份"
+            "value" : "每日备份"
+          }
+        }
+      }
+    },
+    "Back Up Now" : {
+      "comment" : "A button that backs up all data to iCloud now.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt sichern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacer copia ahora"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी बैकअप लें"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz kopię teraz"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать копию"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створити копію"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即备份"
           }
         }
       }
@@ -2197,102 +2244,102 @@
         }
       }
     },
-    "Every block and expense on this iPhone will be replaced with this backup (blocks: %lld, expenses: %lld)." : {
-      "comment" : "The message of the alert confirming a backup restore, with the backup's block and expense counts.",
+    "Erasing deletes data on this iPhone only. Your iCloud backup stays." : {
+      "comment" : "The description of the Data settings section.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle Blöcke und Ausgaben auf diesem iPhone werden durch dieses Backup ersetzt (Blöcke: %1$lld, Ausgaben: %2$lld)."
+            "value" : "Beim Löschen werden nur Daten auf diesem iPhone entfernt. Dein iCloud-Backup bleibt erhalten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todos los bloques y gastos de este iPhone se sustituirán por esta copia (bloques: %1$lld, gastos: %2$lld)."
+            "value" : "Borrar elimina solo los datos de este iPhone. Tu copia en iCloud se conserva."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इस iPhone के सभी ब्लॉक और खर्च इस बैकअप से बदल दिए जाएँगे (ब्लॉक: %1$lld, खर्च: %2$lld)।"
+            "value" : "मिटाने से केवल इस iPhone का डेटा हटता है। आपका iCloud बैकअप बना रहता है।"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wszystkie bloki i wydatki na tym iPhonie zostaną zastąpione tą kopią (bloki: %1$lld, wydatki: %2$lld)."
+            "value" : "Usunięcie kasuje dane tylko na tym iPhonie. Kopia w iCloud pozostaje."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Все блоки и расходы на этом iPhone будут заменены этой копией (блоки: %1$lld, расходы: %2$lld)."
+            "value" : "Удаление стирает данные только на этом iPhone. Копия в iCloud сохраняется."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Усі блоки та витрати на цьому iPhone буде замінено цією копією (блоки: %1$lld, витрати: %2$lld)."
+            "value" : "Видалення стирає дані лише на цьому iPhone. Копія в iCloud зберігається."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此 iPhone 上的所有模块和支出将被此备份替换（模块：%1$lld，支出：%2$lld）。"
+            "value" : "抹掉只会删除此 iPhone 上的数据。你的 iCloud 备份会保留。"
+          }
+        }
+      }
+    },
+    "Every block and expense on this iPhone will be replaced with the backup from %@ (blocks: %lld, expenses: %lld)." : {
+      "comment" : "The message of the alert confirming an iCloud restore: the backup date, block and expense counts.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Blöcke und Ausgaben auf diesem iPhone werden durch das Backup vom %1$@ ersetzt (Blöcke: %2$lld, Ausgaben: %3$lld)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los bloques y gastos de este iPhone se sustituirán por la copia del %1$@ (bloques: %2$lld, gastos: %3$lld)."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस iPhone के सभी ब्लॉक और खर्च %1$@ के बैकअप से बदल दिए जाएँगे (ब्लॉक: %2$lld, खर्च: %3$lld)।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystkie bloki i wydatki na tym iPhonie zostaną zastąpione kopią z %1$@ (bloki: %2$lld, wydatki: %3$lld)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все блоки и расходы на этом iPhone будут заменены копией от %1$@ (блоки: %2$lld, расходы: %3$lld)."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Усі блоки та витрати на цьому iPhone буде замінено копією від %1$@ (блоки: %2$lld, витрати: %3$lld)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 iPhone 上的所有模块和支出将被 %1$@ 的备份替换（模块：%2$lld，支出：%3$lld）。"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Every block and expense on this iPhone will be replaced with this backup (blocks: %1$lld, expenses: %2$lld)."
-          }
-        }
-      }
-    },
-    "Export Backup" : {
-      "comment" : "A button that saves all blocks and expenses to a file.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backup exportieren"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exportar copia"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बैकअप एक्सपोर्ट करें"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eksportuj kopię"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Экспортировать копию"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Експортувати копію"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导出备份"
+            "value" : "Every block and expense on this iPhone will be replaced with the backup from %1$@ (blocks: %2$lld, expenses: %3$lld)."
           }
         }
       }
@@ -2779,52 +2826,6 @@
         }
       }
     },
-    "Everything is stored only on this iPhone." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wszystko jest przechowywane tylko na tym iPhonie."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles wird nur auf diesem iPhone gespeichert."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सब कुछ केवल इसी iPhone पर संग्रहीत है।"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todo se guarda solo en este iPhone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё хранится только на этом iPhone."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Усе зберігається лише на цьому iPhone."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有数据仅存储在此 iPhone 上。"
-          }
-        }
-      }
-    },
     "Expanded" : {
       "comment" : "A description of the view when expanded.",
       "isCommentAutoGenerated" : true,
@@ -3111,6 +3112,100 @@
         }
       }
     },
+    "iCloud Backup" : {
+      "comment" : "A settings section title for backing up data to iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-Backup"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia en iCloud"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud बैकअप"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopia w iCloud"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Резервная копия iCloud"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Резервна копія iCloud"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 备份"
+          }
+        }
+      }
+    },
+    "iCloud can't be reached. Check your connection and try again." : {
+      "comment" : "An error shown when iCloud can't be reached.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede acceder a iCloud. Comprueba tu conexión e inténtalo de nuevo."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud तक नहीं पहुँचा जा सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak połączenia z iCloud. Sprawdź połączenie i spróbuj ponownie."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет связи с iCloud. Проверьте подключение и попробуйте ещё раз."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає зв’язку з iCloud. Перевірте з’єднання та спробуйте ще раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 iCloud。请检查网络连接后重试。"
+          }
+        }
+      }
+    },
     "Indian Rupee" : {
       "localizations" : {
         "de" : {
@@ -3295,6 +3390,53 @@
         }
       }
     },
+    "Last backup" : {
+      "comment" : "A label before the date of the last iCloud backup.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letztes Backup"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última copia"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पिछला बैकअप"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatnia kopia"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя копия"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остання копія"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次备份"
+          }
+        }
+      }
+    },
     "Main currencies" : {
       "localizations" : {
         "de" : {
@@ -3383,53 +3525,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中号小组件"
-          }
-        }
-      }
-    },
-    "Mono couldn't save the backup file. Please try again." : {
-      "comment" : "An error shown when saving the backup file fails.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mono konnte die Backup-Datei nicht sichern. Bitte versuche es erneut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mono no pudo guardar el archivo de copia. Inténtalo de nuevo."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mono बैकअप फ़ाइल सहेज नहीं सका। कृपया फिर से कोशिश करें।"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mono nie mógł zapisać pliku kopii. Spróbuj ponownie."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mono не удалось сохранить файл копии. Попробуйте ещё раз."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mono не вдалося зберегти файл копії. Спробуйте ще раз."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mono 无法保存备份文件。请重试。"
           }
         }
       }
@@ -3764,6 +3859,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "必需"
+          }
+        }
+      }
+    },
+    "Never" : {
+      "comment" : "Shown when there has never been an iCloud backup.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कभी नहीं"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nigdy"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Никогда"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ніколи"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从未"
           }
         }
       }
@@ -4197,96 +4339,96 @@
         }
       }
     },
-    "Restore Backup?" : {
-      "comment" : "The title of the alert confirming a backup restore.",
+    "Restore from iCloud" : {
+      "comment" : "A button that replaces all data with the iCloud backup.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup wiederherstellen?"
+            "value" : "Aus iCloud wiederherstellen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Restaurar copia?"
+            "value" : "Restaurar desde iCloud"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बैकअप वापस लाएँ?"
+            "value" : "iCloud से वापस लाएँ"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przywrócić kopię?"
+            "value" : "Przywróć z iCloud"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Восстановить копию?"
+            "value" : "Восстановить из iCloud"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відновити копію?"
+            "value" : "Відновити з iCloud"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "恢复备份？"
+            "value" : "从 iCloud 恢复"
           }
         }
       }
     },
-    "Restore from Backup" : {
-      "comment" : "A button that replaces all data with a backup file.",
+    "Restore from iCloud?" : {
+      "comment" : "The title of the alert confirming an iCloud restore.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus Backup wiederherstellen"
+            "value" : "Aus iCloud wiederherstellen?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restaurar desde copia"
+            "value" : "¿Restaurar desde iCloud?"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बैकअप से वापस लाएँ"
+            "value" : "iCloud से वापस लाएँ?"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przywróć z kopii"
+            "value" : "Przywrócić z iCloud?"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Восстановить из копии"
+            "value" : "Восстановить из iCloud?"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відновити з копії"
+            "value" : "Відновити з iCloud?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从备份恢复"
+            "value" : "从 iCloud 恢复？"
           }
         }
       }
@@ -4385,49 +4527,49 @@
         }
       }
     },
-    "Save every block and its full expense history to a file, or restore one. The file isn't encrypted, so keep it somewhere safe." : {
-      "comment" : "The description of the Backup settings section.",
+    "Saves every block and its full expense history to your private iCloud, so you can restore them on a new iPhone." : {
+      "comment" : "The description of the iCloud Backup settings section.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Speichere alle Blöcke mit ihrem gesamten Ausgabenverlauf in einer Datei oder stelle eine wieder her. Die Datei ist nicht verschlüsselt, bewahre sie also sicher auf."
+            "value" : "Sichert alle Blöcke mit ihrem gesamten Ausgabenverlauf in deiner privaten iCloud, damit du sie auf einem neuen iPhone wiederherstellen kannst."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guarda todos los bloques con su historial completo de gastos en un archivo o restaura uno. El archivo no está cifrado, así que guárdalo en un lugar seguro."
+            "value" : "Guarda todos los bloques con su historial completo de gastos en tu iCloud privado para que puedas restaurarlos en un iPhone nuevo."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "हर ब्लॉक और उसके पूरे खर्च इतिहास को एक फ़ाइल में सहेजें, या किसी फ़ाइल से वापस लाएँ। फ़ाइल एन्क्रिप्टेड नहीं है, इसलिए उसे सुरक्षित जगह रखें।"
+            "value" : "हर ब्लॉक और उसका पूरा खर्च इतिहास आपके निजी iCloud में सहेजता है, ताकि आप उन्हें नए iPhone पर वापस ला सकें।"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zapisz wszystkie bloki z pełną historią wydatków w pliku lub przywróć je z pliku. Plik nie jest szyfrowany, więc przechowuj go w bezpiecznym miejscu."
+            "value" : "Zapisuje wszystkie bloki z pełną historią wydatków w Twoim prywatnym iCloud, aby można je było przywrócić na nowym iPhonie."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сохраните все блоки с полной историей расходов в файл или восстановите их из файла. Файл не зашифрован, поэтому храните его в надёжном месте."
+            "value" : "Сохраняет все блоки с полной историей расходов в вашем личном iCloud, чтобы их можно было восстановить на новом iPhone."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Збережіть усі блоки з повною історією витрат у файл або відновіть їх із файлу. Файл не зашифровано, тож зберігайте його в надійному місці."
+            "value" : "Зберігає всі блоки з повною історією витрат у вашому особистому iCloud, щоб їх можна було відновити на новому iPhone."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将所有模块及其完整支出记录保存到文件，或从文件恢复。文件未加密，请妥善保管。"
+            "value" : "将所有模块及其完整支出记录保存到你的私人 iCloud，以便在新 iPhone 上恢复。"
           }
         }
       }
@@ -4474,6 +4616,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置"
+          }
+        }
+      }
+    },
+    "Sign in to iCloud in the Settings app to use iCloud Backup." : {
+      "comment" : "An error shown when iCloud isn't available.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich in der App „Einstellungen“ bei iCloud an, um das iCloud-Backup zu nutzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en iCloud en la app Ajustes para usar la copia en iCloud."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud बैकअप इस्तेमाल करने के लिए सेटिंग्स ऐप में iCloud में साइन इन करें।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaloguj się do iCloud w aplikacji Ustawienia, aby korzystać z kopii w iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите в iCloud в приложении «Настройки», чтобы пользоваться резервной копией iCloud."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увійдіть в iCloud у застосунку «Параметри», щоб користуватися резервною копією iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“设置”App 中登录 iCloud 以使用 iCloud 备份。"
           }
         }
       }
@@ -5134,6 +5323,100 @@
         }
       }
     },
+    "There's no Mono backup in your iCloud yet." : {
+      "comment" : "An error shown when there is no iCloud backup to restore.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In deiner iCloud gibt es noch kein Mono-Backup."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay ninguna copia de Mono en tu iCloud."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके iCloud में अभी कोई Mono बैकअप नहीं है।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W Twoim iCloud nie ma jeszcze kopii Mono."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В вашем iCloud пока нет копии Mono."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У вашому iCloud ще немає копії Mono."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 iCloud 中还没有 Mono 备份。"
+          }
+        }
+      }
+    },
+    "There's nothing to back up yet. Add a block first." : {
+      "comment" : "An error shown when backing up with no blocks.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt noch nichts zu sichern. Lege zuerst einen Block an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay nada que copiar. Crea un bloque primero."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी बैकअप के लिए कुछ नहीं है। पहले एक ब्लॉक जोड़ें।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie ma jeszcze nic do zapisania. Najpierw dodaj blok."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока нечего сохранять. Сначала добавьте блок."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поки нічого зберігати. Спершу додайте блок."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有可备份的内容。请先添加一个模块。"
+          }
+        }
+      }
+    },
     "This backup is damaged. Nothing was changed." : {
       "comment" : "An error shown when a backup file has invalid content.",
       "localizations" : {
@@ -5224,53 +5507,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此备份由更新版本的 Mono 创建。请先更新应用。"
-          }
-        }
-      }
-    },
-    "This file isn't a Mono backup." : {
-      "comment" : "An error shown when the picked file can't be read as a backup.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Datei ist kein Mono-Backup."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este archivo no es una copia de Mono."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "यह फ़ाइल Mono बैकअप नहीं है।"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ten plik nie jest kopią Mono."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Этот файл не является копией Mono."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цей файл не є копією Mono."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此文件不是 Mono 备份。"
           }
         }
       }
@@ -6795,6 +7031,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你已经有一个名为“%@”的区块。要再创建一个吗？"
+          }
+        }
+      }
+    },
+    "Your iCloud storage is full." : {
+      "comment" : "An error shown when iCloud storage is full.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein iCloud-Speicher ist voll."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu almacenamiento de iCloud está lleno."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका iCloud स्टोरेज भर गया है।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twój magazyn iCloud jest pełny."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранилище iCloud заполнено."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сховище iCloud заповнене."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 iCloud 储存空间已满。"
           }
         }
       }

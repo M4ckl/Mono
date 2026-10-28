@@ -32,7 +32,7 @@ struct PersistenceTests {
         do {
             let v1 = try ModelContainer(
                 for: Schema(versionedSchema: SchemaV1.self),
-                configurations: ModelConfiguration(url: storeURL)
+                configurations: ModelConfiguration(url: storeURL, cloudKitDatabase: .none)
             )
             let context = v1.mainContext
             let food = SchemaV1.SpendingBlock(name: "Food", currency: .pln, order: 3)
@@ -56,7 +56,7 @@ struct PersistenceTests {
         do {
             let v2 = try ModelContainer(
                 for: Schema(versionedSchema: SchemaV2.self),
-                configurations: ModelConfiguration(url: storeURL)
+                configurations: ModelConfiguration(url: storeURL, cloudKitDatabase: .none)
             )
             let context = v2.mainContext
             let food = SchemaV2.SpendingBlock(name: "Food", currency: .pln)

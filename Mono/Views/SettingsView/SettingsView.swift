@@ -1,8 +1,7 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// Opened from the Trends top bar (a sheet) or the Blocks pane in two-pane mode (in place):
-/// main currencies, language, the widget, backup, data, and the Privacy / Support links.
+/// main currencies, language, the widget, iCloud Backup, data, and the Privacy / Support links.
 struct SettingsView: View {
     @Bindable var viewModel: SettingsViewModel
     /// In place of the sheet's `dismiss` when shown inside a pane.
@@ -21,7 +20,9 @@ struct SettingsView: View {
                     currenciesCard
                     languageCard
                     widgetCard
-                    backupCard
+                    if viewModel.hasCloudBackup {
+                        backupCard
+                    }
                     dataCard
                     links
                 }
@@ -59,21 +60,14 @@ struct SettingsView: View {
         } message: {
             Text("This permanently deletes every block, expense and backup on this iPhone. Settings stay.")
         }
-        .fileExporter(
-            isPresented: $viewModel.showBackupExporter,
-            document: viewModel.exportedBackup.map(BackupDocument.init(data:)),
-            contentType: .json,
-            defaultFilename: viewModel.backupFileName
-        ) { viewModel.finishExport($0) }
-        .fileImporter(isPresented: $viewModel.showBackupImporter, allowedContentTypes: [.json]) {
-            viewModel.backupPicked($0)
+        .alert("Restore from iCloud?", isPresented: $viewModel.showRestoreAlert, presenting: viewModel.latestCloudBackup) { _ in
+            Button("Cancel", role: .cancel) { }
+            Button("Restore", role: .destructive) { Task { await viewModel.restore() } }
+        } message: { backup in
+            Text("Every block and expense on this iPhone will be replaced with the backup from \(backup.createdAt, format: .dateTime.day().month().year().hour().minute()) (blocks: \(backup.blockCount), expenses: \(backup.expenseCount)).")
         }
-        .alert("Restore Backup?", isPresented: $viewModel.showRestoreAlert, presenting: viewModel.pendingRestore) { _ in
-            Button("Cancel", role: .cancel) { viewModel.cancelRestore() }
-            Button("Restore", role: .destructive) { viewModel.restore() }
-        } message: { archive in
-            Text("Every block and expense on this iPhone will be replaced with this backup (blocks: \(archive.blocks.count), expenses: \(archive.expenseCount)).")
-        }
+        .task { await viewModel.loadCloudBackup() }
+        .sensoryFeedback(.success, trigger: viewModel.backedUpCount)
         .sensoryFeedback(.success, trigger: viewModel.restoredCount)
         .errorAlert($viewModel.errorMessage)
         .onChange(of: viewModel.erasedCount) { close() }
@@ -214,18 +208,52 @@ extension SettingsView {
 
     private var backupCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("Backup", detail: "Save every block and its full expense history to a file, or restore one. The file isn't encrypted, so keep it somewhere safe.")
+            sectionHeader("iCloud Backup", detail: "Saves every block and its full expense history to your private iCloud, so you can restore them on a new iPhone.")
 
             VStack(spacing: 8) {
-                backupButton("Export Backup", systemImage: "square.and.arrow.up") { viewModel.exportBackup() }
-                backupButton("Restore from Backup", systemImage: "square.and.arrow.down") { viewModel.askToRestoreBackup() }
+                lastBackupRow
+                Toggle(isOn: $viewModel.isAutomaticBackup) {
+                    Text("Back Up Daily")
+                        .scaledFont(size: 16, weight: .semibold)
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 52)
+                .secondaryBlock()
+                backupButton("Back Up Now", systemImage: "icloud.and.arrow.up", isBusy: viewModel.cloudBackupState == .backingUp) {
+                    Task { await viewModel.backUpNow() }
+                }
+                backupButton("Restore from iCloud", systemImage: "icloud.and.arrow.down", isBusy: viewModel.cloudBackupState == .restoring) {
+                    viewModel.askToRestoreBackup()
+                }
             }
+            .disabled(viewModel.cloudBackupState.isBusy)
         }
         .padding(20)
         .glassCard()
     }
 
-    private func backupButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
+    private var lastBackupRow: some View {
+        HStack(spacing: 12) {
+            Text("Last backup")
+                .scaledFont(size: 15)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            if viewModel.cloudBackupState == .loading {
+                ProgressView()
+            } else if let date = viewModel.lastBackupAt {
+                Text(date, format: .dateTime.day().month().year().hour().minute())
+                    .scaledFont(size: 15, weight: .semibold)
+            } else {
+                Text("Never")
+                    .scaledFont(size: 15, weight: .semibold)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func backupButton(_ title: LocalizedStringKey, systemImage: String, isBusy: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: systemImage)
@@ -234,6 +262,9 @@ extension SettingsView {
                 Text(title)
                     .scaledFont(size: 16, weight: .semibold)
                 Spacer(minLength: 0)
+                if isBusy {
+                    ProgressView()
+                }
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -246,7 +277,7 @@ extension SettingsView {
 
     private var dataCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("Data", detail: "Everything is stored only on this iPhone.")
+            sectionHeader("Data", detail: "Erasing deletes data on this iPhone only. Your iCloud backup stays.")
 
             Button(role: .destructive) {
                 viewModel.askToEraseAllData()

@@ -1,7 +1,8 @@
 import Foundation
 
 extension Date {
-    func monthYearString() -> String {
-        formatted(.dateTime.month(.wide).year())
+    /// Pass the view's `\.locale`: it carries the app language, `Locale.current` doesn't.
+    func monthYearString(locale: Locale = .current) -> String {
+        formatted(.dateTime.month(.wide).year().locale(locale))
     }
 }

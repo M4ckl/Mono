@@ -74,7 +74,10 @@ final class TrendsViewModel {
         }
     }
     
-    func monthName(_ month: Int) -> String {
+    /// In `locale` (the view's `\.locale`, i.e. the app language), not the calendar's system locale.
+    func monthName(_ month: Int, locale: Locale? = nil) -> String {
+        var calendar = calendar
+        if let locale { calendar.locale = locale }
         let symbols = calendar.standaloneMonthSymbols
         return symbols.indices.contains(month - 1) ? symbols[month - 1] : ""
     }

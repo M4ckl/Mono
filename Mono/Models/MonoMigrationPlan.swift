@@ -30,18 +30,20 @@ enum MonoMigrationPlan: SchemaMigrationPlan {
 extension ModelContainer {
     /// The app's container: the current versioned schema plus the migration plan.
     /// `url` is for tests; `inMemory: true` for in-memory tests. Only the default store is backed up.
+    /// `cloudKitDatabase: .none`: the app has the CloudKit entitlement (iCloud Backup), and SwiftData would
+    /// otherwise turn on its own sync, which this schema doesn't support, and fail to open the store.
     static func mono(url: URL? = nil, inMemory: Bool = false) throws -> ModelContainer {
         let configuration: ModelConfiguration
         let isAppStore = !inMemory && url == nil
         if inMemory {
-            configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+            configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         } else {
             let storeURL = try url ?? storeURL()
             if isAppStore {
                 protect(storeURL)
                 StoreBackup.backUpIfNeeded(storeURL: storeURL, currentVersion: schemaVersion)
             }
-            configuration = ModelConfiguration(url: storeURL)
+            configuration = ModelConfiguration(url: storeURL, cloudKitDatabase: .none)
         }
         let container = try ModelContainer(
             for: Schema(versionedSchema: CurrentSchema.self),
