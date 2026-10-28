@@ -1,7 +1,8 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Opened from the Trends top bar (a sheet) or the Blocks pane in two-pane mode (in place):
-/// main currencies, language, the widget, and the Privacy / Support links.
+/// main currencies, language, the widget, backup, data, and the Privacy / Support links.
 struct SettingsView: View {
     @Bindable var viewModel: SettingsViewModel
     /// In place of the sheet's `dismiss` when shown inside a pane.
@@ -20,6 +21,7 @@ struct SettingsView: View {
                     currenciesCard
                     languageCard
                     widgetCard
+                    backupCard
                     dataCard
                     links
                 }
@@ -57,8 +59,25 @@ struct SettingsView: View {
         } message: {
             Text("This permanently deletes every block, expense and backup on this iPhone. Settings stay.")
         }
+        .fileExporter(
+            isPresented: $viewModel.showBackupExporter,
+            document: viewModel.exportedBackup.map(BackupDocument.init(data:)),
+            contentType: .json,
+            defaultFilename: viewModel.backupFileName
+        ) { viewModel.finishExport($0) }
+        .fileImporter(isPresented: $viewModel.showBackupImporter, allowedContentTypes: [.json]) {
+            viewModel.backupPicked($0)
+        }
+        .alert("Restore Backup?", isPresented: $viewModel.showRestoreAlert, presenting: viewModel.pendingRestore) { _ in
+            Button("Cancel", role: .cancel) { viewModel.cancelRestore() }
+            Button("Restore", role: .destructive) { viewModel.restore() }
+        } message: { archive in
+            Text("Every block and expense on this iPhone will be replaced with this backup (blocks: \(archive.blocks.count), expenses: \(archive.expenseCount)).")
+        }
+        .sensoryFeedback(.success, trigger: viewModel.restoredCount)
         .errorAlert($viewModel.errorMessage)
         .onChange(of: viewModel.erasedCount) { close() }
+        .onChange(of: viewModel.restoredCount) { close() }
     }
 
     private func close() {
@@ -191,6 +210,38 @@ extension SettingsView {
 
     private func sectionHeader(_ title: LocalizedStringKey, detail: LocalizedStringKey?) -> some View {
         SettingsSectionHeader(title: title, detail: detail)
+    }
+
+    private var backupCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeader("Backup", detail: "Save every block and its full expense history to a file, or restore one. The file isn't encrypted, so keep it somewhere safe.")
+
+            VStack(spacing: 8) {
+                backupButton("Export Backup", systemImage: "square.and.arrow.up") { viewModel.exportBackup() }
+                backupButton("Restore from Backup", systemImage: "square.and.arrow.down") { viewModel.askToRestoreBackup() }
+            }
+        }
+        .padding(20)
+        .glassCard()
+    }
+
+    private func backupButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: systemImage)
+                    .scaledFont(size: 16, weight: .semibold)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .scaledFont(size: 16, weight: .semibold)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .contentShape(.rect)
+            .secondaryBlock()
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
     }
 
     private var dataCard: some View {

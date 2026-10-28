@@ -36,9 +36,11 @@ nonisolated enum ExchangeRate {
 }
 
 extension Error {
-    /// User-facing text: our own `PersistenceError` message, or a generic one for store failures.
+    /// User-facing text: our own `PersistenceError` / `BackupError` message, or a generic one for store failures.
     var userMessage: String {
-        (self as? PersistenceError)?.errorDescription ?? String(localized: "Mono couldn't save this change. Please try again.")
+        (self as? PersistenceError)?.errorDescription
+            ?? (self as? BackupError)?.errorDescription
+            ?? String(localized: "Mono couldn't save this change. Please try again.")
     }
 }
 

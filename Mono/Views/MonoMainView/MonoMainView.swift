@@ -106,10 +106,13 @@ extension MonoMainView {
     private func openSettings() {
         let widgetSync = dependencies.widgetSync
         let eraser = dependencies.eraser
+        let backup = dependencies.backup
         let settings = SettingsViewModel(
             store: dependencies.settings,
             refreshWidget: { widgetSync?.scheduleRefresh() },
-            eraseAllData: { try eraser.eraseAll() }
+            eraseAllData: { try eraser.eraseAll() },
+            makeBackup: { try backup.makeArchive() },
+            restoreBackup: { try backup.restore($0) }
         )
         withAnimation(.smooth(duration: 0.35)) { settingsViewModel = settings }
     }
