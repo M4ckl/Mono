@@ -33,6 +33,7 @@ final class CloudBackup: CloudBackupService {
     }
 
     /// Refuses an empty backup, so a fresh install can't replace the user's iCloud data with nothing.
+    @discardableResult
     func backUp(now: Date = .now) async throws -> CloudBackupInfo {
         let archive = try data.makeArchive(now: now)
         guard !archive.blocks.isEmpty else { throw BackupError.nothingToBackUp }
