@@ -95,4 +95,49 @@ struct MonoMainViewModelTests {
         #expect(viewModel.takeEntryRequest())
         #expect(!viewModel.takeEntryRequest())
     }
+
+    // MARK: Main currencies
+
+    private final class CurrencyBox { var main: [Currency]; init(_ main: [Currency]) { self.main = main } }
+
+    private func makeViewModel(main: CurrencyBox) -> MonoMainViewModel {
+        let context = container.mainContext
+        return MonoMainViewModel(
+            blocks: SwiftDataBlockRepository(context: context),
+            expenses: SwiftDataExpenseRepository(context: context, converter: FixedRateConverter(value: 4)),
+            defaultCurrency: { .pln },
+            mainCurrencies: { main.main }
+        )
+    }
+
+    @Test func selectBlockKeepsItsCurrencyWhenMain() {
+        let sut = makeViewModel(main: CurrencyBox([.pln, .eur]))
+        sut.selectBlock(travel)
+        #expect(sut.currency == .eur)
+    }
+
+    @Test func selectBlockUsesDefaultCurrencyWhenBlockCurrencyIsNotMain() {
+        let sut = makeViewModel(main: CurrencyBox([.pln, .usd]))
+        sut.currency = .usd
+        sut.selectBlock(travel)
+        #expect(sut.currency == .pln)
+    }
+
+    @Test func syncCurrencySwitchesToDefaultWhenCurrencyWasRemoved() {
+        let main = CurrencyBox([.pln, .eur])
+        let sut = makeViewModel(main: main)
+        sut.currency = .eur
+        main.main = [.pln, .usd]
+        sut.syncCurrency()
+        #expect(sut.currency == .pln)
+    }
+
+    @Test func syncCurrencyLeavesCurrencyThatIsStillMain() {
+        let main = CurrencyBox([.pln, .eur])
+        let sut = makeViewModel(main: main)
+        sut.currency = .eur
+        main.main = [.eur, .usd]
+        sut.syncCurrency()
+        #expect(sut.currency == .eur)
+    }
 }

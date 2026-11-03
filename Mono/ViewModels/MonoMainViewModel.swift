@@ -35,12 +35,20 @@ final class MonoMainViewModel {
     private let blocks: any BlockRepository
     private let expenses: any ExpenseRepository
     private let defaultCurrency: () -> Currency
+    /// The user's main currencies (Settings); the entry currency is always one of them.
+    private let mainCurrencies: () -> [Currency]
     private var addedResetTask: Task<Void, Never>?
     
-    init(blocks: any BlockRepository, expenses: any ExpenseRepository, defaultCurrency: @escaping () -> Currency = { .pln }) {
+    init(
+        blocks: any BlockRepository,
+        expenses: any ExpenseRepository,
+        defaultCurrency: @escaping () -> Currency = { .pln },
+        mainCurrencies: @escaping () -> [Currency] = { MainCurrencies.defaults }
+    ) {
         self.blocks = blocks
         self.expenses = expenses
         self.defaultCurrency = defaultCurrency
+        self.mainCurrencies = mainCurrencies
         self.currency = defaultCurrency()
     }
     
@@ -80,8 +88,14 @@ final class MonoMainViewModel {
     func selectBlock(_ block: SpendingBlock?) {
         selectedBlockID = block?.id
         if let code = block?.currencyCode {
-            currency = code
+            currency = mainCurrencies().contains(code) ? code : defaultCurrency()
         }
+    }
+
+    /// After the main currencies change, a currency the user removed stops being the entry currency.
+    func syncCurrency() {
+        guard !mainCurrencies().contains(currency) else { return }
+        currency = defaultCurrency()
     }
     
     /// Trends and Blocks never open on top of each other.

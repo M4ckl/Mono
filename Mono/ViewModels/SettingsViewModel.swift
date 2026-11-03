@@ -164,15 +164,16 @@ final class SettingsViewModel: Identifiable {
         latestCloudBackup?.createdAt ?? store.cloudBackup.lastBackupAt
     }
 
-    func loadCloudBackup() async {
+    /// On open, a failure is only logged (the card falls back to `lastBackupAt`); `showsErrors` is for user actions.
+    func loadCloudBackup(showsErrors: Bool = false) async {
         guard let cloudBackup, !cloudBackupState.isBusy else { return }
         cloudBackupState = .loading
         defer { cloudBackupState = .idle }
         do {
             latestCloudBackup = try await cloudBackup.latestBackup()
         } catch {
-            // Shown only when the user acts; the card falls back to `lastBackupAt`.
-            Logger.persistence.error("Loading the iCloud backup failed: \(error)")
+            Logger.persistence.error("Loading the iCloud backup failed: \(error.logDescription, privacy: .public)")
+            if showsErrors { errorMessage = error.userMessage }
         }
     }
 
@@ -184,12 +185,17 @@ final class SettingsViewModel: Identifiable {
             latestCloudBackup = try await cloudBackup.backUp(now: now)
             backedUpCount += 1
         } catch {
-            Logger.persistence.error("iCloud backup failed: \(error)")
+            Logger.persistence.error("iCloud backup failed: \(error.logDescription, privacy: .public)")
             errorMessage = error.userMessage
         }
     }
 
-    func askToRestoreBackup() {
+    /// Asks iCloud again when the backup wasn't loaded on open (offline then, or the load failed).
+    func askToRestoreBackup() async {
+        if latestCloudBackup == nil {
+            await loadCloudBackup(showsErrors: true)
+            guard errorMessage == nil else { return }
+        }
         guard latestCloudBackup != nil else {
             errorMessage = BackupError.noBackup.errorDescription
             return
@@ -204,7 +210,7 @@ final class SettingsViewModel: Identifiable {
         do {
             try await cloudBackup.restoreLatest()
         } catch {
-            Logger.persistence.error("iCloud restore failed: \(error)")
+            Logger.persistence.error("iCloud restore failed: \(error.logDescription, privacy: .public)")
             errorMessage = error.userMessage
             return
         }

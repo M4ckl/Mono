@@ -92,10 +92,12 @@ nonisolated final class CloudKitBackupStore: CloudBackupStore {
         } catch {
             throw Self.backupError(for: error)
         }
+        // `.temporarilyUnavailable` (signed in, but iCloud asks to verify the account) also lands here.
         guard status == .available else { throw BackupError.iCloudUnavailable }
     }
 
-    private static func backupError(for error: any Error) -> any Error {
+    /// CloudKit errors as the `BackupError` Settings shows; unknown ones pass through (generic message).
+    static func backupError(for error: any Error) -> any Error {
         guard let error = error as? CKError else { return error }
         switch error.code {
         case .notAuthenticated, .permissionFailure, .managedAccountRestricted:
@@ -104,6 +106,10 @@ nonisolated final class CloudKitBackupStore: CloudBackupStore {
             return BackupError.offline
         case .quotaExceeded:
             return BackupError.iCloudFull
+        // The container or its schema isn't set up for this environment, e.g. the `Backup` record type
+        // was never deployed to Production (TestFlight / App Store builds).
+        case .badContainer, .badDatabase, .missingEntitlement, .serverRejectedRequest, .invalidArguments:
+            return BackupError.iCloudNotSetUp
         case .partialFailure:
             let first = error.partialErrorsByItemID?.values.first
             return first.map(backupError(for:)) ?? error

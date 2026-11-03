@@ -4,6 +4,7 @@ import SwiftData
 struct MonoMainView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Query(sort: SpendingBlock.displayOrder) private var blocks: [SpendingBlock]
+    @AppStorage(AppStorageKeys.mainCurrencies) private var mainCurrenciesRaw: String?
     
     @State private var viewModel: MonoMainViewModel
     @FocusState private var focusedField: ExpenseEntryCard.Field?
@@ -15,7 +16,7 @@ struct MonoMainView: View {
     @State private var today = Date.now
     /// A vertical bar (iPhone Duo outer display) has no title row, so the card starts higher.
     @State private var isToolbarVertical = false
-    /// Built once per open, not in `body`: every re-render would allocate (and discard) a new one.
+    /// Built on first use, not in `body`: every re-render would allocate (and discard) a new one. Trends keeps its own for the session.
     @State private var trendsViewModel: TrendsViewModel?
     @State private var blocksViewModel: BlocksViewModel?
     @State private var settingsViewModel: SettingsViewModel?
@@ -62,6 +63,7 @@ struct MonoMainView: View {
         .onChange(of: blocks) { _, newBlocks in
             viewModel.syncSelection(newBlocks)
         }
+        .onChange(of: mainCurrenciesRaw) { viewModel.syncCurrency() }
         .onChange(of: isTwoPane, initial: true) { _, twoPane in
             // Settings open in the Blocks pane would otherwise pop up again as a sheet.
             if twoPane { enterTwoPane() } else { settingsViewModel = nil }
@@ -81,12 +83,7 @@ extension MonoMainView {
     /// The panes keep their view models while two-pane lasts; the overlay and push are closed.
     private func enterTwoPane() {
         focusedField = nil
-        if trendsViewModel == nil || viewModel.showTrends {
-            trendsViewModel = TrendsViewModel(converter: dependencies.converter)
-        } else {
-            // Kept from an earlier two-pane stretch; the day may have changed off screen.
-            trendsViewModel?.refreshToday()
-        }
+        prepareTrendsViewModel()
         if blocksViewModel == nil {
             blocksViewModel = makeBlocksViewModel()
         }
@@ -95,10 +92,19 @@ extension MonoMainView {
     
     private func openTrends() {
         focusedField = nil
-        trendsViewModel = TrendsViewModel(converter: dependencies.converter)
+        prepareTrendsViewModel()
         withAnimation(.smooth(duration: 0.35)) { viewModel.openTrends() }
     }
     
+    /// Kept for the session, so Trends reopens on the month the user picked; the day may have changed off screen.
+    private func prepareTrendsViewModel() {
+        if let trendsViewModel {
+            trendsViewModel.refreshToday()
+        } else {
+            trendsViewModel = TrendsViewModel(converter: dependencies.converter)
+        }
+    }
+
     private func closeTrends() {
         withAnimation(.smooth(duration: 0.35)) { viewModel.closeTrends() }
     }

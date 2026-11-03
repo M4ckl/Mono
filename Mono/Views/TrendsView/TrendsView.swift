@@ -70,9 +70,18 @@ extension TrendsView {
     }
 
     private var monthButton: some View {
-        CapsuleButton(verbatim: viewModel.currentMonth.monthYearString(locale: locale).uppercased(with: locale)) {
-            viewModel.openMonthPicker()
+        HStack(spacing: 10) {
+            if !viewModel.isCurrentMonth {
+                SolidCircleButton(systemName: "arrow.uturn.backward", label: "Current month") {
+                    withAnimation(.smooth(duration: 0.3)) { viewModel.selectCurrentMonth() }
+                }
+                .transition(.scale.combined(with: .opacity))
+            }
+            CapsuleButton(verbatim: viewModel.currentMonth.monthYearString(locale: locale).uppercased(with: locale)) {
+                viewModel.openMonthPicker()
+            }
         }
+        .animation(.smooth(duration: 0.3), value: viewModel.isCurrentMonth)
         .readableColumn(maxWidth: 640)
         .padding(.horizontal, 20)
         .padding(.bottom, 10)

@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import SwiftData
 import Testing
@@ -96,6 +97,29 @@ struct BackupTests {
         #expect(cloud.data == nil)
     }
 
+    /// A restore started while a backup uploads waits for it, so it never reads (or races) a half-done upload.
+    @Test func restoreWaitsForARunningBackup() async throws {
+        let container = try makeContainer()
+        _ = try SwiftDataBlockRepository(context: container.mainContext).create(name: "Food", currency: .pln)
+        let cloud = FakeCloudBackupStore()
+        cloud.saveDelay = .milliseconds(200)
+        let backup = CloudBackup(data: DataBackup(context: container.mainContext), store: cloud, settings: FakeSettingsStore())
+
+        let backedUp = Task { try await backup.backUp(now: date(2026, 10, 28)) }
+        while !cloud.isSaving { await Task.yield() }
+        let restored = try await backup.restoreLatest()
+        _ = try await backedUp.value
+
+        #expect(cloud.events == ["save", "fetch"])
+        #expect(restored == 0)
+    }
+
+    @Test(arguments: [CKError.Code.badContainer, .badDatabase, .missingEntitlement, .serverRejectedRequest, .invalidArguments])
+    func setupErrorsSayICloudBackupIsUnavailable(code: CKError.Code) {
+        let error = CloudKitBackupStore.backupError(for: CKError(code))
+        #expect(error as? BackupError == .iCloudNotSetUp)
+    }
+
     @Test func automaticBackupRunsOnlyWhenOnAndADayHasPassed() async throws {
         let container = try makeContainer()
         _ = try SwiftDataBlockRepository(context: container.mainContext).create(name: "Food", currency: .pln)
@@ -121,7 +145,7 @@ struct BackupTests {
         let viewModel = SettingsViewModel(store: FakeSettingsStore(), cloudBackup: service)
 
         await viewModel.loadCloudBackup()
-        viewModel.askToRestoreBackup()
+        await viewModel.askToRestoreBackup()
         #expect(viewModel.showRestoreAlert)
         #expect(service.restores == 0)
         await viewModel.restore()
@@ -135,7 +159,7 @@ struct BackupTests {
         let viewModel = SettingsViewModel(store: FakeSettingsStore(), cloudBackup: FakeCloudBackupService())
 
         await viewModel.loadCloudBackup()
-        viewModel.askToRestoreBackup()
+        await viewModel.askToRestoreBackup()
 
         #expect(!viewModel.showRestoreAlert)
         #expect(viewModel.errorMessage == BackupError.noBackup.errorDescription)
@@ -167,15 +191,28 @@ nonisolated final class FakeCloudBackupStore: CloudBackupStore, @unchecked Senda
     private(set) var data: Data?
     private(set) var info: CloudBackupInfo?
     private(set) var saves = 0
+    /// "save" / "fetch" in the order they finished.
+    private(set) var events: [String] = []
+    var saveDelay: Duration = .zero
+
+    /// `true` from the start of an upload until it ends.
+    private(set) var isSaving = false
 
     func save(_ data: Data, info: CloudBackupInfo) async throws {
+        isSaving = true
+        defer { isSaving = false }
+        try await Task.sleep(for: saveDelay)
         self.data = data
         self.info = info
         saves += 1
+        events.append("save")
     }
 
     func latestInfo() async throws -> CloudBackupInfo? { info }
-    func latestData() async throws -> Data? { data }
+    func latestData() async throws -> Data? {
+        events.append("fetch")
+        return data
+    }
 }
 
 final class FakeCloudBackupService: CloudBackupService {

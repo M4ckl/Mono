@@ -110,10 +110,22 @@ final class TrendsViewModel {
         return days
     }
 
-    /// Called at midnight and on becoming active, so an open Trends screen doesn't keep yesterday's "today".
+    /// Called at midnight, on becoming active and whenever Trends reopens (the model outlives one visit), so it
+    /// doesn't keep yesterday's "today" or summaries cached before expenses were added and deleted elsewhere
+    /// (the cache key is only the count, which a delete + add leaves unchanged).
     func refreshToday(_ date: Date = .now) {
         now = date
+        summaries.removeAll()
         dayPoints.removeAll()
+    }
+
+    /// `true` while the selected month is the one containing `now`; the back-to-today button hides then.
+    var isCurrentMonth: Bool {
+        calendar.isDate(currentMonth, equalTo: now, toGranularity: .month)
+    }
+
+    func selectCurrentMonth() {
+        select(month: calendar.component(.month, from: now), year: calendar.component(.year, from: now))
     }
 
     func select(month: Int, year: Int) {

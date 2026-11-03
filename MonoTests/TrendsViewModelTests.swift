@@ -39,6 +39,19 @@ struct TrendsViewModelTests {
         #expect(viewModel.month == expectedMonth)
     }
 
+    @Test func isCurrentMonthTracksSelectionAndSelectCurrentMonthReturns() {
+        let viewModel = TrendsViewModel(now: now, calendar: calendar, converter: StaticRatesConverter())
+        #expect(viewModel.isCurrentMonth)
+
+        viewModel.select(month: 3, year: 2025)
+        #expect(!viewModel.isCurrentMonth)
+
+        viewModel.selectCurrentMonth()
+        #expect(viewModel.isCurrentMonth)
+        #expect(viewModel.month == 9)
+        #expect(viewModel.year == 2026)
+    }
+
     @Test(arguments: [0, 13])
     func monthNameOutOfRangeIsEmpty(month: Int) {
         let viewModel = TrendsViewModel(now: now, calendar: calendar, converter: StaticRatesConverter())

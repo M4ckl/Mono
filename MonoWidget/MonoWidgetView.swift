@@ -13,7 +13,7 @@ struct MonoWidgetView: View {
     var body: some View {
         content
             // The app's own language, which can differ from the device's.
-            .environment(\.locale, snapshot.languageCode.map(Locale.init(identifier:)) ?? .autoupdatingCurrent)
+            .environment(\.locale, locale)
             .widgetURL(WidgetSnapshot.addExpenseURL)
             .containerBackground(for: .widget) {
                 colorScheme == .dark ? Color.black : Color(white: 0.945)
@@ -25,7 +25,7 @@ struct MonoWidgetView: View {
         switch family {
         case .systemMedium:
             if let panel = snapshot.medium {
-                WidgetPanelView(panel: panel, today: todayIndex, style: .medium, fill: pillFill) { header }
+                WidgetPanelView(panel: panel, month: monthName, today: todayIndex, style: .medium, fill: pillFill)
             } else {
                 noBlocks
             }
@@ -46,37 +46,37 @@ struct MonoWidgetView: View {
 
     private func small(_ panel: WidgetSnapshot.Panel) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            Spacer(minLength: 8)
-            WidgetAmountView(panel: panel, amountSize: 30)
+            WidgetAmountView(panel: panel, month: monthName, amountSize: 30)
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var large: some View {
         let isCompact = snapshot.large.count > 2
         return VStack(alignment: .leading, spacing: isCompact ? 8 : 12) {
-            header
             ForEach(Array(snapshot.large.enumerated()), id: \.offset) { index, panel in
                 if index > 0 { Divider() }
-                WidgetPanelView(panel: panel, today: todayIndex, style: isCompact ? .compact : .large, fill: pillFill) {
-                    EmptyView()
-                }
+                WidgetPanelView(panel: panel, month: monthName, today: todayIndex, style: isCompact ? .compact : .large, fill: pillFill)
             }
         }
     }
 
-    private var header: some View {
-        Text("THIS MONTH")
-            .font(.system(size: labelSize, weight: .bold))
-            .tracking(1)
-            .foregroundStyle(.secondary)
+    private var locale: Locale {
+        snapshot.languageCode.map(Locale.init(identifier:)) ?? .autoupdatingCurrent
+    }
+
+    /// The snapshot's month as a standalone name ("NOVEMBER"), in the app's language.
+    private var monthName: String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.dateFormat = "LLLL"
+        let date = Calendar.current.date(from: DateComponents(year: snapshot.year, month: snapshot.month, day: 1)) ?? entry.date
+        return formatter.string(from: date).uppercased(with: locale)
     }
 
     private var noBlocks: some View {
         VStack(alignment: .leading) {
-            header
-            Spacer()
             Text("NO BLOCKS YET")
                 .font(.system(size: labelSize + 2, weight: .bold))
                 .tracking(1)
@@ -100,9 +100,10 @@ struct MonoWidgetView: View {
     }
 }
 
-/// "TOTAL SPENT" or "SPENT <BLOCK>" over the amount and its currency.
+/// "TOTAL SPENT" or "SPENT <BLOCK>", "IN <MONTH>" below, over the amount and its currency.
 private struct WidgetAmountView: View {
     let panel: WidgetSnapshot.Panel
+    let month: String
     /// Display-sized and fixed; it shrinks to fit instead of following Dynamic Type.
     let amountSize: CGFloat
     @ScaledMetric(relativeTo: .caption2) private var titleSize: CGFloat = 11
@@ -115,6 +116,12 @@ private struct WidgetAmountView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .privacySensitive(panel.blockName != nil)
+            Text("IN \(month)")
+                .font(.system(size: titleSize, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .padding(.bottom, 2)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(verbatim: panel.total.amountText)
                     .widgetAccentable()
@@ -141,24 +148,23 @@ private struct WidgetAmountView: View {
 
 /// The medium widget's layout, also one block of the large widget: amount on the left, a small chart on the
 /// right, needs / extra / wants below.
-private struct WidgetPanelView<Header: View>: View {
+private struct WidgetPanelView: View {
     enum Style {
         case medium, large, compact
     }
 
     let panel: WidgetSnapshot.Panel
+    let month: String
     let today: Int?
     let style: Style
     let fill: Color
-    @ViewBuilder let header: () -> Header
 
     var body: some View {
         VStack(spacing: style == .compact ? 6 : 10) {
-            HStack(alignment: .bottom, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
-                    header()
+                    WidgetAmountView(panel: panel, month: month, amountSize: amountSize)
                     Spacer(minLength: 0)
-                    WidgetAmountView(panel: panel, amountSize: amountSize)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 

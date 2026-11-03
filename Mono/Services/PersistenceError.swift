@@ -36,6 +36,12 @@ nonisolated enum ExchangeRate {
 }
 
 extension Error {
+    /// Domain and code only (never the description, which can carry user data), so logs can be read publicly.
+    var logDescription: String {
+        let error = self as NSError
+        return "\(error.domain) \(error.code)"
+    }
+
     /// User-facing text: our own `PersistenceError` / `BackupError` message, or a generic one for store failures.
     var userMessage: String {
         (self as? PersistenceError)?.errorDescription

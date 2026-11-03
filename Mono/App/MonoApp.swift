@@ -67,7 +67,8 @@ struct MonoApp: App {
             let mainViewModel = MonoMainViewModel(
                 blocks: dependencies.blocks,
                 expenses: dependencies.expenses,
-                defaultCurrency: { settings.defaultCurrency }
+                defaultCurrency: { settings.defaultCurrency },
+                mainCurrencies: { settings.mainCurrencies }
             )
             if pendingExpenseEntry {
                 pendingExpenseEntry = false

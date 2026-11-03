@@ -12,6 +12,7 @@ struct SettingsView: View {
     @Environment(\.presentsInPane) private var presentsInPane
     /// iPhone Duo's vertical bar shows only system buttons.
     @State private var isToolbarVertical = false
+    @State private var isLanguageListOpen = false
 
     var body: some View {
         NavigationStack {
@@ -53,6 +54,7 @@ struct SettingsView: View {
             }
         }
         .sensoryFeedback(.selection, trigger: viewModel.mainCurrencies)
+        .sensoryFeedback(.selection, trigger: viewModel.language)
         .sensoryFeedback(.success, trigger: viewModel.erasedCount)
         .alert("Erase All Data?", isPresented: $viewModel.showEraseAlert) {
             Button("Cancel", role: .cancel) { }
@@ -148,33 +150,71 @@ extension SettingsView {
         .accessibilityHint(viewModel.canToggle(currency) ? Text(verbatim: "") : Text("Choose 3 to 5. They appear in every currency menu."))
     }
 
+    /// Inline rows, not a `Menu`: changing the language re-renders the whole sheet with the new locale,
+    /// which left the menu's floating label stuck in place while the list scrolled.
     private var languageCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("Language", detail: nil)
-
-            Menu {
-                Picker("Language", selection: $viewModel.language) {
-                    ForEach(AppLanguage.allCases) { languageName($0).tag($0) }
-                }
-            } label: {
-                HStack {
-                    languageName(viewModel.language)
-                        .scaledFont(size: 16, weight: .semibold)
-                    Spacer()
-                    Image(systemName: "chevron.up.chevron.down")
-                        .scaledFont(size: 13, weight: .bold)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .contentShape(.rect)
-                .secondaryBlock()
+            HStack(alignment: .top) {
+                sectionHeader("Language", detail: nil)
+                Spacer(minLength: 12)
+                languageExpandButton
             }
-            .tint(.primary)
-            .foregroundStyle(.primary)
+
+            VStack(spacing: 8) {
+                ForEach(isLanguageListOpen ? AppLanguage.allCases : [viewModel.language]) { language in
+                    languageRow(language)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                }
+            }
+            .clipped()
         }
         .padding(20)
         .glassCard()
+    }
+
+    private var languageExpandButton: some View {
+        Button {
+            withAnimation(.smooth(duration: 0.35)) { isLanguageListOpen.toggle() }
+        } label: {
+            Image(systemName: "chevron.down")
+                .scaledFont(size: 14, weight: .bold)
+                .rotationEffect(.degrees(isLanguageListOpen ? 180 : 0))
+                .frame(width: 36, height: 36)
+                .secondaryBlock(cornerRadius: 18)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isLanguageListOpen ? Text("Show fewer languages") : Text("Show all languages"))
+    }
+
+    private func languageRow(_ language: AppLanguage) -> some View {
+        let isSelected = viewModel.language == language
+        return Button {
+            if isLanguageListOpen {
+                viewModel.language = language
+                withAnimation(.smooth(duration: 0.35)) { isLanguageListOpen = false }
+            } else {
+                withAnimation(.smooth(duration: 0.35)) { isLanguageListOpen = true }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                languageName(language)
+                    .scaledFont(size: 16, weight: .semibold)
+                Spacer(minLength: 8)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .scaledFont(size: 20)
+                    .foregroundStyle(isSelected ? .primary : .tertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .contentShape(.rect)
+            .secondaryBlock()
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func languageName(_ language: AppLanguage) -> Text {
@@ -223,7 +263,7 @@ extension SettingsView {
                     Task { await viewModel.backUpNow() }
                 }
                 backupButton("Restore from iCloud", systemImage: "icloud.and.arrow.down", isBusy: viewModel.cloudBackupState == .restoring) {
-                    viewModel.askToRestoreBackup()
+                    Task { await viewModel.askToRestoreBackup() }
                 }
             }
             .disabled(viewModel.cloudBackupState.isBusy)
