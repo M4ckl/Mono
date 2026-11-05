@@ -3,10 +3,11 @@ import SwiftUI
 private struct SecondaryBlockModifier: ViewModifier {
     let cornerRadius: CGFloat
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.usesLighterGlass) private var usesLighterGlass
 
     func body(content: Content) -> some View {
         content.background(
-            Color.secondaryBlockFill(for: colorScheme),
+            Color.secondaryBlockFill(for: colorScheme, lighter: usesLighterGlass),
             in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         )
     }

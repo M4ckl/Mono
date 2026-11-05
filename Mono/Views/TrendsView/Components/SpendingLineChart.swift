@@ -78,7 +78,7 @@ struct SpendingLineChart: View {
             .onTapGesture(coordinateSpace: .local) { location in
                 let idx = min(max(Int((location.x - overrun) / unitW), 0), points.count - 1)
                 let day = points[idx].day
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                withAnimation(.smooth(duration: 0.35)) {
                     selectedDay = (selectedDay == day) ? nil : day
                 }
             }

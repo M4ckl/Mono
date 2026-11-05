@@ -22,6 +22,8 @@ struct MonoMainView: View {
     @State private var settingsViewModel: SettingsViewModel?
     /// Screens closed by a widget tap are still animating out; a second tap meanwhile waits too.
     @State private var isClosingScreens = false
+    /// Settings opened with blocks: if they're gone on close (Erase All Data), Trends closes too.
+    @State private var hadBlocksInSettings = false
     private static let screenCloseDelay: Duration = .milliseconds(450)
     
     init(viewModel: MonoMainViewModel) {
@@ -50,8 +52,8 @@ struct MonoMainView: View {
         // Unfolding, folding or rotating cross-fades between the layouts.
         .animation(.smooth(duration: 0.3), value: isTwoPane)
         .sheet(item: settingsSheet, onDismiss: {
-            // After Erase All Data there's nothing left to show in Trends.
-            if blocks.isEmpty { closeTrends() }
+            // After Erase All Data there's nothing left to show in Trends; with no blocks before, Trends stays.
+            if hadBlocksInSettings && blocks.isEmpty { closeTrends() }
         }) { SettingsView(viewModel: $0).privacyCover() }
         .sensoryFeedback(.success, trigger: viewModel.savedCount)
         .errorAlert($viewModel.errorMessage)
@@ -112,12 +114,19 @@ extension MonoMainView {
     private func openSettings() {
         let widgetSync = dependencies.widgetSync
         let eraser = dependencies.eraser
+        let dependencies = dependencies
         let settings = SettingsViewModel(
             store: dependencies.settings,
             refreshWidget: { widgetSync?.scheduleRefresh() },
+            applyRates: { [trendsViewModel] rates in
+                dependencies.applyExchangeRates(rates)
+                // Its cached summaries (needs / extra / wants floors) used the old rates.
+                trendsViewModel?.refreshToday()
+            },
             eraseAllData: { try eraser.eraseAll() },
             cloudBackup: dependencies.cloudBackup
         )
+        hadBlocksInSettings = !blocks.isEmpty
         withAnimation(.smooth(duration: 0.35)) { settingsViewModel = settings }
     }
     
@@ -180,7 +189,10 @@ extension MonoMainView {
                 
                 Group {
                     if blocks.isEmpty {
-                        CreateBlockForm(viewModel: viewModel.createBlockViewModel)
+                        CreateBlockForm(
+                            viewModel: viewModel.createBlockViewModel,
+                            isCovered: viewModel.showTrends || viewModel.showBlocks
+                        )
                             .readableColumn(maxWidth: 480)
                             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     } else {
@@ -198,7 +210,7 @@ extension MonoMainView {
                 }
             }
             .readsVerticalToolbar($isToolbarVertical)
-            .animation(.spring(response: 0.6, dampingFraction: 0.85), value: blocks.isEmpty)
+            .animation(.smooth(duration: 0.5), value: blocks.isEmpty)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { mainToolbar }
             .navigationDestination(isPresented: $viewModel.showBlocks) {

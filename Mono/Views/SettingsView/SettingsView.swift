@@ -7,12 +7,10 @@ struct SettingsView: View {
     /// In place of the sheet's `dismiss` when shown inside a pane.
     var onClose: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.presentsInPane) private var presentsInPane
+    @Environment(\.colorScheme) private var colorScheme
     /// iPhone Duo's vertical bar shows only system buttons.
     @State private var isToolbarVertical = false
-    @State private var isLanguageListOpen = false
 
     var body: some View {
         NavigationStack {
@@ -20,23 +18,26 @@ struct SettingsView: View {
                 VStack(spacing: 20) {
                     currenciesCard
                     languageCard
+                    appearanceCard
                     widgetCard
                     if viewModel.hasCloudBackup {
                         backupCard
                     }
+                    aboutCard
                     dataCard
-                    links
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
                 .readableColumn(maxWidth: 560)
             }
+            .settlesMenus()
             .background(Color.monoBackground.ignoresSafeArea())
             .readsVerticalToolbar($isToolbarVertical)
             .navigationTitle("SETTINGS")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: SettingsPage.self) { page in
                 switch page {
+                case .currencies: CurrenciesSettingsView(viewModel: viewModel)
                 case .widget: WidgetSettingsView(viewModel: viewModel)
                 }
             }
@@ -53,8 +54,7 @@ struct SettingsView: View {
                 )
             }
         }
-        .sensoryFeedback(.selection, trigger: viewModel.mainCurrencies)
-        .sensoryFeedback(.selection, trigger: viewModel.language)
+        .sensoryFeedback(.selection, trigger: viewModel.usesLighterGlass)
         .sensoryFeedback(.success, trigger: viewModel.erasedCount)
         .alert("Erase All Data?", isPresented: $viewModel.showEraseAlert) {
             Button("Cancel", role: .cancel) { }
@@ -84,137 +84,26 @@ struct SettingsView: View {
 extension SettingsView {
 
     private var currenciesCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top) {
-                sectionHeader("Main currencies", detail: "Choose 3 to 5. They appear in every currency menu.")
-                Spacer(minLength: 12)
-                expandButton
+        SettingsCard(title: "Main currencies", detail: "Choose 3 to 5 and set your own exchange rates.") {
+            NavigationLink(value: SettingsPage.currencies) {
+                SettingsValueRow(title: "Currencies", value: Text(verbatim: viewModel.mainCurrenciesSummary))
             }
-
-            VStack(spacing: 8) {
-                ForEach(viewModel.visibleCurrencies, id: \.self) { currency in
-                    currencyRow(currency)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-                }
-            }
-            .clipped()
+            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
         }
-        .padding(20)
-        .glassCard()
     }
 
-    private var expandButton: some View {
-        Button {
-            withAnimation(.smooth(duration: 0.35)) { viewModel.toggleShowsAllCurrencies() }
-        } label: {
-            Image(systemName: "chevron.down")
-                .scaledFont(size: 14, weight: .bold)
-                .rotationEffect(.degrees(viewModel.showsAllCurrencies ? 180 : 0))
-                .frame(width: 36, height: 36)
-                .secondaryBlock(cornerRadius: 18)
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(viewModel.showsAllCurrencies ? Text("Show fewer currencies") : Text("Show all currencies"))
-    }
-
-    private func currencyRow(_ currency: Currency) -> some View {
-        let isSelected = viewModel.isSelected(currency)
-        return Button {
-            withAnimation(.smooth(duration: 0.2)) { viewModel.toggle(currency) }
-        } label: {
-            HStack(spacing: 12) {
-                Text(verbatim: currency.rawValue)
-                    .scaledFont(size: 16, weight: .semibold)
-                    .frame(minWidth: 44, alignment: .leading)
-                Text(currency.name)
-                    .scaledFont(size: 15)
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 8)
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .scaledFont(size: 20)
-                    .foregroundStyle(isSelected ? .primary : .tertiary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .contentShape(.rect)
-            .secondaryBlock()
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .opacity(viewModel.canToggle(currency) ? 1 : 0.4)
-        .disabled(!viewModel.canToggle(currency))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint(viewModel.canToggle(currency) ? Text(verbatim: "") : Text("Choose 3 to 5. They appear in every currency menu."))
-    }
-
-    /// Inline rows, not a `Menu`: changing the language re-renders the whole sheet with the new locale,
-    /// which left the menu's floating label stuck in place while the list scrolled.
+    /// The system menu; `SettingsMenuPicker` applies the new language (which re-renders the whole sheet) only once
+    /// the menu has closed.
     private var languageCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top) {
-                sectionHeader("Language", detail: nil)
-                Spacer(minLength: 12)
-                languageExpandButton
-            }
-
-            VStack(spacing: 8) {
-                ForEach(isLanguageListOpen ? AppLanguage.allCases : [viewModel.language]) { language in
-                    languageRow(language)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-                }
-            }
-            .clipped()
+        SettingsCard(title: "Language") {
+            SettingsMenuPicker(
+                title: "App language",
+                options: AppLanguage.allCases,
+                selection: $viewModel.language,
+                label: languageName
+            )
         }
-        .padding(20)
-        .glassCard()
-    }
-
-    private var languageExpandButton: some View {
-        Button {
-            withAnimation(.smooth(duration: 0.35)) { isLanguageListOpen.toggle() }
-        } label: {
-            Image(systemName: "chevron.down")
-                .scaledFont(size: 14, weight: .bold)
-                .rotationEffect(.degrees(isLanguageListOpen ? 180 : 0))
-                .frame(width: 36, height: 36)
-                .secondaryBlock(cornerRadius: 18)
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isLanguageListOpen ? Text("Show fewer languages") : Text("Show all languages"))
-    }
-
-    private func languageRow(_ language: AppLanguage) -> some View {
-        let isSelected = viewModel.language == language
-        return Button {
-            if isLanguageListOpen {
-                viewModel.language = language
-                withAnimation(.smooth(duration: 0.35)) { isLanguageListOpen = false }
-            } else {
-                withAnimation(.smooth(duration: 0.35)) { isLanguageListOpen = true }
-            }
-        } label: {
-            HStack(spacing: 12) {
-                languageName(language)
-                    .scaledFont(size: 16, weight: .semibold)
-                Spacer(minLength: 8)
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .scaledFont(size: 20)
-                    .foregroundStyle(isSelected ? .primary : .tertiary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .contentShape(.rect)
-            .secondaryBlock()
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func languageName(_ language: AppLanguage) -> Text {
@@ -225,21 +114,26 @@ extension SettingsView {
         }
     }
 
-    private var widgetCard: some View {
-        NavigationLink(value: SettingsPage.widget) {
-            HStack(alignment: .center) {
-                sectionHeader("Widget", detail: "Choose what the home screen widget shows.")
-                Spacer(minLength: 12)
-                Image(systemName: "chevron.right")
-                    .scaledFont(size: 14, weight: .bold)
-                    .foregroundStyle(.secondary)
+    private var appearanceCard: some View {
+        SettingsCard(title: "Appearance", detail: "Dark mode only: glass blocks get a lighter tint.") {
+            Toggle(isOn: $viewModel.usesLighterGlass.animation(.smooth(duration: 0.4))) {
+                Text("Lighter Glass")
+                    .scaledFont(size: 16, weight: .semibold)
             }
-            .padding(20)
-            .contentShape(.rect)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .secondaryBlock()
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .glassCard()
+    }
+
+    private var widgetCard: some View {
+        SettingsCard(title: "Widget", detail: "Choose what the home screen widget shows.") {
+            NavigationLink(value: SettingsPage.widget) {
+                SettingsValueRow(title: "Home Screen Widget")
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
+        }
     }
 
     private func sectionHeader(_ title: LocalizedStringKey, detail: LocalizedStringKey?) -> some View {
@@ -272,20 +166,29 @@ extension SettingsView {
         .glassCard()
     }
 
+    /// One line: the date steps down to a shorter form, then shrinks, before it would wrap.
     private var lastBackupRow: some View {
         HStack(spacing: 12) {
             Text("Last backup")
                 .scaledFont(size: 15)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
             Spacer(minLength: 8)
             if viewModel.cloudBackupState == .loading {
                 ProgressView()
             } else if let date = viewModel.lastBackupAt {
-                Text(date, format: .dateTime.day().month().year().hour().minute())
-                    .scaledFont(size: 15, weight: .semibold)
+                ViewThatFits(in: .horizontal) {
+                    Text(date, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+                    Text(date, format: .dateTime.day().month(.twoDigits).year(.twoDigits).hour().minute())
+                }
+                .scaledFont(size: 15, weight: .semibold)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             } else {
                 Text("Never")
                     .scaledFont(size: 15, weight: .semibold)
+                    .lineLimit(1)
             }
         }
         .padding(.horizontal, 16)
@@ -324,7 +227,7 @@ extension SettingsView {
             } label: {
                 Text("Erase All Data")
                     .scaledFont(size: 16, weight: .semibold)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.statusRed(for: colorScheme))
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .contentShape(.rect)
                     .secondaryBlock()
@@ -335,24 +238,26 @@ extension SettingsView {
         .glassCard()
     }
 
-    private var links: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 24))
-        return layout {
+    private var aboutCard: some View {
+        SettingsCard(title: "About") {
             if let url = AppLinks.privacyPolicy {
-                Link("Privacy Policy", destination: url)
-                    .frame(minHeight: 44)
+                Link(destination: url) {
+                    SettingsValueRow(title: "Privacy Policy", accessory: .none)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.primary)
             }
             if let url = AppLinks.support {
-                Link("Support", destination: url)
-                    .frame(minHeight: 44)
+                Link(destination: url) {
+                    SettingsValueRow(title: "Support", accessory: .none)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.primary)
             }
         }
-        .scaledFont(size: 12, weight: .medium)
-        .foregroundStyle(.secondary)
-        .padding(.top, 8)
     }
 }
 
 private enum SettingsPage: Hashable {
-    case widget
+    case currencies, widget
 }

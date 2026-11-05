@@ -38,7 +38,7 @@ struct CapsuleButton: View {
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)
-        .animation(.easeInOut(duration: 0.25), value: isEnabled)
+        .animation(.smooth(duration: 0.25), value: isEnabled)
     }
 }
 

@@ -114,8 +114,10 @@ extension BlocksView {
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.spring(), value: viewModel.showDeleteToast)
+        .animation(.smooth(duration: 0.35), value: viewModel.showDeleteToast)
         .animation(.smooth(duration: 0.3), value: viewModel.showCreateBlock)
+        // A widget tap can close Blocks mid-drag: the auto-scroll loop would otherwise run on.
+        .onDisappear { stopAutoScroll() }
     }
     
     private var blocksList: some View {
@@ -187,13 +189,13 @@ extension BlocksView {
     }
     
     private func move(_ block: SpendingBlock, by offset: Int) {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { viewModel.move(block, by: offset) }
+        withAnimation(.spring(duration: 0.35, bounce: 0.12)) { viewModel.move(block, by: offset) }
     }
     
     /// A drag interrupted by the system never gets `onEnded`; dropping it lets syncing resume.
     private func cancelDrag() {
         stopAutoScroll()
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { viewModel.cancelDrag() }
+        withAnimation(.spring(duration: 0.4, bounce: 0.15)) { viewModel.cancelDrag() }
     }
     
     /// How far the other cards move aside: the dragged card's height + spacing.
@@ -234,7 +236,7 @@ extension BlocksView {
                 Button("Delete All", systemImage: "trash", role: .destructive) { viewModel.requestDeleteAll() }
             }
             ToolbarItem(placement: .pinnedTrailing) {
-                Button("Done", systemImage: "checkmark") { withAnimation { viewModel.endEditMode(with: blocks) } }
+                Button("Done", systemImage: "checkmark") { withAnimation(.smooth(duration: 0.35)) { viewModel.endEditMode(with: blocks) } }
             }
         } else if !usesSystemBar {
             TopBarButton("Back", systemImage: "chevron.left", placement: .topBarLeading, usesSystemStyle: false) { dismiss() }
@@ -256,7 +258,7 @@ extension BlocksView {
             dragScrollOffset = 0
             scrollMetrics.dragStartOffset = scrollMetrics.geometry.offset
             if !viewModel.isEditMode {
-                withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { viewModel.enterEditMode() }
+                withAnimation(.spring(duration: 0.45, bounce: 0.2)) { viewModel.enterEditMode() }
             }
         }
         viewModel.beginDrag(block)
@@ -271,7 +273,7 @@ extension BlocksView {
     private func dragEnded(_ block: SpendingBlock) {
         guard viewModel.draggingID == block.id else { return }
         stopAutoScroll()
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { viewModel.endDrag() }
+        withAnimation(.spring(duration: 0.4, bounce: 0.15)) { viewModel.endDrag() }
     }
     
     /// Moves the drop slot to where the card is now: finger travel + how far the list scrolled under it.
@@ -279,7 +281,7 @@ extension BlocksView {
         guard let original = viewModel.draggedOriginalIndex else { return }
         let target = targetIndex(from: original, offset: scrollMetrics.translation + dragScrollOffset)
         if target != viewModel.draggedCurrentIndex {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { viewModel.updateDrag(toIndex: target) }
+            withAnimation(.spring(duration: 0.35, bounce: 0.12)) { viewModel.updateDrag(toIndex: target) }
         }
     }
     
@@ -387,7 +389,7 @@ private struct DraggableRow<Content: View>: View {
                 )
             )
             .onChange(of: isDragged) { _, dragged in
-                if !dragged { withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { dragOffset = 0 } }
+                if !dragged { withAnimation(.spring(duration: 0.4, bounce: 0.15)) { dragOffset = 0 } }
             }
     }
 }

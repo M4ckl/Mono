@@ -9,7 +9,12 @@ struct SlideToConfirmButton: View {
     let onConfirm: () -> Bool
 
     @Environment(\.colorScheme) private var colorScheme
-    @State private var dragX: CGFloat = 0
+    /// The live drag. `@GestureState`, not `@State`: a drag the system cancels (the keyboard closing moves the
+    /// button under the finger) never calls `onEnded`, which left the knob stuck mid-track.
+    @GestureState(resetTransaction: Transaction(animation: .spring(duration: 0.4, bounce: 0.15)))
+    private var dragX: CGFloat = 0
+    /// Holds the knob at the end from a successful slide until `isCompleted` takes over (and while it's shown).
+    @State private var isConfirming = false
 
     private let completedTitle: LocalizedStringKey = "ADDED"
     @ScaledMetric private var scaledHeight: CGFloat = 70
@@ -25,7 +30,7 @@ struct SlideToConfirmButton: View {
     var body: some View {
         GeometryReader { geo in
             let maxX = max(geo.size.width - knobSize - inset * 2, 1)
-            let knobX = isCompleted ? maxX : dragX
+            let knobX = isCompleted || isConfirming ? maxX : min(dragX, maxX)
 
             ZStack(alignment: .leading) {
                 track
@@ -47,14 +52,14 @@ struct SlideToConfirmButton: View {
         }
         .frame(height: height)
         .opacity(isActive ? 1 : 0.6)
-        .animation(.easeInOut(duration: 0.25), value: isActive)
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: isCompleted)
+        .animation(.smooth(duration: 0.25), value: isActive)
+        .animation(.spring(duration: 0.4, bounce: 0.15), value: isCompleted)
         .onChange(of: isCompleted) { _, completed in
             guard !completed else {
                 AccessibilityNotification.Announcement(String(localized: "ADDED")).post()
                 return
             }
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { dragX = 0 }
+            withAnimation(.spring(duration: 0.45, bounce: 0.15)) { isConfirming = false }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isCompleted ? completedTitle : title)
@@ -100,24 +105,17 @@ extension SlideToConfirmButton {
     }
     
     private func dragGesture(maxX: CGFloat) -> some Gesture {
-        DragGesture()
-            .onChanged { value in
-                guard isEnabled, !isCompleted else { return }
-                dragX = min(max(value.translation.width, 0), maxX)
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .updating($dragX) { value, state, _ in
+                guard isEnabled, !isCompleted, !isConfirming else { return }
+                state = min(max(value.translation.width, 0), maxX)
             }
-            .onEnded { _ in
-                guard !isCompleted else { return }
-                guard isEnabled else {
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { dragX = 0 }
-                    return
-                }
-                if dragX >= maxX * 0.85 {
-                    withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) { dragX = maxX }
-                    if !onConfirm() {
-                        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { dragX = 0 }
-                    }
-                } else {
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { dragX = 0 }
+            .onEnded { value in
+                guard isEnabled, !isCompleted, !isConfirming,
+                      value.translation.width >= maxX * 0.85 else { return }
+                withAnimation(.spring(duration: 0.3, bounce: 0.1)) { isConfirming = true }
+                if !onConfirm() {
+                    withAnimation(.spring(duration: 0.45, bounce: 0.15)) { isConfirming = false }
                 }
             }
     }

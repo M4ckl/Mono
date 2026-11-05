@@ -8,6 +8,8 @@ struct GlassCircleButton: View {
     let action: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    /// Settings → Appearance → Lighter Glass, matching `glassCard()`.
+    @Environment(\.usesLighterGlass) private var usesLighterGlass
 
     var body: some View {
         Button(action: action) {
@@ -23,7 +25,11 @@ struct GlassCircleButton: View {
     }
 
     private var glass: Glass {
-        (colorScheme == .dark ? Glass.clear.tint(.black.opacity(0.6)) : Glass.clear.tint(.white.opacity(0.55)))
-            .interactive()
+        let tint: Color = switch (colorScheme == .dark, usesLighterGlass) {
+        case (true, true): Color(white: 0.2).opacity(0.75)
+        case (true, false): .black.opacity(0.6)
+        default: .white.opacity(0.55)
+        }
+        return Glass.clear.tint(tint).interactive()
     }
 }

@@ -91,7 +91,8 @@ final class WidgetSync {
             language: settings.language.locale?.identifier,
             now: now,
             calendar: calendar,
-            converter: converter
+            // Frozen for this build: a rate change during it must not mix old and new rates across blocks.
+            converter: (converter as? UserRatesConverter)?.frozen ?? converter
         )
 
         let previous = write

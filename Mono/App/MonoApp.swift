@@ -7,6 +7,7 @@ import os
 struct MonoApp: App {
     @AppStorage(AppStorageKeys.hasSeenOnboarding) private var hasSeenOnboarding: Bool = false
     @AppStorage(AppStorageKeys.appLanguage) private var language: AppLanguage = .system
+    @AppStorage(AppStorageKeys.lighterGlass) private var usesLighterGlass = false
     @Environment(\.scenePhase) private var scenePhase
 
     /// Opened after the first frame, not in `init`: a backup or migration would otherwise hold the
@@ -37,6 +38,7 @@ struct MonoApp: App {
                 if phase == .active { backUpIfDue() }
             }
             .environment(\.locale, language.locale ?? .autoupdatingCurrent)
+            .environment(\.usesLighterGlass, usesLighterGlass)
         }
     }
 
@@ -46,7 +48,7 @@ struct MonoApp: App {
             MonoMainView(viewModel: mainViewModel)
         } else {
             OnboardingView {
-                withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
+                withAnimation(.smooth(duration: 0.5)) {
                     hasSeenOnboarding = true
                 }
             }

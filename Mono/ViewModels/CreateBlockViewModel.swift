@@ -20,11 +20,22 @@ final class CreateBlockViewModel {
     private let repository: any BlockRepository
     /// The first main currency from Settings, read each time the form resets.
     private let defaultCurrency: () -> Currency
+    /// The default the form last started from, to tell an untouched currency from one the user picked.
+    private var startingCurrency: Currency
 
     init(repository: any BlockRepository, defaultCurrency: @escaping () -> Currency = { .pln }) {
         self.repository = repository
         self.defaultCurrency = defaultCurrency
-        self.selectedCurrency = defaultCurrency()
+        let currency = defaultCurrency()
+        self.selectedCurrency = currency
+        self.startingCurrency = currency
+    }
+
+    /// After Settings changes the default currency: an untouched form follows it; a currency the user picked stays.
+    func syncDefaultCurrency() {
+        let newDefault = defaultCurrency()
+        if selectedCurrency == startingCurrency { selectedCurrency = newDefault }
+        startingCurrency = newDefault
     }
 
     var isValid: Bool {
@@ -44,6 +55,7 @@ final class CreateBlockViewModel {
             try repository.create(name: name, currency: selectedCurrency)
             name = ""
             selectedCurrency = defaultCurrency()
+            startingCurrency = selectedCurrency
             return true
         } catch {
             Logger.persistence.error("Create block failed: \(error)")

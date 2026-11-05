@@ -34,7 +34,7 @@ struct SpendingCard: View {
                 minimumDuration: 0.5,
                 perform: handleLongPress,
                 onPressingChanged: { pressing in
-                    withAnimation(.easeInOut(duration: 0.2)) { isPressing = pressing && !isEditMode }
+                    withAnimation(.smooth(duration: 0.2)) { isPressing = pressing && !isEditMode }
                 }
             )
             .alert("Delete Block?", isPresented: $showDeleteAlert) {
@@ -59,7 +59,7 @@ extension SpendingCard {
             .accessibilityAddTraits(isEditMode ? [] : .isButton)
             .accessibilityAction { openEditor() }
             .accessibilityAction(named: "Edit mode") {
-                withAnimation { onEnterEditMode() }
+                withAnimation(.spring(duration: 0.45, bounce: 0.2)) { onEnterEditMode() }
             }
     }
 
@@ -93,7 +93,7 @@ extension SpendingCard {
     private func handleLongPress() {
         guard !isEditMode else { return }
         longPressCount += 1
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { onEnterEditMode() }
+        withAnimation(.spring(duration: 0.45, bounce: 0.2)) { onEnterEditMode() }
     }
 
     private var jiggleAngle: Double {

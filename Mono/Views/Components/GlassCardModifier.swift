@@ -8,17 +8,24 @@ private struct GlassCardModifier: ViewModifier {
     let cornerRadius: CGFloat
     let isStatic: Bool
     @Environment(\.colorScheme) private var colorScheme
+    /// Dark mode only: a lighter tint that keeps the same glass, border and shape.
+    @Environment(\.usesLighterGlass) private var usesLighterGlass
+
+    private var isLighterDark: Bool { colorScheme == .dark && usesLighterGlass }
 
     private var glassFill: Color {
-        colorScheme == .dark ? Color.white.opacity(0.02) : Color.white.opacity(0.55)
+        if isLighterDark { return Color.white.opacity(0.07) }
+        return colorScheme == .dark ? Color.white.opacity(0.02) : Color.white.opacity(0.55)
     }
 
     private var staticFill: Color {
-        colorScheme == .dark ? Color(white: 0.06) : Color.white.opacity(0.92)
+        if isLighterDark { return Color(white: 0.13) }
+        return colorScheme == .dark ? Color(white: 0.06) : Color.white.opacity(0.92)
     }
 
     private var glass: Glass {
-        colorScheme == .dark ? .clear.tint(.black.opacity(0.9)) : .clear
+        if isLighterDark { return .clear.tint(Color(white: 0.13).opacity(0.85)) }
+        return colorScheme == .dark ? .clear.tint(.black.opacity(0.9)) : .clear
     }
 
     func body(content: Content) -> some View {
@@ -55,6 +62,7 @@ private struct GlassCardModifier: ViewModifier {
             }
         }
         .animation(.easeInOut(duration: GlassCardTiming.fade).delay(isStatic ? 0 : GlassCardTiming.fade), value: isStatic)
+        .animation(.smooth(duration: 0.4), value: usesLighterGlass)
     }
 }
 

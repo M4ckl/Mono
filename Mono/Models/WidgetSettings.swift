@@ -12,6 +12,11 @@ nonisolated struct WidgetSettings: Sendable, Equatable {
         case small, medium
     }
 
+    /// The widget's look: following the system, or always light / dark.
+    enum Theme: String, Sendable, CaseIterable {
+        case system, light, dark
+    }
+
     static let largeBlockCount = 2...3
 
     var small: Source = .total
@@ -20,6 +25,7 @@ nonisolated struct WidgetSettings: Sendable, Equatable {
     var largeBlockIDs: [UUID] = []
     /// The currency of the total; `nil` follows the first main currency.
     var currency: Currency? = nil
+    var theme: Theme = .system
 
     func source(for size: Size) -> Source {
         switch size {

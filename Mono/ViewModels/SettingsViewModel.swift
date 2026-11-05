@@ -6,8 +6,12 @@ import os
 final class SettingsViewModel: Identifiable {
     /// In the order the user added them; the first is the default currency (`MainCurrencies.primary`).
     private(set) var mainCurrencies: [Currency]
-    /// Collapsed shows only the main currencies; expanded adds the rest of the library below them.
-    private(set) var showsAllCurrencies = false
+    /// The user's own exchange rates; the others come from the static rates.
+    private(set) var exchangeRates: ExchangeRates
+    /// Dark mode only: lighter glass cards.
+    var usesLighterGlass: Bool {
+        didSet { store.usesLighterGlass = usesLighterGlass }
+    }
     var language: AppLanguage {
         didSet {
             store.language = language
@@ -47,10 +51,14 @@ final class SettingsViewModel: Identifiable {
     private let cloudBackup: (any CloudBackupService)?
     /// Rebuilds the widget after a widget, language or main-currency change (`WidgetSync.scheduleRefresh`).
     private let refreshWidget: () -> Void
+    /// Hands saved rates to the app's converter (`AppDependencies.applyExchangeRates`).
+    private let applyRates: (ExchangeRates) -> Void
+    private let staticRates: any CurrencyConverter = StaticRatesConverter()
 
     init(
         store: any SettingsStore,
         refreshWidget: @escaping () -> Void = {},
+        applyRates: @escaping (ExchangeRates) -> Void = { _ in },
         eraseAllData: @escaping () throws -> Void = {},
         cloudBackup: (any CloudBackupService)? = nil
     ) {
@@ -59,19 +67,111 @@ final class SettingsViewModel: Identifiable {
         self.cloudBackup = cloudBackup
         self.isAutomaticBackup = store.cloudBackup.isAutomatic
         self.refreshWidget = refreshWidget
+        self.applyRates = applyRates
         self.mainCurrencies = store.mainCurrencies
+        self.exchangeRates = store.exchangeRates
+        self.usesLighterGlass = store.usesLighterGlass
         self.language = store.language
         self.widget = store.widget
     }
 
-    /// Main currencies first (in their own order), then (when expanded) the others in library order.
-    var visibleCurrencies: [Currency] {
-        guard showsAllCurrencies else { return mainCurrencies }
-        return mainCurrencies + Currency.allCases.filter { !mainCurrencies.contains($0) }
+    /// Main currencies first (in their own order), then the others in library order.
+    var allCurrencies: [Currency] {
+        mainCurrencies + Currency.allCases.filter { !mainCurrencies.contains($0) }
     }
 
-    func toggleShowsAllCurrencies() {
-        showsAllCurrencies.toggle()
+    /// The default currency, which every rate is given in.
+    var primaryCurrency: Currency {
+        MainCurrencies.primary(of: mainCurrencies)
+    }
+
+    /// "PLN, USD, EUR" for the Settings row.
+    var mainCurrenciesSummary: String {
+        mainCurrencies.map(\.rawValue).joined(separator: ", ")
+    }
+
+    // MARK: Exchange rates
+
+    /// One unit of `currency` in the primary currency, the user's rate or the static one.
+    func rate(for currency: Currency) -> Decimal {
+        exchangeRates.rate(from: currency, to: primaryCurrency, fallback: staticRates)
+    }
+
+    /// The static rate, shown as the placeholder of an empty field.
+    func defaultRate(for currency: Currency) -> Decimal {
+        staticRates.rate(from: currency, to: primaryCurrency)
+    }
+
+    /// The text of a rate the user set; empty when it uses the static rate.
+    func customRateText(for currency: Currency) -> String {
+        guard hasCustomRate(currency) else { return "" }
+        return RateInput.text(rate(for: currency))
+    }
+
+    func hasCustomRate(_ currency: Currency) -> Bool {
+        currency != primaryCurrency && exchangeRates.rate(from: currency, to: primaryCurrency, fallback: staticRates)
+            != staticRates.rate(from: currency, to: primaryCurrency)
+    }
+
+    /// Empty or zero text goes back to the static rate.
+    func setRate(_ text: String, for currency: Currency) {
+        let rate = RateInput.parse(text)
+        let updated = exchangeRates.setting(rate, for: currency, in: primaryCurrency, fallback: staticRates)
+        guard updated != exchangeRates else { return }
+        exchangeRates = updated
+        store.exchangeRates = updated
+        applyRates(updated)
+    }
+
+    func resetRate(for currency: Currency) {
+        setRate("", for: currency)
+    }
+
+    // MARK: Rate drafts (Settings → Currencies, saved with SAVE RATES)
+
+    /// Typed but unsaved rates, sanitised; a missing entry shows the saved rate.
+    private(set) var rateDrafts: [Currency: String] = [:]
+
+    /// The field's text: the draft, or the saved custom rate (empty for the built-in one).
+    func rateText(for currency: Currency) -> String {
+        rateDrafts[currency] ?? customRateText(for: currency)
+    }
+
+    func editRate(_ text: String, for currency: Currency) {
+        rateDrafts[currency] = RateInput.sanitized(text)
+    }
+
+    /// A draft that would change a saved rate.
+    var hasRateChanges: Bool {
+        rateDrafts.contains { currency, text in isChange(text, for: currency) }
+    }
+
+    func saveRates() {
+        var updated = exchangeRates
+        for (currency, text) in rateDrafts where isChange(text, for: currency) {
+            updated = updated.setting(RateInput.parse(text), for: currency, in: primaryCurrency, fallback: staticRates)
+        }
+        rateDrafts = [:]
+        guard updated != exchangeRates else { return }
+        exchangeRates = updated
+        store.exchangeRates = updated
+        applyRates(updated)
+    }
+
+    func discardRateDrafts() {
+        rateDrafts = [:]
+    }
+
+    /// Compared at the field's precision: a rebased rate keeps 8 decimals but shows 6.
+    private func isChange(_ text: String, for currency: Currency) -> Bool {
+        let scale = ExchangeRates.maxFractionDigits
+        let saved = hasCustomRate(currency) ? rate(for: currency).rounded(scale: scale) : nil
+        return RateInput.parse(text)?.rounded(scale: scale) != saved
+    }
+
+    /// Drafts are typed in the default currency, so a new default drops them.
+    private func dropDraftsIfPrimaryChanged(from oldPrimary: Currency) {
+        if primaryCurrency != oldPrimary { rateDrafts = [:] }
     }
 
     func isSelected(_ currency: Currency) -> Bool {
@@ -88,6 +188,8 @@ final class SettingsViewModel: Identifiable {
 
     func toggle(_ currency: Currency) {
         guard canToggle(currency) else { return }
+        let oldPrimary = primaryCurrency
+        defer { dropDraftsIfPrimaryChanged(from: oldPrimary) }
         if isSelected(currency) {
             mainCurrencies.removeAll { $0 == currency }
         } else {
@@ -99,9 +201,26 @@ final class SettingsViewModel: Identifiable {
         if widget.currency == nil { refreshWidget() }
     }
 
+    /// Moves a main currency to `target`'s place (drag to reorder); the one on top becomes the default currency.
+    func moveMainCurrency(_ currency: Currency, to target: Currency) {
+        guard let from = mainCurrencies.firstIndex(of: currency),
+              let to = mainCurrencies.firstIndex(of: target), from != to else { return }
+        let oldPrimary = primaryCurrency
+        mainCurrencies.remove(at: from)
+        mainCurrencies.insert(currency, at: to)
+        dropDraftsIfPrimaryChanged(from: oldPrimary)
+        store.mainCurrencies = mainCurrencies
+        if widget.currency == nil { refreshWidget() }
+    }
+
     var widgetCurrency: Currency {
         get { widget.currency ?? MainCurrencies.primary(of: mainCurrencies) }
         set { widget.currency = newValue }
+    }
+
+    var widgetTheme: WidgetSettings.Theme {
+        get { widget.theme }
+        set { widget.theme = newValue }
     }
 
     /// The checked row for `size`; a deleted block shows as "All blocks".

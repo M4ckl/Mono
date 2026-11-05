@@ -92,8 +92,10 @@ final class MonoMainViewModel {
         }
     }
 
-    /// After the main currencies change, a currency the user removed stops being the entry currency.
+    /// After the main currencies change, a currency the user removed stops being the entry currency, and the
+    /// inline create form follows a new default.
     func syncCurrency() {
+        createBlockViewModel.syncDefaultCurrency()
         guard !mainCurrencies().contains(currency) else { return }
         currency = defaultCurrency()
     }

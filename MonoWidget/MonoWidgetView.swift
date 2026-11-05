@@ -14,10 +14,21 @@ struct MonoWidgetView: View {
         content
             // The app's own language, which can differ from the device's.
             .environment(\.locale, locale)
+            .environment(\.colorScheme, scheme)
             .widgetURL(WidgetSnapshot.addExpenseURL)
             .containerBackground(for: .widget) {
-                colorScheme == .dark ? Color.black : Color(white: 0.945)
+                scheme == .dark ? Color.black : Color.white
             }
+    }
+
+    /// Settings → Widget → Theme. Clear and tinted home screens draw their own look, so only full color is forced.
+    private var scheme: ColorScheme {
+        guard renderingMode == .fullColor else { return colorScheme }
+        switch snapshot.appearance {
+        case "light": return .light
+        case "dark": return .dark
+        default: return colorScheme
+        }
     }
 
     @ViewBuilder
@@ -89,7 +100,7 @@ struct MonoWidgetView: View {
     /// fill would match the text; there the pills are a faint wash instead.
     private var pillFill: Color {
         guard renderingMode == .fullColor else { return Color.primary.opacity(0.14) }
-        return colorScheme == .dark ? Color(white: 0.12) : Color.white
+        return scheme == .dark ? Color(white: 0.12) : Color(white: 0.945)
     }
 
     /// The last day the charts draw; `nil` draws the whole month.
@@ -107,6 +118,8 @@ private struct WidgetAmountView: View {
     /// Display-sized and fixed; it shrinks to fit instead of following Dynamic Type.
     let amountSize: CGFloat
     @ScaledMetric(relativeTo: .caption2) private var titleSize: CGFloat = 11
+    /// The app's language (set by `MonoWidgetView`), so the block name is uppercased by its rules.
+    @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -139,7 +152,7 @@ private struct WidgetAmountView: View {
 
     private var title: Text {
         if let name = panel.blockName {
-            Text("SPENT \(name.uppercased())")
+            Text("SPENT \(name.uppercased(with: locale))")
         } else {
             Text("TOTAL SPENT")
         }

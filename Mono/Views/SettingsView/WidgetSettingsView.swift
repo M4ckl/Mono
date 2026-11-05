@@ -1,72 +1,74 @@
 import SwiftUI
 import SwiftData
 
-/// Settings → Widget: all blocks or one block for the small and medium widgets, 2–3 blocks for the large one,
-/// and the currency of the total.
+/// Settings → Widget: what the small and medium widgets show, 2–3 blocks for the large one, the currency of every
+/// amount and the widget's look. Single choices are system menus (`SettingsMenuPicker`).
 struct WidgetSettingsView: View {
     @Bindable var viewModel: SettingsViewModel
     @Query(sort: SpendingBlock.displayOrder) private var blocks: [SpendingBlock]
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.presentsInPane) private var presentsInPane
-    /// iPhone Duo's vertical bar shows only system buttons.
-    @State private var isToolbarVertical = false
 
     private var blockIDs: [UUID] { blocks.map(\.id) }
-    private var usesSystemBar: Bool { isToolbarVertical || presentsInPane }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 20) {
-                sourceCard(.small, title: "Small widget", detail: "Spent this month: all blocks or one block.")
-                sourceCard(.medium, title: "Medium widget", detail: "Adds a chart and needs, extra, wants.")
-                largeCard
-                currencyCard
+        SettingsSubpage(title: "WIDGET") {
+            SettingsCard(title: "Small and medium", detail: "Spent this month: all blocks or one block. Medium adds a chart and needs, extra, wants.") {
+                sourceRow(.small, title: "Small widget")
+                sourceRow(.medium, title: "Medium widget")
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .readableColumn(maxWidth: 560)
-        }
-        .background(Color.monoBackground.ignoresSafeArea())
-        .navigationTitle("WIDGET")
-        .navigationBarTitleDisplayMode(.inline)
-        .onHorizontalSwipe(right: { dismiss() })
-        // Its own glass Back on a horizontal bar; the system one in a vertical bar or a pane.
-        .navigationBarBackButtonHidden(!usesSystemBar)
-        .readsVerticalToolbar($isToolbarVertical)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                ScreenTitle("WIDGET")
-            }
-            if !usesSystemBar {
-                TopBarButton("Back", systemImage: "chevron.left", placement: .topBarLeading, usesSystemStyle: false) { dismiss() }
+            largeCard
+            SettingsCard(title: "Look", detail: "Every widget amount is converted to this currency.") {
+                SettingsMenuPicker(
+                    title: "Currency",
+                    options: currencyOptions,
+                    selection: $viewModel.widgetCurrency,
+                    label: { Text(verbatim: $0.rawValue) }
+                )
+                SettingsMenuPicker(
+                    title: "Theme",
+                    options: WidgetSettings.Theme.allCases,
+                    selection: $viewModel.widgetTheme,
+                    label: themeName
+                )
             }
         }
         .sensoryFeedback(.selection, trigger: viewModel.widget)
     }
-}
 
-extension WidgetSettingsView {
+    /// The main currencies, plus the current one if it was removed from them.
+    private var currencyOptions: [Currency] {
+        let main = viewModel.mainCurrencies
+        return main.contains(viewModel.widgetCurrency) ? main : [viewModel.widgetCurrency] + main
+    }
 
-    private func sourceCard(_ size: WidgetSettings.Size, title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
-        let selected = viewModel.widgetSource(for: size, among: blockIDs)
-        return card(title: title, detail: detail) {
-            optionRow(isOn: selected == .total, isEnabled: true) {
-                viewModel.setWidgetSource(.total, for: size)
-            } label: {
-                Text("All blocks").scaledFont(size: 16, weight: .semibold)
-            }
-            ForEach(blocks) { block in
-                optionRow(isOn: selected == .block(block.id), isEnabled: true) {
-                    viewModel.setWidgetSource(.block(block.id), for: size)
-                } label: {
-                    blockLabel(block)
-                }
-            }
+    private func themeName(_ theme: WidgetSettings.Theme) -> Text {
+        switch theme {
+        case .system: Text("Automatic")
+        case .light: Text("Light")
+        case .dark: Text("Dark")
+        }
+    }
+
+    private func sourceRow(_ size: WidgetSettings.Size, title: LocalizedStringKey) -> some View {
+        SettingsMenuPicker(
+            title: title,
+            options: [.total] + blocks.map { .block($0.id) },
+            selection: Binding(
+                get: { viewModel.widgetSource(for: size, among: blockIDs) },
+                set: { viewModel.setWidgetSource($0, for: size) }
+            ),
+            label: sourceName
+        )
+    }
+
+    private func sourceName(_ source: WidgetSettings.Source) -> Text {
+        switch source {
+        case .total: Text("All blocks")
+        case let .block(id): Text(verbatim: blocks.first { $0.id == id }?.name ?? "")
         }
     }
 
     private var largeCard: some View {
-        card(title: "Large widget", detail: "Choose 2 or 3 blocks, each shown like the medium widget.") {
+        SettingsCard(title: "Large widget", detail: "Choose 2 or 3 blocks, each shown like the medium widget.") {
             if blocks.isEmpty {
                 Text("NO BLOCKS YET")
                     .scaledFont(size: 14, weight: .bold)
@@ -76,41 +78,21 @@ extension WidgetSettingsView {
                     .padding(.vertical, 12)
             }
             ForEach(blocks) { block in
-                optionRow(isOn: viewModel.isInLargeWidget(block.id, among: blockIDs),
-                          isEnabled: viewModel.canToggleLargeBlock(block.id, among: blockIDs)) {
+                WidgetOptionRow(isOn: viewModel.isInLargeWidget(block.id, among: blockIDs),
+                                isEnabled: viewModel.canToggleLargeBlock(block.id, among: blockIDs)) {
                     viewModel.toggleLargeBlock(block.id, among: blockIDs)
                 } label: {
-                    blockLabel(block)
+                    WidgetBlockLabel(block: block)
                 }
             }
         }
     }
+}
 
-    private var currencyCard: some View {
-        card(title: "Currency", detail: "Every widget amount is converted to it.") {
-            HStack {
-                Text("Currency")
-                    .scaledFont(size: 16, weight: .semibold)
-                Spacer()
-                CurrencyPicker(selection: $viewModel.widgetCurrency, size: 16)
-            }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 52)
-            .secondaryBlock()
-        }
-    }
+private struct WidgetBlockLabel: View {
+    let block: SpendingBlock
 
-    private func card(title: LocalizedStringKey, detail: LocalizedStringKey,
-                      @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SettingsSectionHeader(title: title, detail: detail)
-            VStack(spacing: 8) { content() }
-        }
-        .padding(20)
-        .glassCard()
-    }
-
-    private func blockLabel(_ block: SpendingBlock) -> some View {
+    var body: some View {
         HStack(spacing: 12) {
             Text(verbatim: block.name)
                 .scaledFont(size: 16, weight: .semibold)
@@ -120,18 +102,25 @@ extension WidgetSettingsView {
                 .foregroundStyle(.secondary)
         }
     }
+}
 
-    private func optionRow(isOn: Bool, isEnabled: Bool, action: @escaping () -> Void,
-                           @ViewBuilder label: () -> some View) -> some View {
+private struct WidgetOptionRow<Label: View>: View {
+    let isOn: Bool
+    let isEnabled: Bool
+    let action: () -> Void
+    @ViewBuilder let label: Label
+
+    var body: some View {
         Button {
-            withAnimation(.smooth(duration: 0.2)) { action() }
+            withAnimation(.smooth(duration: 0.3)) { action() }
         } label: {
             HStack(spacing: 12) {
-                label()
+                label
                 Spacer(minLength: 8)
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .scaledFont(size: 20)
-                    .foregroundStyle(isOn ? .primary : .tertiary)
+                    .foregroundStyle(isOn ? .primary : .secondary)
+                    .contentTransition(.symbolEffect(.replace))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)

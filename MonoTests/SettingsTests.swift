@@ -5,6 +5,8 @@ import SwiftData
 
 final class FakeSettingsStore: SettingsStore {
     var mainCurrencies: [Currency] = MainCurrencies.defaults
+    var exchangeRates = ExchangeRates(base: .pln)
+    var usesLighterGlass = false
     var language: AppLanguage = .system
     var widget = WidgetSettings()
     var cloudBackup = CloudBackupSettings()
@@ -65,13 +67,72 @@ struct SettingsViewModelTests {
         #expect(!viewModel.isSelected(.jpy))
     }
 
-    @Test func collapsedShowsOnlyMainCurrencies() {
+    @Test func listsMainCurrenciesFirstThenTheRest() {
         let viewModel = SettingsViewModel(store: FakeSettingsStore())
 
-        #expect(viewModel.visibleCurrencies == MainCurrencies.defaults)
-        viewModel.toggleShowsAllCurrencies()
-        #expect(viewModel.visibleCurrencies.prefix(3) == ArraySlice(MainCurrencies.defaults))
-        #expect(viewModel.visibleCurrencies.count == Currency.allCases.count)
+        #expect(viewModel.allCurrencies.prefix(3) == ArraySlice(MainCurrencies.defaults))
+        #expect(viewModel.allCurrencies.count == Currency.allCases.count)
+        #expect(viewModel.mainCurrenciesSummary == "PLN, USD, EUR")
+    }
+
+    @Test func movingACurrencyToTheTopMakesItTheDefault() {
+        let store = FakeSettingsStore()
+        let viewModel = SettingsViewModel(store: store)
+
+        viewModel.moveMainCurrency(.eur, to: .pln)
+
+        #expect(viewModel.mainCurrencies == [.eur, .pln, .usd])
+        #expect(viewModel.primaryCurrency == .eur)
+        #expect(store.mainCurrencies == [.eur, .pln, .usd])
+    }
+
+    @Test func typedRatesAreDraftsUntilSaved() {
+        let store = FakeSettingsStore()
+        let viewModel = SettingsViewModel(store: store)
+
+        viewModel.editRate("4,5x", for: .usd)
+
+        #expect(viewModel.rateText(for: .usd) == "4,5")
+        #expect(viewModel.hasRateChanges)
+        #expect(store.exchangeRates.rates.isEmpty)
+
+        viewModel.saveRates()
+
+        #expect(!viewModel.hasRateChanges)
+        #expect(store.exchangeRates.rates[.usd] == Decimal(string: "4.5"))
+        #expect(viewModel.rateText(for: .usd) == "4.5")
+    }
+
+    @Test func newDefaultCurrencyDropsDrafts() {
+        let viewModel = SettingsViewModel(store: FakeSettingsStore())
+        viewModel.editRate("5", for: .gbp)
+
+        viewModel.moveMainCurrency(.usd, to: .pln)
+
+        #expect(!viewModel.hasRateChanges)
+    }
+
+    @Test func savesACustomRateAndAppliesIt() {
+        let store = FakeSettingsStore()
+        var applied: ExchangeRates?
+        let viewModel = SettingsViewModel(store: store, applyRates: { applied = $0 })
+
+        viewModel.setRate("4.5", for: .usd)
+
+        #expect(viewModel.rate(for: .usd) == Decimal(string: "4.5"))
+        #expect(viewModel.hasCustomRate(.usd))
+        #expect(store.exchangeRates.rates[.usd] == Decimal(string: "4.5"))
+        #expect(applied == store.exchangeRates)
+    }
+
+    @Test func emptyRateGoesBackToTheStaticRate() {
+        let viewModel = SettingsViewModel(store: FakeSettingsStore())
+        viewModel.setRate("4.5", for: .usd)
+
+        viewModel.resetRate(for: .usd)
+
+        #expect(!viewModel.hasCustomRate(.usd))
+        #expect(viewModel.rate(for: .usd) == viewModel.defaultRate(for: .usd))
     }
 
     @Test func savesLanguage() {

@@ -5,11 +5,14 @@ struct CreateBlockForm: View {
     @FocusState private var isNameFocused: Bool
     
     private let autofocus: Bool
+    /// Trends or Blocks opened over the form: its keyboard must close.
+    private let isCovered: Bool
     private let onCreated: () -> Void
 
-    init(viewModel: CreateBlockViewModel, autofocus: Bool = false, onCreated: @escaping () -> Void = {}) {
+    init(viewModel: CreateBlockViewModel, autofocus: Bool = false, isCovered: Bool = false, onCreated: @escaping () -> Void = {}) {
         _viewModel = State(initialValue: viewModel)
         self.autofocus = autofocus
+        self.isCovered = isCovered
         self.onCreated = onCreated
     }
 
@@ -34,6 +37,9 @@ struct CreateBlockForm: View {
             }
         } message: {
             Text("You already have a block named '\(viewModel.name)'. Do you want to create another one?")
+        }
+        .onChange(of: isCovered) { _, covered in
+            if covered { isNameFocused = false }
         }
         .task {
             guard autofocus else { return }

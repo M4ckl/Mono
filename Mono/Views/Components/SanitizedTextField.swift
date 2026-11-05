@@ -4,18 +4,24 @@ import SwiftUI
 /// A value rewritten inside the binding's own setter never reaches the on-screen field, so the field
 /// edits a local copy and writes the cleaned value back on the next update.
 struct SanitizedTextField: View {
-    let placeholder: LocalizedStringKey
+    let placeholder: Text
     @Binding var text: String
 
     @State private var shown = ""
 
     init(_ placeholder: LocalizedStringKey, text: Binding<String>) {
-        self.placeholder = placeholder
+        self.placeholder = Text(placeholder)
+        _text = text
+    }
+
+    /// For a placeholder that is data (e.g. the built-in exchange rate), not a UI string.
+    init(verbatimPlaceholder placeholder: String, text: Binding<String>) {
+        self.placeholder = Text(verbatim: placeholder)
         _text = text
     }
 
     var body: some View {
-        TextField(placeholder, text: $shown)
+        TextField(text: $shown, prompt: placeholder) { placeholder }
             .onAppear { shown = text }
             .onChange(of: shown) { _, typed in
                 text = typed

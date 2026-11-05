@@ -56,8 +56,8 @@ struct EditBlockView: View {
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: viewModel.isCurrencyChanged)
-        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: viewModel.hasChanges)
+        .animation(.smooth(duration: 0.35), value: viewModel.isCurrencyChanged)
+        .animation(.smooth(duration: 0.35), value: viewModel.hasChanges)
         .errorAlert($viewModel.errorMessage)
         .alert("Convert All Transactions?", isPresented: $showConvertConfirmation) {
             Button("Cancel", role: .cancel) { }

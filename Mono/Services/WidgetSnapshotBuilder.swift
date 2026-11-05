@@ -46,6 +46,7 @@ nonisolated enum WidgetSnapshotBuilder {
             month: components.month ?? 0,
             blockCount: blocks.count,
             languageCode: language,
+            appearance: settings.theme == .system ? nil : settings.theme.rawValue,
             small: isEmpty ? nil : panel(settings.resolvedSource(for: .small, among: ids)),
             medium: isEmpty ? nil : panel(settings.resolvedSource(for: .medium, among: ids)),
             large: settings.largeBlocks(among: ids).map { panel(.block($0)) }

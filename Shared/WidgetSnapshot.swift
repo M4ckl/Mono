@@ -23,6 +23,8 @@ nonisolated struct WidgetSnapshot: Codable, Sendable, Equatable {
     var blockCount: Int
     /// The app's language (`AppLanguage` code), applied as the widget's locale; `nil` follows the device.
     var languageCode: String?
+    /// "light" / "dark" for a fixed widget look; `nil` follows the system. Optional, so older snapshots still decode.
+    var appearance: String? = nil
     var small: Panel?
     var medium: Panel?
     /// 2–3 blocks (fewer when fewer exist).
@@ -48,6 +50,7 @@ nonisolated struct WidgetSnapshot: Codable, Sendable, Equatable {
                   dailyTotals: Array(repeating: 0, count: days))
         }
         return WidgetSnapshot(year: year, month: month, blockCount: blockCount, languageCode: languageCode,
+                              appearance: appearance,
                               small: small.map(reset), medium: medium.map(reset), large: large.map(reset))
     }
 }
