@@ -68,6 +68,11 @@ final class TrendsViewModel {
         expandedBlocks.contains(id)
     }
     
+    /// Trends opens with every card collapsed.
+    func collapseAll() {
+        expandedBlocks.removeAll()
+    }
+
     func toggleBlock(_ id: UUID) {
         if expandedBlocks.remove(id) == nil {
             expandedBlocks.insert(id)

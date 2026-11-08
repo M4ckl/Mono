@@ -101,6 +101,7 @@ extension MonoMainView {
     /// Kept for the session, so Trends reopens on the month the user picked; the day may have changed off screen.
     private func prepareTrendsViewModel() {
         if let trendsViewModel {
+            trendsViewModel.collapseAll()
             trendsViewModel.refreshToday()
         } else {
             trendsViewModel = TrendsViewModel(converter: dependencies.converter)

@@ -11,7 +11,7 @@ struct SlideToConfirmButton: View {
     @Environment(\.colorScheme) private var colorScheme
     /// The live drag. `@GestureState`, not `@State`: a drag the system cancels (the keyboard closing moves the
     /// button under the finger) never calls `onEnded`, which left the knob stuck mid-track.
-    @GestureState(resetTransaction: Transaction(animation: .spring(duration: 0.4, bounce: 0.15)))
+    @GestureState(resetTransaction: Transaction(animation: .spring(duration: 0.25, bounce: 0.1)))
     private var dragX: CGFloat = 0
     /// Holds the knob at the end from a successful slide until `isCompleted` takes over (and while it's shown).
     @State private var isConfirming = false
@@ -53,13 +53,13 @@ struct SlideToConfirmButton: View {
         .frame(height: height)
         .opacity(isActive ? 1 : 0.6)
         .animation(.smooth(duration: 0.25), value: isActive)
-        .animation(.spring(duration: 0.4, bounce: 0.15), value: isCompleted)
+        .animation(.spring(duration: 0.25, bounce: 0.1), value: isCompleted)
         .onChange(of: isCompleted) { _, completed in
             guard !completed else {
                 AccessibilityNotification.Announcement(String(localized: "ADDED")).post()
                 return
             }
-            withAnimation(.spring(duration: 0.45, bounce: 0.15)) { isConfirming = false }
+            withAnimation(.spring(duration: 0.25, bounce: 0.1)) { isConfirming = false }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isCompleted ? completedTitle : title)
@@ -115,7 +115,7 @@ extension SlideToConfirmButton {
                       value.translation.width >= maxX * 0.85 else { return }
                 withAnimation(.spring(duration: 0.3, bounce: 0.1)) { isConfirming = true }
                 if !onConfirm() {
-                    withAnimation(.spring(duration: 0.45, bounce: 0.15)) { isConfirming = false }
+                    withAnimation(.spring(duration: 0.25, bounce: 0.1)) { isConfirming = false }
                 }
             }
     }
