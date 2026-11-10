@@ -63,9 +63,6 @@ struct MonoApp: App {
         guard await waitForProtectedData() else { return }
         do {
             let container = try ModelContainer.mono(inMemory: LaunchArguments.isUITesting)
-            #if DEBUG
-            if DemoData.isRequested { DemoData.seed(into: container.mainContext) }
-            #endif
             let dependencies = AppDependencies(context: container.mainContext, isPersistent: !LaunchArguments.isUITesting)
             dependencies.widgetSync?.start()
             let settings = dependencies.settings
