@@ -96,4 +96,22 @@ struct TrendsViewModelTests {
         viewModel.toggleBlock(first)
         #expect(!viewModel.isExpanded(first) && viewModel.isExpanded(second))
     }
+
+    @Test func followsTheCurrentMonthAcrossARollover() {
+        let viewModel = TrendsViewModel(now: now, calendar: calendar, converter: StaticRatesConverter())
+        viewModel.refreshToday(date(2026, 10, 1))
+        #expect(viewModel.month == 10)
+        #expect(viewModel.isCurrentMonth)
+    }
+
+    @Test func staysOnAPickedMonthAcrossARollover() {
+        let viewModel = TrendsViewModel(now: now, calendar: calendar, converter: StaticRatesConverter())
+        viewModel.select(month: 7, year: 2026)
+        viewModel.refreshToday(date(2026, 10, 1))
+        #expect(viewModel.month == 7)
+
+        viewModel.selectCurrentMonth()
+        viewModel.refreshToday(date(2026, 11, 2))
+        #expect(viewModel.month == 11)
+    }
 }

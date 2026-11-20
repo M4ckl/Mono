@@ -42,9 +42,8 @@ struct MonoMainView: View {
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
-            // Only a width change re-decides the layout: rotating or folding always changes the width, while the
-            // keyboard only takes height, which would otherwise make a tall screen "wider", flip the layout and
-            // close the keyboard it measured.
+            // Only a width change re-decides the layout: rotating or folding always changes it, while the keyboard
+            // only takes height, which would make a tall screen "wider", flip the layout and close the keyboard.
             guard size.width != measuredWidth else { return }
             measuredWidth = size.width
             isWiderThanTall = size.width > size.height
@@ -125,6 +124,7 @@ extension MonoMainView {
                 trendsViewModel?.refreshToday()
             },
             eraseAllData: { try eraser.eraseAll() },
+            didRestore: { [trendsViewModel] in trendsViewModel?.refreshToday() },
             cloudBackup: dependencies.cloudBackup
         )
         hadBlocksInSettings = !blocks.isEmpty

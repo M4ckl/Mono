@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The latest transactions on the Edit block screen, with swipe-to-delete.
 struct RecentTransactionsList: View {
     let viewModel: TransactionHistoryViewModel
 

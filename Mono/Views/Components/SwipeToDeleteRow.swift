@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Row with an in-block red delete button revealed by a swipe; tap it, swipe again or long-swipe to delete.
-/// The delete is committed at once (`onDelete`); only the collapse waits for the red fill. Restores itself
-/// when `onDelete` returns `false`. Use with `.transition(.swipeDeleteRow)`; don't wrap `onDelete` in an animation.
+/// Row with an in-block red delete button revealed by a swipe (used instead of `.swipeActions`); tap it, swipe again or
+/// long-swipe to delete. `onDelete` commits at once, only the collapse waits for the red fill; the row restores itself when
+/// it returns `false`. Use with `.transition(.swipeDeleteRow)`; don't wrap `onDelete` in an animation.
 struct SwipeToDeleteRow<Content: View>: View {
     let onDelete: () -> Bool
     @ViewBuilder let content: Content

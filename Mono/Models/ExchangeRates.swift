@@ -32,9 +32,11 @@ nonisolated struct ExchangeRates: Equatable, Sendable {
         for currency in rates.keys where currency != newBase {
             result.rates[currency] = rate(from: currency, to: newBase, fallback: fallback)
         }
-        // The old base's value in the new one came from the user's rate for the new base; keep it.
-        if rates[newBase] != nil {
-            result.rates[base] = rate(from: base, to: newBase, fallback: fallback)
+        // The old base is the inverse of the new base's effective value in the old one; the static pair isn't
+        // self-consistent and would make the other user rates drift.
+        let newBaseValue = value(of: newBase, fallback: fallback)
+        if !rates.isEmpty, newBaseValue > 0 {
+            result.rates[base] = (1 / newBaseValue).rounded(scale: 8)
         }
         return result
     }

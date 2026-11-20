@@ -41,6 +41,19 @@ final class SettingsViewModel: Identifiable {
     }
     /// Settable for the alert binding; open it with `askToRestoreBackup()`.
     var showRestoreAlert = false
+    /// The daily backup skipped an upload because iCloud holds much more than this iPhone.
+    private(set) var isAutomaticPaused: Bool
+    /// Settable for the alert binding; opened by `backUpNow` when this iPhone holds much less than iCloud.
+    var showReplaceAlert = false
+    private(set) var replaceWarning: ReplaceBackupWarning?
+    /// Earlier backups for the "Restore an earlier backup" page, newest first.
+    private(set) var backupHistory: [CloudBackupEntry] = []
+    private(set) var isLoadingBackupHistory = false
+    /// Errors on the history page (an alert on the root would sit behind the pushed page).
+    var historyErrorMessage: String?
+    /// Settable for the alert binding; open it with `askToRestore(_:)`.
+    var showEarlierRestoreAlert = false
+    private(set) var earlierRestoreEntry: CloudBackupEntry?
     /// Bumped after a backup succeeds (haptic).
     private(set) var backedUpCount = 0
     /// Bumped after a restore succeeds, so the view closes Settings.
@@ -53,6 +66,8 @@ final class SettingsViewModel: Identifiable {
     private let refreshWidget: () -> Void
     /// Hands saved rates to the app's converter (`AppDependencies.applyExchangeRates`).
     private let applyRates: (ExchangeRates) -> Void
+    /// Called after a successful restore, so open screens drop what they cached from the replaced data.
+    private let didRestore: () -> Void
     private let staticRates: any CurrencyConverter = StaticRatesConverter()
 
     init(
@@ -60,19 +75,22 @@ final class SettingsViewModel: Identifiable {
         refreshWidget: @escaping () -> Void = {},
         applyRates: @escaping (ExchangeRates) -> Void = { _ in },
         eraseAllData: @escaping () throws -> Void = {},
+        didRestore: @escaping () -> Void = {},
         cloudBackup: (any CloudBackupService)? = nil
     ) {
         self.store = store
         self.eraseAllData = eraseAllData
         self.cloudBackup = cloudBackup
-        self.isAutomaticBackup = store.cloudBackup.isAutomatic
+        isAutomaticBackup = store.cloudBackup.isAutomatic
+        isAutomaticPaused = store.cloudBackup.isAutomaticPaused
         self.refreshWidget = refreshWidget
         self.applyRates = applyRates
-        self.mainCurrencies = store.mainCurrencies
-        self.exchangeRates = store.exchangeRates
-        self.usesLighterGlass = store.usesLighterGlass
-        self.language = store.language
-        self.widget = store.widget
+        self.didRestore = didRestore
+        mainCurrencies = store.mainCurrencies
+        exchangeRates = store.exchangeRates
+        usesLighterGlass = store.usesLighterGlass
+        language = store.language
+        widget = store.widget
     }
 
     /// Main currencies first (in their own order), then the others in library order.
@@ -121,10 +139,6 @@ final class SettingsViewModel: Identifiable {
         exchangeRates = updated
         store.exchangeRates = updated
         applyRates(updated)
-    }
-
-    func resetRate(for currency: Currency) {
-        setRate("", for: currency)
     }
 
     // MARK: Rate drafts (Settings → Currencies, saved with SAVE RATES)
@@ -278,6 +292,12 @@ final class SettingsViewModel: Identifiable {
         var isBusy: Bool { self != .idle }
     }
 
+    /// iCloud's and this iPhone's expense counts, for the "Replace the iCloud backup?" alert.
+    struct ReplaceBackupWarning: Equatable {
+        var iCloudExpenses: Int
+        var localExpenses: Int
+    }
+
     /// When this iPhone last backed up, for when iCloud can't be reached.
     var lastBackupAt: Date? {
         latestCloudBackup?.createdAt ?? store.cloudBackup.lastBackupAt
@@ -288,6 +308,7 @@ final class SettingsViewModel: Identifiable {
         guard let cloudBackup, !cloudBackupState.isBusy else { return }
         cloudBackupState = .loading
         defer { cloudBackupState = .idle }
+        isAutomaticPaused = store.cloudBackup.isAutomaticPaused
         do {
             latestCloudBackup = try await cloudBackup.latestBackup()
         } catch {
@@ -296,17 +317,35 @@ final class SettingsViewModel: Identifiable {
         }
     }
 
+    /// Asks first when this iPhone holds much less than iCloud (`showReplaceAlert`).
     func backUpNow(now: Date = .now) async {
+        await performBackUp(now: now, force: false)
+    }
+
+    /// After the user confirmed the "Replace the iCloud backup?" alert.
+    func replaceBackup(now: Date = .now) async {
+        await performBackUp(now: now, force: true)
+    }
+
+    private func performBackUp(now: Date, force: Bool) async {
         guard let cloudBackup, !cloudBackupState.isBusy else { return }
         cloudBackupState = .backingUp
         defer { cloudBackupState = .idle }
         do {
-            latestCloudBackup = try await cloudBackup.backUp(now: now)
-            backedUpCount += 1
+            switch try await cloudBackup.backUp(now: now, force: force) {
+            case .backedUp(let info):
+                latestCloudBackup = info
+                backedUpCount += 1
+            case .needsConfirmation(let latest, let local):
+                latestCloudBackup = latest
+                replaceWarning = ReplaceBackupWarning(iCloudExpenses: latest.expenseCount, localExpenses: local.expenseCount)
+                showReplaceAlert = true
+            }
         } catch {
             Logger.persistence.error("iCloud backup failed: \(error.logDescription, privacy: .public)")
             errorMessage = error.userMessage
         }
+        isAutomaticPaused = store.cloudBackup.isAutomaticPaused
     }
 
     /// Asks iCloud again when the backup wasn't loaded on open (offline then, or the load failed).
@@ -323,16 +362,51 @@ final class SettingsViewModel: Identifiable {
     }
 
     func restore() async {
-        guard let cloudBackup, !cloudBackupState.isBusy else { return }
-        cloudBackupState = .restoring
-        defer { cloudBackupState = .idle }
         do {
-            try await cloudBackup.restoreLatest()
+            try await restoreBackup { try await $0.restoreLatest() }
         } catch {
             Logger.persistence.error("iCloud restore failed: \(error.logDescription, privacy: .public)")
             errorMessage = error.userMessage
-            return
         }
+    }
+
+    private func restoreBackup(using restore: (any CloudBackupService) async throws -> Int) async throws {
+        guard let cloudBackup, !cloudBackupState.isBusy else { return }
+        cloudBackupState = .restoring
+        defer { cloudBackupState = .idle }
+        _ = try await restore(cloudBackup)
+        isAutomaticPaused = store.cloudBackup.isAutomaticPaused
+        didRestore()
         restoredCount += 1
+    }
+
+    // MARK: Earlier backups
+
+    func loadBackupHistory() async {
+        guard let cloudBackup, !isLoadingBackupHistory else { return }
+        isLoadingBackupHistory = true
+        defer { isLoadingBackupHistory = false }
+        do {
+            backupHistory = try await cloudBackup.backups()
+        } catch {
+            Logger.persistence.error("Loading the iCloud backup history failed: \(error.logDescription, privacy: .public)")
+            historyErrorMessage = error.userMessage
+        }
+    }
+
+    func askToRestore(_ entry: CloudBackupEntry) {
+        earlierRestoreEntry = entry
+        showEarlierRestoreAlert = true
+    }
+
+    func restoreEarlier() async {
+        guard let entry = earlierRestoreEntry else { return }
+        do {
+            try await restoreBackup { try await $0.restore(entry) }
+        } catch {
+            Logger.persistence.error("iCloud restore failed: \(error.logDescription, privacy: .public)")
+            historyErrorMessage = error.userMessage
+            if error as? BackupError == .backupChanged { await loadBackupHistory() }
+        }
     }
 }

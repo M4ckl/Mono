@@ -52,4 +52,14 @@ struct ExchangeRatesRebaseTests {
         #expect(edited.rate(from: .pln, to: .usd, fallback: fallback) == Decimal(string: "0.25"))
         #expect(edited.rates[.eur] == Decimal(string: "0.9"))
     }
+
+    @Test func rebasingStoresTheOldBaseAsTheInverseSoThirdRatesDoNotDrift() {
+        let rates = ExchangeRates(base: .pln, rates: [.usd: 5])
+        let rebased = rates.rebased(to: .eur, fallback: fallback)
+        let eurInPLN = fallback.rate(from: .eur, to: .pln)
+        #expect(rebased.rates[.pln] == (1 / eurInPLN).rounded(scale: 8))
+        // USD against PLN is unchanged by the switch.
+        let usdInPLN = rebased.rate(from: .usd, to: .pln, fallback: fallback)
+        #expect(abs(usdInPLN - 5) < dec("0.0001"))
+    }
 }

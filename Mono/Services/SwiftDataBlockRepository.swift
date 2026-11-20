@@ -1,7 +1,8 @@
 import Foundation
 import SwiftData
 
-/// SwiftData-backed `BlockRepository`. Every write is saved immediately and rolled back if the save fails.
+/// SwiftData-backed `BlockRepository`. Views never write to the context, only through repositories; every write is
+/// saved immediately and rolled back if the save fails.
 final class SwiftDataBlockRepository: BlockRepository {
     private let context: ModelContext
 

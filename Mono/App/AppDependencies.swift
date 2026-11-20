@@ -28,11 +28,11 @@ final class AppDependencies {
         self.blocks = blocks
         self.expenses = expenses
         self.converter = converter
-        self.userRates = converter as? UserRatesConverter
+        userRates = converter as? UserRatesConverter
         self.settings = settings
         self.cloudBackup = cloudBackup
         self.widgetSync = widgetSync
-        self.eraser = DataEraser(blocks: blocks, storeURL: backupsStoreURL)
+        eraser = DataEraser(blocks: blocks, storeURL: backupsStoreURL)
     }
     
     /// Settings → Currencies saved new rates: every later conversion uses them, and the widget is rebuilt.

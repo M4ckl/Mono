@@ -12,10 +12,12 @@ protocol SettingsStore: AnyObject {
     var cloudBackup: CloudBackupSettings { get set }
 }
 
-/// iCloud Backup: the daily automatic backup (off until the user turns it on) and when this iPhone last backed up.
+/// iCloud Backup: the daily automatic backup (off until the user turns it on), when this iPhone last backed up,
+/// and whether the automatic backup is paused because iCloud holds much more than this iPhone.
 nonisolated struct CloudBackupSettings: Equatable, Sendable {
     var isAutomatic = false
     var lastBackupAt: Date?
+    var isAutomaticPaused = false
 }
 
 /// Bounds and the stored format of the main-currency selection.
@@ -114,12 +116,14 @@ final class UserDefaultsSettingsStore: SettingsStore {
         get {
             CloudBackupSettings(
                 isAutomatic: defaults.bool(forKey: AppStorageKeys.cloudBackupAutomatic),
-                lastBackupAt: defaults.object(forKey: AppStorageKeys.cloudBackupLastDate) as? Date
+                lastBackupAt: defaults.object(forKey: AppStorageKeys.cloudBackupLastDate) as? Date,
+                isAutomaticPaused: defaults.bool(forKey: AppStorageKeys.cloudBackupAutomaticPaused)
             )
         }
         set {
             defaults.set(newValue.isAutomatic, forKey: AppStorageKeys.cloudBackupAutomatic)
             defaults.set(newValue.lastBackupAt, forKey: AppStorageKeys.cloudBackupLastDate)
+            defaults.set(newValue.isAutomaticPaused, forKey: AppStorageKeys.cloudBackupAutomaticPaused)
         }
     }
 }

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A Settings section: header and its rows on one glass card.
 struct SettingsCard<Content: View>: View {
     let title: LocalizedStringKey
     var detail: LocalizedStringKey? = nil
@@ -17,7 +16,6 @@ struct SettingsCard<Content: View>: View {
     }
 }
 
-/// Gray row: title on the left, the current value and an accessory on the right.
 struct SettingsValueRow: View {
     enum Accessory {
         case chevron, menu, none
@@ -87,10 +85,9 @@ struct SettingsValueRow: View {
     }
 }
 
-/// A gray row with the system menu of every option (the standard iOS look). A menu's label flies back to the row
-/// as the menu closes; scrolling then, or the language re-rendering the sheet, left it stuck in mid-air. So the
-/// choice is applied only once the menu has closed, and the enclosing `settlesMenus()` scroll view holds still
-/// until then.
+/// A gray row with the system menu of every option. A menu's label flies back as it closes; scrolling then, or the
+/// language re-rendering the sheet, left it stuck mid-air. So the choice is applied after the menu closes, while the
+/// enclosing `settlesMenus()` scroll view holds still.
 struct SettingsMenuPicker<Value: Hashable>: View {
     let title: LocalizedStringKey
     let options: [Value]

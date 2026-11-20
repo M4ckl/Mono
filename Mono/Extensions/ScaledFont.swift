@@ -1,8 +1,8 @@
 import SwiftUI
 
 extension View {
-    /// System font at a design size that scales with Dynamic Type (spec §8.3). It keeps the exact
-    /// size at the default setting and grows like the closest text style, or `relativeTo`.
+    /// The only way to set fonts (spec §8.3): exact `size` at the default setting, then scales like the closest text
+    /// style (or `relativeTo`) with Dynamic Type.
     func scaledFont(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default,
                     relativeTo style: Font.TextStyle? = nil) -> some View {
         modifier(ScaledFont(size: size, weight: weight, design: design, style: style ?? .closest(to: size)))

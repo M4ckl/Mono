@@ -5,6 +5,8 @@ import os
 @Observable
 final class BlocksViewModel {
     
+    /// Mirror of the `@Query` result for reordering: `syncBlocks` updates it only outside a drag and edit mode;
+    /// the new `order` is written back to the models on drag end.
     private(set) var localBlocks: [SpendingBlock] = []
     private(set) var isEditMode = false
     /// Settable for the cover / sheet / alert bindings (system dismiss); open them with the intents below.

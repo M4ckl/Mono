@@ -25,6 +25,431 @@
         }
       }
     },
+    "%lld blocks · %lld expenses" : {
+      "comment" : "A backup's size in the list of iCloud backups: block count, expense count.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@blocks@ · %#@expenses@"
+          },
+          "substitutions" : {
+            "blocks" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Block"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Blöcke"
+                    }
+                  }
+                }
+              }
+            },
+            "expenses" : {
+              "argNumber" : "2",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Ausgabe"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Ausgaben"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@blocks@ · %#@expenses@"
+          },
+          "substitutions" : {
+            "blocks" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg block"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg blocks"
+                    }
+                  }
+                }
+              }
+            },
+            "expenses" : {
+              "argNumber" : "2",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg expense"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg expenses"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@blocks@ · %#@expenses@"
+          },
+          "substitutions" : {
+            "blocks" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bloque"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bloques"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bloques"
+                    }
+                  }
+                }
+              }
+            },
+            "expenses" : {
+              "argNumber" : "2",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg gasto"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg gastos"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg gastos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@blocks@ · %#@expenses@"
+          },
+          "substitutions" : {
+            "blocks" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ब्लॉक"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ब्लॉक"
+                    }
+                  }
+                }
+              }
+            },
+            "expenses" : {
+              "argNumber" : "2",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg खर्च"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg खर्च"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@blocks@ · %#@expenses@"
+          },
+          "substitutions" : {
+            "blocks" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg blok"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bloki"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bloków"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bloku"
+                    }
+                  }
+                }
+              }
+            },
+            "expenses" : {
+              "argNumber" : "2",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wydatek"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wydatki"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wydatków"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wydatku"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@blocks@ · %#@expenses@"
+          },
+          "substitutions" : {
+            "blocks" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg блок"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg блока"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg блоков"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg блока"
+                    }
+                  }
+                }
+              }
+            },
+            "expenses" : {
+              "argNumber" : "2",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg расход"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg расхода"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg расходов"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg расхода"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@blocks@ · %#@expenses@"
+          },
+          "substitutions" : {
+            "blocks" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg блок"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg блоки"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg блоків"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg блока"
+                    }
+                  }
+                }
+              }
+            },
+            "expenses" : {
+              "argNumber" : "2",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg витрата"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg витрати"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg витрат"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg витрати"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "0" : {
       "comment" : "The placeholder text for the amount field in the expense entry card.",
       "isCommentAutoGenerated" : true,
@@ -69,12 +494,6 @@
             "state" : "translated",
             "value" : "Блок повинен мати назву."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "区块需要一个名称。"
-          }
         }
       }
     },
@@ -114,12 +533,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Про застосунок"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关于"
           }
         }
       }
@@ -163,12 +576,6 @@
             "state" : "translated",
             "value" : "Додайте блок, щоб почати відстежувати витрати."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加一个区块，开始记录你的支出。"
-          }
         }
       }
     },
@@ -210,12 +617,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ДОДАТИ БЛОК"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加区块"
           }
         }
       }
@@ -259,12 +660,6 @@
             "state" : "translated",
             "value" : "ДОДАНО"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已添加"
-          }
         }
       }
     },
@@ -305,12 +700,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Додає графік і потреби, зайве, бажання."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "增加图表以及必需、额外、想要。"
           }
         }
       }
@@ -354,12 +743,6 @@
             "state" : "translated",
             "value" : "Додає витрату"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加这笔支出"
-          }
         }
       }
     },
@@ -399,12 +782,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Усі блоки"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有区块"
           }
         }
       }
@@ -448,12 +825,6 @@
             "state" : "translated",
             "value" : "Сума"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "金额"
-          }
         }
       }
     },
@@ -494,12 +865,6 @@
             "state" : "translated",
             "value" : "Мова застосунку"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 语言"
-          }
         }
       }
     },
@@ -539,12 +904,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вигляд"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外观"
           }
         }
       }
@@ -588,12 +947,6 @@
             "state" : "translated",
             "value" : "Видалити «%@» і всю його історію?"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "确定要删除“%@”及其全部记录吗？"
-          }
         }
       }
     },
@@ -633,12 +986,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Австралійський долар"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "澳元"
           }
         }
       }
@@ -680,11 +1027,46 @@
             "state" : "translated",
             "value" : "Автоматично"
           }
-        },
-        "zh-Hans" : {
+        }
+      }
+    },
+    "Automatic backup paused: iCloud has more data than this iPhone. Back up manually or restore." : {
+      "comment" : "A note in the iCloud Backup card when the daily backup skipped an upload to protect a bigger iCloud backup.",
+      "localizations" : {
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自动"
+            "value" : "Automatisches Backup pausiert: In iCloud sind mehr Daten als auf diesem iPhone. Sichere manuell oder stelle wieder her."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia automática en pausa: iCloud tiene más datos que este iPhone. Haz una copia manual o restaura."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऑटोमैटिक बैकअप रुका है: iCloud में इस iPhone से ज़्यादा डेटा है। खुद बैकअप लें या वापस लाएँ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatyczna kopia wstrzymana: w iCloud jest więcej danych niż na tym iPhonie. Wykonaj kopię ręcznie lub przywróć dane."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автокопирование приостановлено: в iCloud больше данных, чем на этом iPhone. Сделайте копию вручную или восстановите."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автокопіювання призупинено: в iCloud більше даних, ніж на цьому iPhone. Зробіть копію вручну або відновіть."
           }
         }
       }
@@ -728,12 +1110,6 @@
             "state" : "translated",
             "value" : "Назад"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "返回"
-          }
         }
       }
     },
@@ -774,12 +1150,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Щоденна копія"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每日备份"
           }
         }
       }
@@ -822,12 +1192,6 @@
             "state" : "translated",
             "value" : "Створити копію"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "立即备份"
-          }
         }
       }
     },
@@ -867,12 +1231,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Білоруський рубль"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "白俄罗斯卢布"
           }
         }
       }
@@ -916,12 +1274,6 @@
             "state" : "translated",
             "value" : "Блок"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "区块"
-          }
         }
       }
     },
@@ -964,12 +1316,6 @@
             "state" : "translated",
             "value" : "БЛОК"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "区块"
-          }
         }
       }
     },
@@ -1010,12 +1356,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Блок уже існує"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "区块已存在"
           }
         }
       }
@@ -1059,12 +1399,6 @@
             "state" : "translated",
             "value" : "Назва блоку"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "区块名称"
-          }
         }
       }
     },
@@ -1106,12 +1440,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Блоки"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "区块"
           }
         }
       }
@@ -1155,12 +1483,6 @@
             "state" : "translated",
             "value" : "БЛОКИ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "区块"
-          }
         }
       }
     },
@@ -1200,12 +1522,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Британський фунт"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "英镑"
           }
         }
       }
@@ -1249,12 +1565,6 @@
             "state" : "translated",
             "value" : "НЕ ВДАЄТЬСЯ ВІДКРИТИ ДАНІ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法打开你的数据"
-          }
         }
       }
     },
@@ -1297,58 +1607,6 @@
             "state" : "translated",
             "value" : "Скасувати"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消"
-          }
-        }
-      }
-    },
-    "Chinese Yuan" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chinesischer Yuan"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yuan chino"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "चीनी युआन"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Juan chiński"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Китайский юань"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Китайський юань"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "人民币"
-          }
         }
       }
     },
@@ -1388,12 +1646,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Виберіть 2 або 3 блоки, кожен як середній віджет."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择 2 或 3 个区块，每个都像中号小组件一样显示。"
           }
         }
       }
@@ -1435,12 +1687,6 @@
             "state" : "translated",
             "value" : "Виберіть від 3 до 5 і задайте власні курси обміну."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择 3 到 5 种，并设置你自己的汇率。"
-          }
         }
       }
     },
@@ -1480,12 +1726,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Виберіть від 3 до 5. Утримуйте й перетягуйте, щоб змінити порядок: верхня — ваша основна валюта."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择 3 到 5 种。按住并拖动以排序：最上面的是你的默认货币。"
           }
         }
       }
@@ -1527,12 +1767,6 @@
             "state" : "translated",
             "value" : "Виберіть від 3 до 5. Вони будуть у кожному меню валют."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择 3 到 5 种，它们会出现在所有货币菜单中。"
-          }
         }
       }
     },
@@ -1573,12 +1807,6 @@
             "state" : "translated",
             "value" : "Виберіть, що показує віджет на головному екрані."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择主屏幕小组件显示的内容。"
-          }
         }
       }
     },
@@ -1618,12 +1846,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Закрити"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭"
           }
         }
       }
@@ -1667,12 +1889,6 @@
             "state" : "translated",
             "value" : "Згорнуто"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已收起"
-          }
         }
       }
     },
@@ -1714,12 +1930,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Приховує подробиці"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "收起详情"
           }
         }
       }
@@ -1763,12 +1973,6 @@
             "state" : "translated",
             "value" : "Конвертувати"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "换算"
-          }
         }
       }
     },
@@ -1810,12 +2014,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Конвертувати всі операції?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "换算所有交易？"
           }
         }
       }
@@ -1859,12 +2057,6 @@
             "state" : "translated",
             "value" : "Перераховано в %@ за фіксованими приблизними курсами"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已按固定近似汇率换算为 %@"
-          }
         }
       }
     },
@@ -1907,12 +2099,6 @@
             "state" : "translated",
             "value" : "Не вдалося зберегти"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法保存"
-          }
         }
       }
     },
@@ -1952,12 +2138,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Створіть блок, щоб побачити тут свої тренди."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建一个分类块，即可在此查看趋势。"
           }
         }
       }
@@ -1999,12 +2179,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Все одно створити"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仍然创建"
           }
         }
       }
@@ -2048,12 +2222,6 @@
             "state" : "translated",
             "value" : "СТВОРИТИ БЛОК КАТЕГОРІЇ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建分类区块"
-          }
         }
       }
     },
@@ -2094,12 +2262,6 @@
             "state" : "translated",
             "value" : "Валюти"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "货币"
-          }
         }
       }
     },
@@ -2139,12 +2301,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ВАЛЮТИ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "货币"
           }
         }
       }
@@ -2188,12 +2344,6 @@
             "state" : "translated",
             "value" : "Валюта"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "货币"
-          }
         }
       }
     },
@@ -2233,12 +2383,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Поточний місяць"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本月"
           }
         }
       }
@@ -2282,12 +2426,6 @@
             "state" : "translated",
             "value" : "Витрати за днями"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每日支出"
-          }
         }
       }
     },
@@ -2327,12 +2465,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Темна"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "深色"
           }
         }
       }
@@ -2374,12 +2506,6 @@
             "state" : "translated",
             "value" : "Лише в темній темі: скляні блоки стають світлішими."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仅限深色模式：玻璃块的色调更浅。"
-          }
         }
       }
     },
@@ -2419,12 +2545,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дані"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "数据"
           }
         }
       }
@@ -2467,12 +2587,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дата"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日期"
           }
         }
       }
@@ -2522,12 +2636,6 @@
             "state" : "translated",
             "value" : "День %1$lld, %2$@"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第 %1$lld 天，%2$@"
-          }
         }
       }
     },
@@ -2567,12 +2675,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Основна валюта. Усі курси вказано в ній."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "默认货币。所有汇率均以其计算。"
           }
         }
       }
@@ -2616,12 +2718,6 @@
             "state" : "translated",
             "value" : "Видалити"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除"
-          }
         }
       }
     },
@@ -2663,12 +2759,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видалити %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除 %@"
           }
         }
       }
@@ -2712,12 +2802,6 @@
             "state" : "translated",
             "value" : "Видалити все"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部删除"
-          }
         }
       }
     },
@@ -2759,12 +2843,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видалити всі блоки?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除所有区块？"
           }
         }
       }
@@ -2808,12 +2886,6 @@
             "state" : "translated",
             "value" : "Видалити блок?"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除区块？"
-          }
         }
       }
     },
@@ -2855,12 +2927,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видалено"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已删除"
           }
         }
       }
@@ -2904,12 +2970,6 @@
             "state" : "translated",
             "value" : "Готово"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完成"
-          }
         }
       }
     },
@@ -2952,11 +3012,46 @@
             "state" : "translated",
             "value" : "ГОТОВО"
           }
-        },
-        "zh-Hans" : {
+        }
+      }
+    },
+    "EARLIER BACKUPS" : {
+      "comment" : "The title of the page listing earlier iCloud backups.",
+      "localizations" : {
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完成"
+            "value" : "FRÜHERE BACKUPS"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "COPIAS ANTERIORES"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पुराने बैकअप"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WCZEŚNIEJSZE KOPIE"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "РАННИЕ КОПИИ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "РАННІ КОПІЇ"
           }
         }
       }
@@ -2999,12 +3094,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Режим редагування"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "编辑模式"
           }
         }
       }
@@ -3054,12 +3143,6 @@
             "state" : "translated",
             "value" : "Введіть курс від %1$@ до %2$@"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入 %1$@ 到 %2$@ 之间的汇率"
-          }
         }
       }
     },
@@ -3102,12 +3185,6 @@
             "state" : "translated",
             "value" : "Спочатку введіть суму"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先输入金额"
-          }
         }
       }
     },
@@ -3147,12 +3224,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Стерти"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抹掉"
           }
         }
       }
@@ -3194,12 +3265,6 @@
             "state" : "translated",
             "value" : "Стерти всі дані"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抹掉所有数据"
-          }
         }
       }
     },
@@ -3239,12 +3304,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Стерти всі дані?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抹掉所有数据？"
           }
         }
       }
@@ -3287,12 +3346,6 @@
             "state" : "translated",
             "value" : "Видалення стирає дані лише на цьому iPhone. Копія в iCloud зберігається."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抹掉只会删除此 iPhone 上的数据。你的 iCloud 备份会保留。"
-          }
         }
       }
     },
@@ -3332,12 +3385,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Євро"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "欧元"
           }
         }
       }
@@ -3385,12 +3432,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Усі блоки та витрати на цьому iPhone буде замінено копією від %1$@ (блоки: %2$lld, витрати: %3$lld)."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 iPhone 上的所有模块和支出将被 %1$@ 的备份替换（模块：%2$lld，支出：%3$lld）。"
           }
         }
       }
@@ -3440,12 +3481,6 @@
             "state" : "translated",
             "value" : "Кожну минулу суму в цьому блоці буде помножено на %1$@ і показано в %2$@. Це не можна скасувати."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此区块中所有过去的金额都将乘以 %1$@ 并以 %2$@ 显示。此操作无法撤销。"
-          }
         }
       }
     },
@@ -3487,12 +3522,6 @@
             "state" : "translated",
             "value" : "Усі суми у віджеті перераховуються в неї."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小组件中的所有金额都会换算成此货币。"
-          }
         }
       }
     },
@@ -3532,12 +3561,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Усі суми у віджеті перераховуються в цю валюту."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小组件中的所有金额都会换算为此货币。"
           }
         }
       }
@@ -3581,12 +3604,6 @@
             "state" : "translated",
             "value" : "Розгорнуто"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已展开"
-          }
         }
       }
     },
@@ -3629,12 +3646,6 @@
             "state" : "translated",
             "value" : "Витрата"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支出"
-          }
         }
       }
     },
@@ -3674,12 +3685,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Назва витрати"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支出名称"
           }
         }
       }
@@ -3723,12 +3728,6 @@
             "state" : "translated",
             "value" : "ЗАЙВЕ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "额外"
-          }
         }
       }
     },
@@ -3770,12 +3769,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ШВИДКО"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快速"
           }
         }
       }
@@ -3819,12 +3812,6 @@
             "state" : "translated",
             "value" : "ПОЧАТИ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始使用"
-          }
         }
       }
     },
@@ -3867,12 +3854,6 @@
             "state" : "translated",
             "value" : "ІСТОРІЯ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "历史"
-          }
         }
       }
     },
@@ -3912,12 +3893,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Віджет на початковому екрані"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主屏幕小组件"
           }
         }
       }
@@ -3960,12 +3935,6 @@
             "state" : "translated",
             "value" : "Резервна копія iCloud"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud 备份"
-          }
         }
       }
     },
@@ -4006,11 +3975,46 @@
             "state" : "translated",
             "value" : "Резервне копіювання в iCloud зараз недоступне. Спробуйте пізніше."
           }
-        },
-        "zh-Hans" : {
+        }
+      }
+    },
+    "iCloud backups" : {
+      "comment" : "The heading of the card listing the iCloud backups.",
+      "localizations" : {
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloud 备份暂时不可用。请稍后再试。"
+            "value" : "iCloud-Backups"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copias de iCloud"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud बैकअप"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie w iCloud"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копии в iCloud"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копії в iCloud"
           }
         }
       }
@@ -4053,11 +4057,248 @@
             "state" : "translated",
             "value" : "Немає зв’язку з iCloud. Перевірте з’єднання та спробуйте ще раз."
           }
-        },
-        "zh-Hans" : {
+        }
+      }
+    },
+    "iCloud has %lld expenses, this iPhone has %lld. Earlier backups stay in the backup history." : {
+      "comment" : "The message of the alert before a small backup replaces a bigger iCloud backup: expense counts in iCloud and on this iPhone.",
+      "localizations" : {
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法连接 iCloud。请检查网络连接后重试。"
+            "value" : "iCloud enthält %#@expenses@, dieses iPhone %2$lld. Frühere Backups bleiben im Backup-Verlauf erhalten."
+          },
+          "substitutions" : {
+            "expenses" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Ausgabe"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Ausgaben"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud has %#@expenses@, this iPhone has %2$lld. Earlier backups stay in the backup history."
+          },
+          "substitutions" : {
+            "expenses" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg expense"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg expenses"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud tiene %#@expenses@, este iPhone tiene %2$lld. Las copias anteriores se conservan en el historial de copias."
+          },
+          "substitutions" : {
+            "expenses" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg gasto"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg gastos"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg gastos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud में %#@expenses@ हैं, इस iPhone में %2$lld। पिछले बैकअप बैकअप इतिहास में बने रहते हैं।"
+          },
+          "substitutions" : {
+            "expenses" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg खर्च"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg खर्च"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W iCloud: %#@expenses@, na tym iPhonie: %2$lld. Wcześniejsze kopie zostają w historii kopii."
+          },
+          "substitutions" : {
+            "expenses" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wydatek"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wydatki"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wydatków"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wydatku"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В iCloud: %#@expenses@, на этом iPhone: %2$lld. Более ранние копии остаются в истории копий."
+          },
+          "substitutions" : {
+            "expenses" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg расход"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg расхода"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg расходов"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg расхода"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В iCloud: %#@expenses@, на цьому iPhone: %2$lld. Раніші копії залишаються в історії копій."
+          },
+          "substitutions" : {
+            "expenses" : {
+              "argNumber" : "1",
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg витрата"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg витрати"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg витрат"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg витрати"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -4099,12 +4340,6 @@
             "state" : "translated",
             "value" : "Індійська рупія"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "印度卢比"
-          }
         }
       }
     },
@@ -4144,12 +4379,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Японська єна"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日元"
           }
         }
       }
@@ -4191,12 +4420,6 @@
             "state" : "translated",
             "value" : "Мова"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语言"
-          }
         }
       }
     },
@@ -4236,12 +4459,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Великий віджет"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大号小组件"
           }
         }
       }
@@ -4283,12 +4500,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Остання копія"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上次备份"
           }
         }
       }
@@ -4332,12 +4543,6 @@
             "state" : "translated",
             "value" : "менше, ніж учора"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "比昨天少"
-          }
         }
       }
     },
@@ -4377,12 +4582,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Світла"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "浅色"
           }
         }
       }
@@ -4424,12 +4623,6 @@
             "state" : "translated",
             "value" : "Світле скло"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更浅的玻璃"
-          }
         }
       }
     },
@@ -4469,12 +4662,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вигляд"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "样式"
           }
         }
       }
@@ -4516,12 +4703,6 @@
             "state" : "translated",
             "value" : "Основні валюти"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "常用货币"
-          }
         }
       }
     },
@@ -4561,12 +4742,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Середній віджет"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中号小组件"
           }
         }
       }
@@ -4610,11 +4785,46 @@
             "state" : "translated",
             "value" : "Mono не вдалося зберегти зміну. Спробуйте ще раз."
           }
-        },
-        "zh-Hans" : {
+        }
+      }
+    },
+    "Mono keeps your last backups. Tap one to replace the data on this iPhone with it." : {
+      "comment" : "The explanation under the heading of the iCloud backup list.",
+      "localizations" : {
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mono 无法保存此更改，请重试。"
+            "value" : "Mono speichert deine letzten Backups. Tippe auf eins, um die Daten auf diesem iPhone damit zu ersetzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono guarda tus últimas copias. Toca una para sustituir los datos de este iPhone por ella."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono आपके पिछले कुछ बैकअप रखता है। इस iPhone का डेटा किसी बैकअप से बदलने के लिए उस पर टैप करें।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono przechowuje kilka ostatnich kopii. Stuknij jedną, aby zastąpić nią dane na tym iPhonie."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono хранит несколько последних копий. Нажмите на копию, чтобы заменить ею данные на этом iPhone."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono зберігає кілька останніх копій. Торкніться копії, щоб замінити нею дані на цьому iPhone."
           }
         }
       }
@@ -4658,12 +4868,6 @@
             "state" : "translated",
             "value" : "Mono використовує фіксовані приблизні курси, а не ринкові. Використайте наш коефіцієнт або введіть свій."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mono 使用固定的近似汇率，而非实时市场汇率。可使用我们的系数或自行填写。"
-          }
         }
       }
     },
@@ -4705,12 +4909,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Місяць"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "月份"
           }
         }
       }
@@ -4754,12 +4952,6 @@
             "state" : "translated",
             "value" : "ще"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更多"
-          }
         }
       }
     },
@@ -4802,12 +4994,6 @@
             "state" : "translated",
             "value" : "більше, ніж учора"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "比昨天多"
-          }
         }
       }
     },
@@ -4847,12 +5033,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Більше транзакцій"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更多交易"
           }
         }
       }
@@ -4896,12 +5076,6 @@
             "state" : "translated",
             "value" : "Перемістити вниз"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下移"
-          }
         }
       }
     },
@@ -4943,12 +5117,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перемістити вгору"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上移"
           }
         }
       }
@@ -4992,12 +5160,6 @@
             "state" : "translated",
             "value" : "Назва"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名称"
-          }
         }
       }
     },
@@ -5040,12 +5202,6 @@
             "state" : "translated",
             "value" : "ПОТРЕБИ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "必需"
-          }
         }
       }
     },
@@ -5086,12 +5242,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ніколи"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从未"
           }
         }
       }
@@ -5135,12 +5285,6 @@
             "state" : "translated",
             "value" : "ЩЕ НЕМАЄ БЛОКІВ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂无区块"
-          }
         }
       }
     },
@@ -5182,12 +5326,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Цього місяця ще немає витрат"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本月暂无支出"
           }
         }
       }
@@ -5231,12 +5369,6 @@
             "state" : "translated",
             "value" : "Ще немає операцій"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂无交易"
-          }
         }
       }
     },
@@ -5279,12 +5411,6 @@
             "state" : "translated",
             "value" : "ОК"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "好"
-          }
         }
       }
     },
@@ -5325,12 +5451,6 @@
             "state" : "translated",
             "value" : "Інші валюти"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他货币"
-          }
         }
       }
     },
@@ -5370,12 +5490,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Польський злотий"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "波兰兹罗提"
           }
         }
       }
@@ -5419,12 +5533,6 @@
             "state" : "translated",
             "value" : "Політика конфіденційності"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隐私政策"
-          }
         }
       }
     },
@@ -5467,12 +5575,6 @@
             "state" : "translated",
             "value" : "Курс"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "汇率"
-          }
         }
       }
     },
@@ -5512,12 +5614,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Курс %1$@ у %2$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 兑 %2$@ 的汇率"
           }
         }
       }
@@ -5559,11 +5655,87 @@
             "state" : "translated",
             "value" : "Курси вказано у вашій основній валюті. Залиште поле порожнім, щоб використати вбудований курс."
           }
-        },
-        "zh-Hans" : {
+        }
+      }
+    },
+    "Replace" : {
+      "comment" : "A destructive button that replaces the iCloud backup.",
+      "localizations" : {
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "汇率以你的默认货币计。留空则使用内置汇率。"
+            "value" : "Ersetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sustituir"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बदलें"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastąp"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заменить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Замінити"
+          }
+        }
+      }
+    },
+    "Replace the iCloud backup?" : {
+      "comment" : "The title of the alert shown before a small backup replaces a bigger iCloud backup.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-Backup ersetzen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sustituir la copia de iCloud?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud बैकअप बदलें?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastąpić kopię w iCloud?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заменить копию в iCloud?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Замінити копію в iCloud?"
           }
         }
       }
@@ -5606,11 +5778,46 @@
             "state" : "translated",
             "value" : "Відновити"
           }
-        },
-        "zh-Hans" : {
+        }
+      }
+    },
+    "Restore an earlier backup" : {
+      "comment" : "A row in Settings that opens the list of earlier iCloud backups.",
+      "localizations" : {
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "恢复"
+            "value" : "Frühere Sicherung wiederherstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar una copia anterior"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पुराना बैकअप वापस लाएँ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróć wcześniejszą kopię"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восстановить более раннюю копию"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновити ранішу копію"
           }
         }
       }
@@ -5653,12 +5860,6 @@
             "state" : "translated",
             "value" : "Відновити з iCloud"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从 iCloud 恢复"
-          }
         }
       }
     },
@@ -5700,12 +5901,6 @@
             "state" : "translated",
             "value" : "Відновити з iCloud?"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从 iCloud 恢复？"
-          }
         }
       }
     },
@@ -5745,12 +5940,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Російський рубль"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "俄罗斯卢布"
           }
         }
       }
@@ -5794,12 +5983,6 @@
             "state" : "translated",
             "value" : "як учора"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "与昨天相同"
-          }
         }
       }
     },
@@ -5842,12 +6025,6 @@
             "state" : "translated",
             "value" : "ЗБЕРЕГТИ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存更改"
-          }
         }
       }
     },
@@ -5887,12 +6064,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ЗБЕРЕГТИ КУРСИ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存汇率"
           }
         }
       }
@@ -5935,12 +6106,6 @@
             "state" : "translated",
             "value" : "Зберігає всі блоки з повною історією витрат у вашому особистому iCloud, щоб їх можна було відновити на новому iPhone."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将所有模块及其完整支出记录保存到你的私人 iCloud，以便在新 iPhone 上恢复。"
-          }
         }
       }
     },
@@ -5981,12 +6146,6 @@
             "state" : "translated",
             "value" : "Налаштування"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置"
-          }
         }
       }
     },
@@ -6026,12 +6185,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "НАЛАШТУВАННЯ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置"
           }
         }
       }
@@ -6074,12 +6227,6 @@
             "state" : "translated",
             "value" : "Показати всі валюти"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示所有货币"
-          }
         }
       }
     },
@@ -6120,12 +6267,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показати всі мови"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示所有语言"
           }
         }
       }
@@ -6168,12 +6309,6 @@
             "state" : "translated",
             "value" : "Показати менше валют"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示更少货币"
-          }
         }
       }
     },
@@ -6214,12 +6349,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показати менше мов"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示较少语言"
           }
         }
       }
@@ -6263,12 +6392,6 @@
             "state" : "translated",
             "value" : "Показує подробиці"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示详情"
-          }
         }
       }
     },
@@ -6309,12 +6432,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Увійдіть в iCloud у застосунку «Параметри», щоб користуватися резервною копією iCloud."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“设置”App 中登录 iCloud 以使用 iCloud 备份。"
           }
         }
       }
@@ -6358,12 +6475,6 @@
             "state" : "translated",
             "value" : "ПРОСТО"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "简单"
-          }
         }
       }
     },
@@ -6404,12 +6515,6 @@
             "state" : "translated",
             "value" : "Малий і середній"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小号和中号"
-          }
         }
       }
     },
@@ -6449,12 +6554,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Малий віджет"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小号小组件"
           }
         }
       }
@@ -6498,12 +6597,6 @@
             "state" : "translated",
             "value" : "Сортування"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "排序方式"
-          }
         }
       }
     },
@@ -6546,12 +6639,6 @@
             "state" : "translated",
             "value" : "ВИТРАТИ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支出"
-          }
         }
       }
     },
@@ -6593,12 +6680,6 @@
             "state" : "translated",
             "value" : "Витрачено цього місяця: усі блоки або один блок."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本月支出：所有区块或单个区块。"
-          }
         }
       }
     },
@@ -6639,12 +6720,6 @@
             "state" : "translated",
             "value" : "Витрати за місяць: усі блоки або один. Середній додає графік і потреби, зайве, бажання."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本月支出：所有分类或一个分类。中号还显示图表及必需、额外、想要。"
-          }
         }
       }
     },
@@ -6684,12 +6759,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Підтримка"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持"
           }
         }
       }
@@ -6733,12 +6802,6 @@
             "state" : "translated",
             "value" : "ПРОВЕДІТЬ, ЩОБ ДОДАТИ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑动添加"
-          }
         }
       }
     },
@@ -6781,12 +6844,6 @@
             "state" : "translated",
             "value" : "Проведіть угору або вниз, щоб гортати дні"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上下滑动以逐日查看"
-          }
         }
       }
     },
@@ -6826,12 +6883,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Швейцарський франк"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "瑞士法郎"
           }
         }
       }
@@ -6873,11 +6924,46 @@
             "state" : "translated",
             "value" : "Системна"
           }
-        },
-        "zh-Hans" : {
+        }
+      }
+    },
+    "That backup changed in iCloud. Pick it again from the list." : {
+      "comment" : "The error shown when an earlier iCloud backup was replaced after the list loaded.",
+      "localizations" : {
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "跟随系统"
+            "value" : "Dieses Backup hat sich in iCloud geändert. Wähle es erneut in der Liste aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa copia cambió en iCloud. Vuelve a elegirla en la lista."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud में वह बैकअप बदल गया है। सूची से उसे फिर से चुनें।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta kopia zmieniła się w iCloud. Wybierz ją ponownie z listy."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта копия изменилась в iCloud. Выберите её в списке ещё раз."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ця копія змінилася в iCloud. Виберіть її в списку ще раз."
           }
         }
       }
@@ -6927,12 +7013,6 @@
             "state" : "translated",
             "value" : "Курс має бути від %1$@ до %2$@."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "汇率必须在 %1$@ 到 %2$@ 之间。"
-          }
         }
       }
     },
@@ -6972,12 +7052,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тема"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主题"
           }
         }
       }
@@ -7020,12 +7094,6 @@
             "state" : "translated",
             "value" : "У вашому iCloud ще немає копії Mono."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的 iCloud 中还没有 Mono 备份。"
-          }
         }
       }
     },
@@ -7066,12 +7134,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Поки нічого зберігати. Спершу додайте блок."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有可备份的内容。请先添加一个模块。"
           }
         }
       }
@@ -7115,12 +7177,6 @@
             "state" : "translated",
             "value" : "Після перерахунку ця сума менша за 0,01 %@."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "换算后此金额小于 0.01 %@。"
-          }
         }
       }
     },
@@ -7162,12 +7218,6 @@
             "state" : "translated",
             "value" : "Ця копія пошкоджена. Нічого не змінено."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此备份已损坏。未做任何更改。"
-          }
         }
       }
     },
@@ -7208,12 +7258,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Цю копію створено новішою версією Mono. Спершу оновіть застосунок."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此备份由更新版本的 Mono 创建。请先更新应用。"
           }
         }
       }
@@ -7257,12 +7301,6 @@
             "state" : "translated",
             "value" : "Валюта цього блоку (%@) не підтримується. Спершу виберіть валюту на екрані редагування блоку."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此区块的货币（%@）不受支持。请先在区块编辑页面选择货币。"
-          }
         }
       }
     },
@@ -7303,12 +7341,6 @@
             "state" : "translated",
             "value" : "Назавжди видаляє всі блоки, витрати й резервні копії на цьому iPhone. Налаштування залишаться."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这将永久删除此 iPhone 上的所有区块、支出和备份。设置会保留。"
-          }
         }
       }
     },
@@ -7348,12 +7380,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Цей курс зробить деякі минулі суми завеликими. Використайте менший курс."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此汇率会使部分过去的金额过大。请使用较小的汇率。"
           }
         }
       }
@@ -7397,12 +7423,6 @@
             "state" : "translated",
             "value" : "За цього курсу деякі минулі суми стануть 0,00. Вкажіть більший курс."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此汇率会使部分过去的金额变为 0.00，请使用更大的汇率。"
-          }
         }
       }
     },
@@ -7444,12 +7464,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Усі блоки та їхню історію буде видалено назавжди."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这将永久删除所有区块及其记录。"
           }
         }
       }
@@ -7493,12 +7507,6 @@
             "state" : "translated",
             "value" : "СЬОГОДНІ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天"
-          }
         }
       }
     },
@@ -7540,12 +7548,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сьогодні, %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天，%@"
           }
         }
       }
@@ -7589,12 +7591,6 @@
             "state" : "translated",
             "value" : "ВСЬОГО ВИТРАЧЕНО"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "总支出"
-          }
         }
       }
     },
@@ -7636,12 +7632,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "СТЕЖ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "记录"
           }
         }
       }
@@ -7685,12 +7675,6 @@
             "state" : "translated",
             "value" : "Операції"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交易"
-          }
         }
       }
     },
@@ -7732,12 +7716,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тренди"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "趋势"
           }
         }
       }
@@ -7781,12 +7759,6 @@
             "state" : "translated",
             "value" : "ТРЕНДИ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "趋势"
-          }
         }
       }
     },
@@ -7826,12 +7798,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Українська гривня"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "乌克兰格里夫纳"
           }
         }
       }
@@ -7875,12 +7841,6 @@
             "state" : "translated",
             "value" : "БЕЗ ЛІМІТІВ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无限制"
-          }
         }
       }
     },
@@ -7921,12 +7881,6 @@
             "state" : "translated",
             "value" : "Долар США"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "美元"
-          }
         }
       }
     },
@@ -7966,12 +7920,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Використати вбудований курс"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用内置汇率"
           }
         }
       }
@@ -8015,12 +7963,6 @@
             "state" : "translated",
             "value" : "БАЖАННЯ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "想要"
-          }
         }
       }
     },
@@ -8061,12 +8003,6 @@
             "state" : "translated",
             "value" : "Віджет"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小组件"
-          }
         }
       }
     },
@@ -8106,12 +8042,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ВІДЖЕТ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小组件"
           }
         }
       }
@@ -8155,12 +8085,6 @@
             "state" : "translated",
             "value" : "Введіть свій курс"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "填写你的汇率"
-          }
         }
       }
     },
@@ -8203,12 +8127,6 @@
             "state" : "translated",
             "value" : "Рік"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "年份"
-          }
         }
       }
     },
@@ -8249,12 +8167,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "У вас уже є блок «%@». Створити ще один?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已经有一个名为“%@”的区块。要再创建一个吗？"
           }
         }
       }
@@ -8298,12 +8210,6 @@
             "state" : "translated",
             "value" : "ЗА СВОЇМИ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的"
-          }
         }
       }
     },
@@ -8345,12 +8251,6 @@
             "state" : "translated",
             "value" : "Ваші витрати досі на цьому пристрої й не змінилися. Закрийте та знову відкрийте Mono. Якщо це повторюється, перевірте, чи є вільне місце і чи Mono оновлено."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的支出仍保存在此设备上，未被更改。请关闭并重新打开 Mono。如果问题持续，请确认存储空间充足且 Mono 已是最新版本。"
-          }
         }
       }
     },
@@ -8391,12 +8291,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сховище iCloud заповнене."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的 iCloud 储存空间已满。"
           }
         }
       }

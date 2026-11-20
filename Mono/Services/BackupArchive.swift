@@ -93,6 +93,7 @@ nonisolated enum BackupError: LocalizedError, Equatable {
     case iCloudFull
     case iCloudNotSetUp
     case offline
+    case backupChanged
 
     var errorDescription: String? {
         switch self {
@@ -112,6 +113,8 @@ nonisolated enum BackupError: LocalizedError, Equatable {
             String(localized: "iCloud Backup isn't available right now. Please try again later.")
         case .offline:
             String(localized: "iCloud can't be reached. Check your connection and try again.")
+        case .backupChanged:
+            String(localized: "That backup changed in iCloud. Pick it again from the list.")
         }
     }
 }

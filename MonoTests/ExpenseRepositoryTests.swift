@@ -84,4 +84,17 @@ struct ExpenseRepositoryTests {
 
         #expect(!transaction.isAlive)
     }
+
+    @Test func addRefusesAConvertedAmountAboveTheLimit() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let block = SpendingBlock(name: "A", currency: .pln)
+        context.insert(block)
+        let repository = SwiftDataExpenseRepository(context: context, converter: FixedRateConverter(value: 1000))
+
+        #expect(throws: PersistenceError.conversionTooLarge) {
+            try repository.add(amount: dec("2000000000000"), in: .eur, name: nil, to: block, at: .now)
+        }
+        #expect(block.transactions.isEmpty)
+    }
 }

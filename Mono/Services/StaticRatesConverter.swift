@@ -20,8 +20,7 @@ nonisolated struct StaticRatesConverter: CurrencyConverter {
         .aud: Decimal(152) / 100,
         .rub: 92,
         .byn: Decimal(327) / 100,
-        .inr: Decimal(8350) / 100,
-        .cny: Decimal(725) / 100
+        .inr: Decimal(8350) / 100
     ]
 
     func rate(from source: Currency, to target: Currency) -> Decimal {

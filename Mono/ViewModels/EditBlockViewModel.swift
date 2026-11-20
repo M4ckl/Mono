@@ -19,7 +19,7 @@ final class EditBlockViewModel: Identifiable {
     /// Keeps digits and a single separator, so "1.2.3" can't parse as 1.2 and rewrite the history.
     var exchangeRateString: String = "1.00" {
         didSet {
-            let cleaned = AmountInput.sanitized(exchangeRateString, maxIntegerDigits: 4, maxFractionDigits: 4)
+            let cleaned = AmountInput.sanitized(exchangeRateString, maxIntegerDigits: 4, maxFractionDigits: ExchangeRates.maxFractionDigits)
             if cleaned != exchangeRateString { exchangeRateString = cleaned }
         }
     }
@@ -35,10 +35,10 @@ final class EditBlockViewModel: Identifiable {
         self.block = block
         self.repository = repository
         self.converter = converter
-        self.history = TransactionHistoryViewModel(block: block, expenses: expenses)
-        self.newName = BlockName.limited(block.name)
+        history = TransactionHistoryViewModel(block: block, expenses: expenses)
+        newName = BlockName.limited(block.name)
         let currency = block.currencyCode
-        self.newCurrency = currency ?? .pln
+        newCurrency = currency ?? .pln
         if currency == nil { exchangeRateString = "" }
     }
     
@@ -75,7 +75,7 @@ final class EditBlockViewModel: Identifiable {
         guard isCurrencyChanged, let current = block.currencyCode else { return }
         let rate = converter.rate(from: current, to: newCurrency)
         exchangeRateString = rate.formatted(
-            .number.precision(.fractionLength(2...4)).grouping(.never).locale(Locale(identifier: "en_US_POSIX"))
+            .number.precision(.fractionLength(2...ExchangeRates.maxFractionDigits)).grouping(.never).locale(Locale(identifier: "en_US_POSIX"))
         )
     }
     

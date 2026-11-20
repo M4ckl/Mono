@@ -76,11 +76,12 @@ struct BackupTests {
         let cloud = FakeCloudBackupStore()
         let backup = CloudBackup(data: DataBackup(context: context), store: cloud, settings: settings)
 
-        let info = try await backup.backUp(now: date(2026, 10, 28))
+        let result = try await backup.backUp(now: date(2026, 10, 28))
         try blocks.deleteAll()
         try await backup.restoreLatest()
 
-        #expect(info == CloudBackupInfo(createdAt: date(2026, 10, 28), blockCount: 1, expenseCount: 0))
+        let info = CloudBackupInfo(createdAt: date(2026, 10, 28), blockCount: 1, expenseCount: 0)
+        #expect(result == .backedUp(info))
         #expect(try await backup.latestBackup() == info)
         #expect(settings.cloudBackup.lastBackupAt == date(2026, 10, 28))
         #expect(try blocksByOrder(context).map(\.id) == [food.id])
@@ -187,51 +188,108 @@ struct BackupTests {
     }
 }
 
-nonisolated final class FakeCloudBackupStore: CloudBackupStore, @unchecked Sendable {
-    private(set) var data: Data?
-    private(set) var info: CloudBackupInfo?
+/// Keeps what the real store would: the latest record plus history slots, written by `BackupSaver`.
+nonisolated final class FakeCloudBackupStore: CloudBackupStore, BackupRecordDatabase, @unchecked Sendable {
+    private(set) var records: [String: CloudBackupContent] = [:]
     private(set) var saves = 0
     /// "save" / "fetch" in the order they finished.
     private(set) var events: [String] = []
+    /// Record names in the order they were written.
+    private(set) var writes: [String] = []
     var saveDelay: Duration = .zero
+    /// Writes to these names fail.
+    var failingWrites: Set<String> = []
+    /// Reading these names throws `invalidContent`.
+    var unreadable: Set<String> = []
+    /// Runs before each `content(for:)` answers, to change records the way another device would.
+    var beforeContent: ((FakeCloudBackupStore, String) -> Void)?
 
     /// `true` from the start of an upload until it ends.
     private(set) var isSaving = false
+
+    var data: Data? { records[BackupRecordName.latest]?.data }
+    var info: CloudBackupInfo? { records[BackupRecordName.latest]?.info }
+
+    /// A record that was already in iCloud, e.g. a latest backup from before the history existed.
+    func seed(_ name: String, data: Data = Data("old".utf8), info: CloudBackupInfo) {
+        records[name] = CloudBackupContent(data: data, info: info)
+    }
 
     func save(_ data: Data, info: CloudBackupInfo) async throws {
         isSaving = true
         defer { isSaving = false }
         try await Task.sleep(for: saveDelay)
-        self.data = data
-        self.info = info
+        try await BackupSaver.save(data, info: info, to: self)
         saves += 1
         events.append("save")
     }
 
+    func metadata() async throws -> [String: CloudBackupInfo] { records.mapValues(\.info) }
+
+    func write(_ data: Data, info: CloudBackupInfo, as name: String) async throws {
+        if failingWrites.contains(name) { throw BackupError.offline }
+        records[name] = CloudBackupContent(data: data, info: info)
+        writes.append(name)
+    }
+
     func latestInfo() async throws -> CloudBackupInfo? { info }
+
     func latestData() async throws -> Data? {
+        try await content(for: BackupRecordName.latest)?.data
+    }
+
+    func history() async throws -> [CloudBackupEntry] {
+        let entries = records.map { CloudBackupEntry(id: $0.key, info: $0.value.info) }
+        return BackupHistory.entries(
+            latest: entries.first { $0.id == BackupRecordName.latest },
+            slots: entries.filter { $0.id != BackupRecordName.latest }
+        )
+    }
+
+    func content(for id: String) async throws -> CloudBackupContent? {
         events.append("fetch")
-        return data
+        beforeContent?(self, id)
+        if unreadable.contains(id) { throw BackupError.invalidContent }
+        return records[id]
     }
 }
 
 final class FakeCloudBackupService: CloudBackupService {
     var info: CloudBackupInfo?
+    var history: [CloudBackupEntry] = []
     var error: (any Error)?
+    var restoreError: (any Error)?
+    /// When set, a backup that isn't forced answers "needs confirmation" with these.
+    var shrinkWarning: (latest: CloudBackupInfo, local: CloudBackupInfo)?
     private(set) var restores = 0
+    private(set) var forcedBackUps = 0
+    private(set) var restoredEntries: [CloudBackupEntry] = []
 
     func latestBackup() async throws -> CloudBackupInfo? { info }
 
-    func backUp(now: Date) async throws -> CloudBackupInfo {
+    func backups() async throws -> [CloudBackupEntry] {
         if let error { throw error }
+        return history
+    }
+
+    func backUp(now: Date, force: Bool) async throws -> BackUpResult {
+        if let error { throw error }
+        if !force, let shrinkWarning { return .needsConfirmation(latest: shrinkWarning.latest, local: shrinkWarning.local) }
+        if force { forcedBackUps += 1 }
         let info = CloudBackupInfo(createdAt: now, blockCount: 1, expenseCount: 0)
         self.info = info
-        return info
+        return .backedUp(info)
     }
 
     func restoreLatest() async throws -> Int {
         if let error { throw error }
         restores += 1
+        return 0
+    }
+
+    func restore(_ entry: CloudBackupEntry) async throws -> Int {
+        if let failure = error ?? restoreError { throw failure }
+        restoredEntries.append(entry)
         return 0
     }
 }

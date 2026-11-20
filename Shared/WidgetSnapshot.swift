@@ -32,7 +32,8 @@ nonisolated struct WidgetSnapshot: Codable, Sendable, Equatable {
 
     static let kind = "MonoWidget"
 
-    /// Opened by tapping the widget: the app shows the expense entry with the amount focused.
+    /// Opened by tapping the widget: the app shows the expense entry with the amount focused. The `mono` scheme
+    /// is deliberately not registered in Info.plist, so other apps can't trigger it.
     static let addExpenseURL = URL(string: "mono://add-expense")
 
     static func isAddExpense(_ url: URL) -> Bool {
@@ -41,6 +42,7 @@ nonisolated struct WidgetSnapshot: Codable, Sendable, Equatable {
 
     /// `self` when it covers `now`'s month; otherwise that month with nothing spent yet.
     func current(at now: Date, calendar: Calendar) -> WidgetSnapshot {
+        let calendar = calendar.gregorianMatching
         let components = calendar.dateComponents([.year, .month], from: now)
         guard let year = components.year, let month = components.month,
               year != self.year || month != self.month else { return self }

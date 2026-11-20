@@ -102,4 +102,18 @@ struct EditBlockViewModelTests {
         #expect(block.currencyCode == .eur)
         #expect(block.transactions.map(\.amount).sorted() == [dec("1.25"), dec("10.75")])
     }
+
+    @Test func prefilledRateKeepsSixFractionDigits() throws {
+        let converter = FixedRateConverter(value: dec("0.006133"))
+        let context = container.mainContext
+        let model = EditBlockViewModel(
+            block: block,
+            repository: SwiftDataBlockRepository(context: context),
+            expenses: SwiftDataExpenseRepository(context: context, converter: converter),
+            converter: converter
+        )
+        model.newCurrency = .eur
+        #expect(model.exchangeRateString == "0.006133")
+        #expect(model.parsedRate == dec("0.006133"))
+    }
 }

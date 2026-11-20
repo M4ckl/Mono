@@ -23,14 +23,14 @@ final class WidgetSync {
     private var lastRefreshDay: Date?
 
     init(context: ModelContext, settings: any SettingsStore, converter: any CurrencyConverter,
-         snapshotURL: URL? = WidgetSnapshotStore.defaultURL, calendar: Calendar = .current,
+         snapshotURL: URL? = WidgetSnapshotStore.defaultURL, calendar: Calendar = .autoupdatingCurrent,
          debounce: Duration = .milliseconds(300),
          reload: @escaping () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.kind) }) {
         self.context = context
         self.settings = settings
         self.converter = converter
         self.snapshotURL = snapshotURL
-        self.calendar = calendar
+        self.calendar = calendar.gregorianMatching
         self.debounce = debounce
         self.reload = reload
     }
@@ -79,8 +79,7 @@ final class WidgetSync {
             Logger.persistence.error("Widget snapshot fetch failed: \(error)")
             return
         }
-        // Only after a successful fetch: a failed one must neither cancel the queued writes nor mark the day done.
-        lastRefreshDay = now
+        // Only after a successful fetch: a failed one must not cancel the queued writes.
         generation += 1
         let generation = generation
         let widgetSettings = settings.widget
@@ -100,10 +99,14 @@ final class WidgetSync {
             await previous?.value
             guard let self, generation == self.generation, !Task.isCancelled else { return }
             let snapshot = await Self.build(input)
-            guard snapshot != self.lastSnapshot else { return }
+            guard snapshot != self.lastSnapshot else {
+                self.lastRefreshDay = now
+                return
+            }
             do {
                 try await Self.save(snapshot, to: snapshotURL)
                 self.lastSnapshot = snapshot
+                self.lastRefreshDay = now
                 self.reload()
             } catch {
                 Logger.persistence.error("Widget snapshot write failed: \(error)")

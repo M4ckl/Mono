@@ -1,8 +1,7 @@
 import SwiftUI
 
 extension View {
-    /// Calls `action` when the calendar day changes: at midnight, and when the app becomes active
-    /// again (the system also posts the change on wake-up). Use it to refresh "today" totals.
+    /// Calls `action` when the calendar day changes (midnight) and when the app becomes active again.
     func onDayChange(perform action: @escaping () -> Void) -> some View {
         modifier(DayChangeModifier(action: action))
     }

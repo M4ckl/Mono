@@ -16,6 +16,7 @@ final class SwiftDataExpenseRepository: ExpenseRepository {
         guard let target = block.currencyCode else { throw PersistenceError.unknownCurrency(block.currency) }
         let converted = (amount * converter.rate(from: currency, to: target)).roundedToCents()
         guard converted > 0 else { throw PersistenceError.amountTooSmall(target) }
+        guard converted <= ExchangeRate.maxConvertedAmount else { throw PersistenceError.conversionTooLarge }
         context.insert(ExpenseTransaction(
             amount: converted,
             name: name.flatMap(ExpenseName.normalized),

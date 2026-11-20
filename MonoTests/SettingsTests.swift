@@ -129,7 +129,7 @@ struct SettingsViewModelTests {
         let viewModel = SettingsViewModel(store: FakeSettingsStore())
         viewModel.setRate("4.5", for: .usd)
 
-        viewModel.resetRate(for: .usd)
+        viewModel.setRate("", for: .usd)
 
         #expect(!viewModel.hasCustomRate(.usd))
         #expect(viewModel.rate(for: .usd) == viewModel.defaultRate(for: .usd))

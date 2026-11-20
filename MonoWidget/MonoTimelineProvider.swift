@@ -21,7 +21,7 @@ struct MonoTimelineProvider: TimelineProvider {
     /// An entry now and one at midnight: the chart's "today" moves and a new month starts at zero.
     func getTimeline(in context: Context, completion: @escaping (Timeline<MonoEntry>) -> Void) {
         let now = Date.now
-        let calendar = Calendar.current
+        let calendar = Calendar.autoupdatingCurrent
         let midnight = calendar.nextDate(after: now, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime)
             ?? now.addingTimeInterval(3600)
         let stored = WidgetSnapshotStore.load()

@@ -28,10 +28,9 @@ enum MonoMigrationPlan: SchemaMigrationPlan {
 }
 
 extension ModelContainer {
-    /// The app's container: the current versioned schema plus the migration plan.
-    /// `url` is for tests; `inMemory: true` for in-memory tests. Only the default store is backed up.
-    /// `cloudKitDatabase: .none`: the app has the CloudKit entitlement (iCloud Backup), and SwiftData would
-    /// otherwise turn on its own sync, which this schema doesn't support, and fail to open the store.
+    /// The app's container: the current schema plus the migration plan. `url` / `inMemory` are for tests; only the default store is backed up.
+    /// `cloudKitDatabase: .none`: the app has the CloudKit entitlement, so SwiftData would otherwise auto-sync
+    /// (unsupported by this schema) and fail to open the store.
     static func mono(url: URL? = nil, inMemory: Bool = false) throws -> ModelContainer {
         let configuration: ModelConfiguration
         let isAppStore = !inMemory && url == nil
@@ -73,10 +72,9 @@ extension ModelContainer {
         return defaultStoreURL
     }
 
-    /// `.completeUnlessOpen`: the store can only be opened while the device is unlocked (the default protects it
-    /// only until the first unlock), and the connection the app already holds keeps working after a lock, so a save
-    /// or a widget refresh just after locking doesn't fail. The folder's class covers files SQLite creates later;
-    /// existing ones are updated. `MonoApp` waits for protected data before opening. Failures are logged, not fatal.
+    /// `.completeUnlessOpen`: openable only while unlocked (the default lasts until the first unlock), yet the connection the
+    /// app already holds survives a lock, so a save or widget refresh just after locking doesn't fail. The folder's class covers
+    /// files SQLite creates later. `MonoApp` waits for protected data before opening. Failures are logged, not fatal.
     private static func protect(_ storeURL: URL) {
         let fileManager = FileManager.default
         let protection: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.completeUnlessOpen]

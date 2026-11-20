@@ -16,6 +16,7 @@ nonisolated enum WidgetSnapshotBuilder {
     /// `blocks` in display order; `language` is an `AppLanguage` code, `nil` for the device language.
     static func build(blocks: [Block], settings: WidgetSettings, currency target: Currency, language: String? = nil,
                       now: Date, calendar: Calendar, converter: any CurrencyConverter) -> WidgetSnapshot {
+        let calendar = calendar.gregorianMatching
         let components = calendar.dateComponents([.year, .month], from: now)
         let ids = blocks.map(\.id)
 
@@ -56,6 +57,7 @@ nonisolated enum WidgetSnapshotBuilder {
     /// Sums `parts`, each block's amounts multiplied by its rate; the analysis floors follow each block's currency.
     private static func makePanel(name: String?, currency: String, parts: [(Block, Decimal)],
                                   now: Date, calendar: Calendar, converter: any CurrencyConverter) -> WidgetSnapshot.Panel {
+        let calendar = calendar.gregorianMatching
         let dayCount = calendar.range(of: .day, in: .month, for: now)?.count ?? 0
         var total: Decimal = 0
         var needs: Decimal = 0

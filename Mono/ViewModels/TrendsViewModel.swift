@@ -5,6 +5,8 @@ import Observation
 final class TrendsViewModel {
     private(set) var currentMonth: Date
     var showMonthPicker = false
+    /// `true` until the user picks another month; then `refreshToday` moves `currentMonth` into the new month.
+    private(set) var followsCurrentMonth = true
     private(set) var expandedBlocks: Set<UUID> = []
 
     let years: [Int]
@@ -35,8 +37,8 @@ final class TrendsViewModel {
         }
     }
 
-    init(now: Date = .now, calendar: Calendar = .current, converter: any CurrencyConverter) {
-        let calendar = Self.gregorian(matching: calendar)
+    init(now: Date = .now, calendar: Calendar = .autoupdatingCurrent, converter: any CurrencyConverter) {
+        let calendar = calendar.gregorianMatching
         self.calendar = calendar
         self.now = now
         self.converter = converter
@@ -47,18 +49,6 @@ final class TrendsViewModel {
         currentMonth = start
         selectableRange = lower...upper
         years = Array(calendar.component(.year, from: lower)...calendar.component(.year, from: upper))
-    }
-
-    /// Months and the 2100 limit are Gregorian; other calendars (e.g. Buddhist, where 2100 is 1557 CE)
-    /// would put the upper bound before the lower one and trap. Keeps the user's zone and week rules.
-    private static func gregorian(matching source: Calendar) -> Calendar {
-        guard source.identifier != .gregorian else { return source }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = source.timeZone
-        calendar.locale = source.locale
-        calendar.firstWeekday = source.firstWeekday
-        calendar.minimumDaysInFirstWeek = source.minimumDaysInFirstWeek
-        return calendar
     }
 
     var month: Int { calendar.component(.month, from: currentMonth) }
@@ -115,11 +105,13 @@ final class TrendsViewModel {
         return days
     }
 
-    /// Called at midnight, on becoming active and whenever Trends reopens (the model outlives one visit), so it
-    /// doesn't keep yesterday's "today" or summaries cached before expenses were added and deleted elsewhere
-    /// (the cache key is only the count, which a delete + add leaves unchanged).
+    /// Called at midnight, on becoming active and whenever Trends reopens (the model outlives a visit): drops a stale
+    /// "today" and summaries cached before a delete + add elsewhere, which leaves the cache key (the count) unchanged.
     func refreshToday(_ date: Date = .now) {
         now = date
+        if followsCurrentMonth, let start = calendar.dateInterval(of: .month, for: date)?.start {
+            currentMonth = min(max(start, selectableRange.lowerBound), selectableRange.upperBound)
+        }
         summaries.removeAll()
         dayPoints.removeAll()
     }
@@ -136,6 +128,7 @@ final class TrendsViewModel {
     func select(month: Int, year: Int) {
         guard let date = calendar.date(from: DateComponents(year: year, month: month, day: 1)) else { return }
         currentMonth = min(max(date, selectableRange.lowerBound), selectableRange.upperBound)
+        followsCurrentMonth = isCurrentMonth
         summaries.removeAll()
         dayPoints.removeAll()
     }

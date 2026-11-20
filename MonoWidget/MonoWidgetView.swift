@@ -82,7 +82,7 @@ struct MonoWidgetView: View {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.dateFormat = "LLLL"
-        let date = Calendar.current.date(from: DateComponents(year: snapshot.year, month: snapshot.month, day: 1)) ?? entry.date
+        let date = Calendar.autoupdatingCurrent.gregorianMatching.date(from: DateComponents(year: snapshot.year, month: snapshot.month, day: 1)) ?? entry.date
         return formatter.string(from: date).uppercased(with: locale)
     }
 
@@ -105,7 +105,7 @@ struct MonoWidgetView: View {
 
     /// The last day the charts draw; `nil` draws the whole month.
     private var todayIndex: Int? {
-        let components = Calendar.current.dateComponents([.year, .month, .day], from: entry.date)
+        let components = Calendar.autoupdatingCurrent.gregorianMatching.dateComponents([.year, .month, .day], from: entry.date)
         guard components.year == snapshot.year, components.month == snapshot.month, let day = components.day else { return nil }
         return day - 1
     }

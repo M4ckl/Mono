@@ -39,6 +39,7 @@ struct SettingsView: View {
                 switch page {
                 case .currencies: CurrenciesSettingsView(viewModel: viewModel)
                 case .widget: WidgetSettingsView(viewModel: viewModel)
+                case .backupHistory: BackupHistorySettingsView(viewModel: viewModel)
                 }
             }
             .toolbar {
@@ -68,6 +69,12 @@ struct SettingsView: View {
         } message: { backup in
             Text("Every block and expense on this iPhone will be replaced with the backup from \(backup.createdAt, format: .dateTime.day().month().year().hour().minute()) (blocks: \(backup.blockCount), expenses: \(backup.expenseCount)).")
         }
+        .alert("Replace the iCloud backup?", isPresented: $viewModel.showReplaceAlert, presenting: viewModel.replaceWarning) { _ in
+            Button("Cancel", role: .cancel) { }
+            Button("Replace", role: .destructive) { Task { await viewModel.replaceBackup() } }
+        } message: { warning in
+            Text("iCloud has \(warning.iCloudExpenses) expenses, this iPhone has \(warning.localExpenses). Earlier backups stay in the backup history.")
+        }
         .task { await viewModel.loadCloudBackup() }
         .sensoryFeedback(.success, trigger: viewModel.backedUpCount)
         .sensoryFeedback(.success, trigger: viewModel.restoredCount)
@@ -93,8 +100,7 @@ extension SettingsView {
         }
     }
 
-    /// The system menu; `SettingsMenuPicker` applies the new language (which re-renders the whole sheet) only once
-    /// the menu has closed.
+    /// Applied by `SettingsMenuPicker` after the menu closes (a new language re-renders the whole sheet).
     private var languageCard: some View {
         SettingsCard(title: "Language") {
             SettingsMenuPicker(
@@ -153,12 +159,24 @@ extension SettingsView {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
                 .secondaryBlock()
+                if viewModel.isAutomaticPaused {
+                    Text("Automatic backup paused: iCloud has more data than this iPhone. Back up manually or restore.")
+                        .scaledFont(size: 13)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                }
                 backupButton("Back Up Now", systemImage: "icloud.and.arrow.up", isBusy: viewModel.cloudBackupState == .backingUp) {
                     Task { await viewModel.backUpNow() }
                 }
                 backupButton("Restore from iCloud", systemImage: "icloud.and.arrow.down", isBusy: viewModel.cloudBackupState == .restoring) {
                     Task { await viewModel.askToRestoreBackup() }
                 }
+                NavigationLink(value: SettingsPage.backupHistory) {
+                    SettingsValueRow(title: "Restore an earlier backup", systemImage: "clock.arrow.circlepath")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.primary)
             }
             .disabled(viewModel.cloudBackupState.isBusy)
         }
@@ -259,5 +277,5 @@ extension SettingsView {
 }
 
 private enum SettingsPage: Hashable {
-    case currencies, widget
+    case currencies, widget, backupHistory
 }

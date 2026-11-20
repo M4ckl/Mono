@@ -38,12 +38,6 @@
             "state" : "translated",
             "value" : "ЗАЙВЕ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "额外"
-          }
         }
       }
     },
@@ -83,12 +77,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ЗА %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@"
           }
         }
       }
@@ -133,12 +121,6 @@
             "state" : "translated",
             "value" : "ПОТРЕБИ"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "必需"
-          }
         }
       }
     },
@@ -178,12 +160,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ЩЕ НЕМАЄ БЛОКІВ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂无区块"
           }
         }
       }
@@ -225,12 +201,6 @@
             "state" : "translated",
             "value" : "ВИТРАЧЕНО %@"
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 支出"
-          }
         }
       }
     },
@@ -270,12 +240,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ВСЬОГО ВИТРАЧЕНО"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "总支出"
           }
         }
       }
@@ -317,12 +281,6 @@
             "state" : "translated",
             "value" : "Витрати цього місяця. Торкніться, щоб додати витрату."
           }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本月支出。轻点即可添加支出。"
-          }
         }
       }
     },
@@ -362,12 +320,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "БАЖАННЯ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "想要"
           }
         }
       }

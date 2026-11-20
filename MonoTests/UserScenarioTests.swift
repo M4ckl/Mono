@@ -150,7 +150,7 @@ struct UserScenarioTests {
         let settings = makeSettings()
         settings.editRate("5", for: .usd)
         settings.saveRates()
-        settings.resetRate(for: .usd)
+        settings.setRate("", for: .usd)
         #expect(!settings.hasCustomRate(.usd))
         #expect(converter.rate(from: .usd, to: .pln) == 4)
     }

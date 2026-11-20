@@ -13,7 +13,6 @@ nonisolated enum Currency: String, CaseIterable, Sendable {
     case rub = "RUB"
     case byn = "BYN"
     case inr = "INR"
-    case cny = "CNY"
 
     var name: LocalizedStringResource {
         switch self {
@@ -28,7 +27,6 @@ nonisolated enum Currency: String, CaseIterable, Sendable {
         case .rub: "Russian Ruble"
         case .byn: "Belarusian Ruble"
         case .inr: "Indian Rupee"
-        case .cny: "Chinese Yuan"
         }
     }
 }

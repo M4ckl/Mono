@@ -11,4 +11,5 @@ nonisolated enum AppStorageKeys {
     static let lighterGlass = "lighterGlass"
     static let cloudBackupAutomatic = "cloudBackupAutomatic"
     static let cloudBackupLastDate = "cloudBackupLastDate"
+    static let cloudBackupAutomaticPaused = "cloudBackupAutomaticPaused"
 }

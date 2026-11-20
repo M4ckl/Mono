@@ -27,8 +27,8 @@ final class CreateBlockViewModel {
         self.repository = repository
         self.defaultCurrency = defaultCurrency
         let currency = defaultCurrency()
-        self.selectedCurrency = currency
-        self.startingCurrency = currency
+        selectedCurrency = currency
+        startingCurrency = currency
     }
 
     /// After Settings changes the default currency: an untouched form follows it; a currency the user picked stays.
